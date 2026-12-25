@@ -1,8 +1,12 @@
 import subprocess
+import threading
+import time
+from pathlib import Path
 
 import pytest
 
-from tamirhane.tree import PatchError, RepoCache, Tree
+from tamirhane import tree as tree_module
+from tamirhane.tree import GitError, PatchError, RepoCache, Tree
 from tests.conftest import GIT_ENV, git
 
 
@@ -18,6 +22,58 @@ def test_cache_clones_once_and_answers_queries(toy, cache):
     assert cache.changed_files(toy.recipe, toy.base, toy.fix) == ["CHANGELOG.md", "app/settings.txt", "checks/test_main.txt"]
     assert cache.file_at(toy.recipe, toy.base, "app/settings.txt") == b"greeting=helo\nfarewell=bye\ncount=3\n"
     assert cache.file_at(toy.recipe, toy.base, "no/such/file") is None
+
+
+def test_two_first_uses_at_once_clone_once(toy, cache, monkeypatch):
+    """Two jobs that start together on a fresh data folder: one clones, the other waits for it."""
+    real_run = subprocess.run
+    clones, first_in, release = [], threading.Event(), threading.Event()
+
+    def slow_clone(cmd, *args, **kwargs):
+        if "clone" in cmd:
+            clones.append(cmd)
+            first_in.set()
+            release.wait(5)
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(tree_module.subprocess, "run", slow_clone)
+    answers = []
+
+    def use():
+        try:
+            answers.append(cache.resolve(toy.recipe, toy.base))
+        except GitError as exc:
+            answers.append(exc)
+
+    one = threading.Thread(target=use)
+    one.start()
+    assert first_in.wait(5)
+    two = threading.Thread(target=use)
+    two.start()
+    time.sleep(0.3)  # by now the second caller is waiting for the first, or (the bug) has started a clone of its own
+    release.set()
+    one.join(10)
+    two.join(10)
+    assert answers == [toy.base, toy.base]
+    assert len(clones) == 1
+
+
+def test_a_clone_that_dies_half_way_leaves_nothing_behind(toy, cache, monkeypatch):
+    real_run = subprocess.run
+
+    def dying_clone(cmd, *args, **kwargs):
+        if "clone" in cmd:
+            dest = Path(cmd[-1])
+            dest.mkdir(parents=True)
+            (dest / "HEAD").write_text("ref: refs/heads/main\n")
+            return subprocess.CompletedProcess(cmd, 128, b"", b"fatal: early EOF")
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(tree_module.subprocess, "run", dying_clone)
+    with pytest.raises(GitError, match="cannot clone"):
+        cache.ensure(toy.recipe)
+    monkeypatch.setattr(tree_module.subprocess, "run", real_run)
+    assert cache.resolve(toy.recipe, toy.base) == toy.base  # the next use starts a clean clone
 
 
 def test_cache_diff_can_be_limited_to_paths(toy, cache):

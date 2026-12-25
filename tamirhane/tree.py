@@ -7,6 +7,7 @@ the future fix out of `git log`, and `git apply` can never touch an outer repo.
 
 from __future__ import annotations
 
+import fcntl
 import os
 import shutil
 import subprocess
@@ -63,6 +64,10 @@ def _git(cwd: Path, *args: str, stdin: str | None = None, isolated: bool = True,
     return done
 
 
+def _is_clone(path: Path) -> bool:
+    return (path / "HEAD").exists() or (path / ".git").exists()
+
+
 def _text(done: subprocess.CompletedProcess) -> str:
     return done.stdout.decode("utf-8", errors="surrogateescape")
 
@@ -78,17 +83,28 @@ class RepoCache:
 
     def ensure(self, recipe: Recipe, *, fetch: bool = False) -> Path:
         path = self.path(recipe)
-        if not (path / "HEAD").exists() and not (path / ".git").exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            # The clone uses the user's own git configuration (proxies, credentials).
-            done = subprocess.run(
-                ["git", "clone", "--quiet", "--no-checkout", recipe.repo_url, str(path)], capture_output=True
-            )
-            if done.returncode != 0:
-                raise GitError(f"cannot clone {recipe.repo_url}: {done.stderr.decode(errors='replace').strip()[-800:]}")
-        elif fetch:
-            _git(path, "fetch", "--quiet", "origin", isolated=False)
+        if _is_clone(path) and not fetch:
+            return path  # a clone appears here only when it is complete, so reading it needs no lock
+        self.root.mkdir(parents=True, exist_ok=True)
+        with open(self.root / f"{recipe.name}.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)  # jobs that start together: one clones, the others wait for it
+            if not _is_clone(path):
+                self._clone(recipe, path)
+            elif fetch:
+                _git(path, "fetch", "--quiet", "origin", isolated=False)
         return path
+
+    def _clone(self, recipe: Recipe, path: Path) -> None:
+        """Clone beside the final place and move the finished clone in, so that nobody ever reads half a clone."""
+        for leftover in (path, *self.root.glob(f".{recipe.name}.clone-*")):
+            shutil.rmtree(leftover, ignore_errors=True)  # what a clone that died left behind
+        scratch = self.root / f".{recipe.name}.clone-{os.getpid()}"
+        # The clone uses the user's own git configuration (proxies, credentials).
+        done = subprocess.run(["git", "clone", "--quiet", "--no-checkout", recipe.repo_url, str(scratch)], capture_output=True)
+        if done.returncode != 0:
+            shutil.rmtree(scratch, ignore_errors=True)
+            raise GitError(f"cannot clone {recipe.repo_url}: {done.stderr.decode(errors='replace').strip()[-800:]}")
+        scratch.rename(path)
 
     def resolve(self, recipe: Recipe, rev: str) -> str:
         return _text(_git(self.ensure(recipe), "rev-parse", "--verify", f"{rev}^{{commit}}")).strip()
