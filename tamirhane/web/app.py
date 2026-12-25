@@ -275,6 +275,9 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
             raise HTTPException(409, "bu bir kayıt: izlenir, hakkında karar verilmez")
         if job.state != "awaiting_approval":
             raise HTTPException(409, "bu iş onay beklemiyor" if job.state != "approved" else "bu iş zaten onaylandı")
+        found = page(job_id)
+        if action == "approve" and not (found["fix"] or found["test"]):
+            raise HTTPException(409, "bu işte hiçbir şey değişmedi; onaylanacak bir değişiklik yok")
         store.add(job_id, "human", "decision", {"action": action, "note": note})
         if action == "approve":
             store.set_state(job_id, "approved", job.detail)

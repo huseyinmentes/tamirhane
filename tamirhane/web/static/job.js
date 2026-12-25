@@ -208,6 +208,9 @@ function spend(page) {
       page.job.refusals ? `Kurallar ${count(page.job.refusals)} çağrıyı durdurdu.` : ""));
 }
 
+// An agent may rightly change nothing, for example when the bug is long gone.
+const touched = (page) => Boolean(page.fix || page.test);
+
 function decide(page, reload) {
   const job = page.job;
   const patch = h("a", {class: "button primary", href: `/api/jobs/${job.id}/patch`, download: ""}, "Yamayı indir");
@@ -234,16 +237,17 @@ function decide(page, reload) {
         button.disabled = false;
       }
     };
+    const words = !touched(page) ? "Onaylanacak bir değişiklik yok. Ajan haklıysa, örneğin hata çoktan onarılmışsa, yapacak bir şey kalmamıştır; işi geri göndererek kapatın."
+      : job.mode === "solo" ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
+      : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez.";
     return h("section", {class: "decide yours"}, h("h2", null, "Karar sizin"),
-      h("p", null, job.mode === "solo"
-        ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
-        : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez."),
+      h("p", null, words),
       job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
       signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} ${examplePart(page.example)} artık hata veriyor. Önce o bölüme bakın.`) : null,
       signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} ${examplePart(page.example)} hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},
-        h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla"),
+        touched(page) ? h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla") : null,
         h("button", {type: "button", class: "button", onclick: (event) => act("return", event.currentTarget)}, "Geri gönder")),
       error);
   }
@@ -268,6 +272,7 @@ function why(page) {
   // One sentence on how the job got where it is. The roles' own words are further down the page.
   const job = page.job;
   const delivered = job.state === "awaiting_approval" || job.state === "approved";
+  if (delivered && !touched(page)) return "Ajan işi hiçbir şey değiştirmeden bitirdi. Nedenini son sözünde yazdı.";
   if (delivered && job.mode === "solo") return "Tek ajan “bitti” dedi. Sözünü sınayan bir kanıt yok.";
   if (delivered) {
     const tries = page.attempts.length;

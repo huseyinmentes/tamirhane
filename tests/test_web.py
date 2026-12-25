@@ -210,6 +210,17 @@ def test_a_name_that_was_allowed_is_let_in_too(toy, tmp_path):
     assert site.client.post(f"/api/jobs/{job}/approve", headers=forwarded).status_code == 200
 
 
+def test_a_job_that_changed_nothing_has_nothing_to_approve(site):
+    """An agent that works alone may rightly change nothing, for example when the bug is long gone."""
+    site.steps = {"solo": [SUBMIT_FIX]}
+    job = site.open(mode="solo")
+    page = site.wait(job)
+    assert (page["job"]["state"], page["fix"] or None, page["test"]) == ("awaiting_approval", None, None)
+    refused = site.client.post(f"/api/jobs/{job}/approve")
+    assert refused.status_code == 409 and "hiçbir şey değişmedi" in refused.json()["detail"]
+    assert site.client.post(f"/api/jobs/{job}/return", json={"note": "hata zaten yokmuş"}).json()["job"]["state"] == "stuck"
+
+
 def test_only_a_delivered_job_can_be_decided(site):
     site.steps = script(coder=[GIVE_UP])
     job_id = site.open()

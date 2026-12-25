@@ -13,6 +13,7 @@ from tamirhane.runtime import build_runtime
 from tamirhane.store import Store
 from tamirhane.web.app import create_app
 from tests.pages import every, needs_node, run, served, visit, words
+from tests.test_orchestrator import NEW_TEST, SUBMIT_FIX
 from tests.test_web import Site
 
 DATA = Path(__file__).parents[1] / "data"
@@ -147,3 +148,16 @@ dom.finish(page.seen());
     assert (job.state, page["address"], page["dialog"]) == ("approved", f"#/is/{job.id}", None)
     taken_out = [link["href"] for link in every(page["main"], "a", of="button") if "download" in link]
     assert taken_out == [f"/api/jobs/{job.id}/patch", f"/api/jobs/{job.id}/evidence.md"]
+
+
+@pytest.mark.parametrize("steps, changed", [([SUBMIT_FIX], False), ([NEW_TEST, SUBMIT_FIX], True)])
+def test_the_page_asks_for_approval_only_when_something_changed(toy, tmp_path, steps, changed):
+    site = Site(toy, tmp_path)
+    site.steps = {"solo": steps}
+    job = site.open(mode="solo")
+    site.wait(job)
+    with served(site.app) as base:
+        main = sound(visit(base, f"#/is/{job}"))["main"]
+    offered = [words(node) for node in every(main, "button") if words(node) in ("Onayla", "Geri gönder")]
+    assert offered == (["Onayla", "Geri gönder"] if changed else ["Geri gönder"])
+    assert ("hiçbir şey değiştirmeden" in words(main)) is not changed
