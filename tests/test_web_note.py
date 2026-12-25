@@ -17,7 +17,7 @@ def note_of(play: Play) -> str:
 
 def delivered(tmp_path, *, summary="Read the key.", reasons="Fine.", mode="team", **example) -> Play:
     play = Play(tmp_path, mode=mode)
-    if mode == "team":
+    if mode != "solo":
         play.add("gate", "gate", stage="full", attempt=1, report=report(), diff="--- a\n", summary=summary)
     play.add("coder" if mode == "team" else "solo", "patch", kind="fix", diff="--- a\n")
     if mode == "team":
@@ -64,6 +64,12 @@ def test_the_reports_example_travels_along_with_its_warning(tmp_path):
 def test_a_single_agents_change_says_that_there_is_no_evidence(tmp_path):
     note = note_of(delivered(tmp_path, mode="solo"))
     assert "Bu değişikliğin arkasında kanıt yok" in note and "| Değişiklik temiz" not in note
+
+
+def test_the_note_says_who_wrote_the_test_when_one_agent_wrote_everything(tmp_path):
+    note = note_of(delivered(tmp_path, mode="solo+gate"))
+    assert "| Test hatayı yakalıyor | geçti |" in note and "Testi de onarımı da aynı ajan yazdı; gözden geçiren olmadı." in note
+    assert "aynı ajan" not in note_of(delivered(tmp_path / "team"))
 
 
 def test_the_note_names_the_checks_as_the_page_does():

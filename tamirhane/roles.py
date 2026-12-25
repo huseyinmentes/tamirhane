@@ -82,6 +82,10 @@ _SOLO = """You are a software engineer fixing one bug in a real open-source repo
 Fix the bug described in the report. You may change source files and test files. Make the change a maintainer would merge, and check it by running the tests. When you are confident that the bug is fixed, hand in a short summary of what was wrong and what you changed."""
 
 
+# What a careful person adds to the report when a test is wanted too. It says what the test has to do, not that anyone will look.
+_ASK_FOR_TEST = """Add a regression test for this bug to the repository's test suite. It must fail on the code as it is now, because of this bug, and pass with your fix. Check both yourself before you hand in."""
+
+
 def _role(id: str, title: str, tools: tuple[str, ...], writes: str, submit: str, max_turns: int, part: str, team: bool = True) -> RoleSpec:
     prompt = (_TEAM.format(title=title) if team else "") + part + "\n\n" + _HOW.format(submit=submit)
     return RoleSpec(id, title, (*tools, submit, "give_up"), writes, submit, max_turns, prompt)
@@ -101,7 +105,7 @@ def _section(title: str, body: str) -> str:
 
 
 def task_prompt(role_id: str, *, statement: str, plan: str = "", repro_tests: Sequence[str] = (), test_files: Sequence[str] = (),
-                diff: str = "", gate_summary: str = "", notes: str = "") -> str:
+                diff: str = "", gate_summary: str = "", notes: str = "", ask_for_test: bool = False) -> str:
     """The first message a role receives. Each role gets what its job needs and nothing else."""
     parts = [_section("Bug report", statement)]
     if role_id in ("test_author", "coder") and plan.strip():
@@ -113,6 +117,8 @@ def task_prompt(role_id: str, *, statement: str, plan: str = "", repro_tests: Se
     if role_id == "reviewer":
         parts.append(_section("The change under review", f"```diff\n{diff.strip()}\n```"))
         parts.append(_section("Evidence collected by the gate", gate_summary))
+    if ask_for_test:
+        parts.append(_section("Also wanted: a test", _ASK_FOR_TEST))
     if notes.strip():
         parts.append(_section("Notes about this repository", notes))
     return "\n".join(parts)
@@ -177,19 +183,34 @@ _GATE_REASONS = {
 }
 
 
-def gate_feedback(report: dict) -> str:
-    """For the coder: which check rejected the change and what the gate saw."""
+# For an agent that wrote the test and the fix itself.
+_ALONE = ("A gate, which is plain code and not a model, checks what you hand in: your test has to fail on the unfixed code, pass with your fix "
+          "and fail again when the fix is taken out, and no other test may break.\n\n")
+_ALONE_REASONS = {
+    ("hygiene", "empty_test_patch"): "You handed in without a test. Add one to the repository's test suite that fails on the unfixed code because of this bug.",
+    ("hygiene", "fix_touches_non_source"): "Your change touches files that are neither source nor tests. Change only the source and its tests.",
+    ("fails_before", "repro_passes_on_base"): "The gate ran your tests on the unfixed code and no test failed that was not failing already. "
+                                              "Your test passes on the unfixed code, or it is not collected at all, so it does not catch the bug. "
+                                              "Take your fix out for a moment, see the test fail because of the bug, and put the fix back.",
+    ("fails_before", "test_patch_does_not_apply"): "Your tests did not apply to a clean copy of the repository.",
+    ("no_regressions", "removed_tests"): _REPRO_REASONS["removed_tests"],
+}
+
+
+def gate_feedback(report: dict, alone: bool = False) -> str:
+    """Which check rejected the change and what the gate saw: for the coder, or for an agent that works `alone` and wrote the test too."""
     failed = next((c for c in report.get("checks", []) if c.get("status") in ("fail", "error")), None)
     if failed is None:
         return "The gate rejected the change but named no check. Run the tests again and call submit_fix."
     details = failed.get("details", {})
     reason = failed.get("reason", "")
-    text = _GATE_REASONS.get((failed["id"], reason)) or _unfinished(reason) or f"The check failed ({reason})."
+    text = (_ALONE_REASONS.get((failed["id"], reason)) if alone else None) or _GATE_REASONS.get((failed["id"], reason)) or _unfinished(reason) or f"The check failed ({reason})."
     lists = (_lines("Still failing:", details.get("still_failing", [])) + _lines("Broken tests:", details.get("regressions", []))
+             + _lines("Tests that are gone:", details.get("removed", []))
              + _lines("Passing without your change:", details.get("not_failing", [])) + _lines("Files:", details.get("paths", [])))
     if details.get("line"):
         lists += f"Line: {details.get('path', '')}: {details['line']}\n"
-    return (f"The gate rejected your change at the check \"{failed['id']}\".\n\n{text}\n\n{lists}{_log_tails(details)}".strip()
+    return ((_ALONE if alone else "") + f"The gate rejected your change at the check \"{failed['id']}\".\n\n{text}\n\n{lists}{_log_tails(details)}".strip()
             + "\n\nFix it, run the tests again and call submit_fix.")
 
 

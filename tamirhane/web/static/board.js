@@ -32,7 +32,7 @@ function stops(row) {
     else if (approved && last) mark = h("span", {class: "mark approved"}, TICK());
     else if (step.status === "current" && ACTIVE.includes(row.state)) mark = h("span", {class: "mark current working"});
     let under = null;
-    if (step.station === "gating" && row.mode === "team" && row.checks.some((c) => c.status !== "none")) under = strip(row.checks);
+    if (step.station === "gating" && row.mode !== "solo" && row.checks.some((c) => c.status !== "none")) under = strip(row.checks);
     else if (step.station === "fixing" && row.rounds.gate > 1) under = h("span", {class: "round"}, `${row.rounds.gate}. deneme`);
     else if (step.station === "reviewing" && row.rounds.review > 1) under = h("span", {class: "round"}, `${row.rounds.review}. tur`);
     return h("span", {class: classes.filter(Boolean).join(" "), role: "cell"}, mark, under);
@@ -68,7 +68,7 @@ function jobRow(row, models, now) {
       h("span", {class: "job-title"}, row.title, row.recorded ? h("span", {class: "tag"}, "kayıt") : null),
       h("div", {class: "job-meta"}, `${row.recipe}, ${modelName(row, models)}, ${MODE[row.mode] || row.mode}`),
       h("div", {class: "job-says"}, says(row)),
-      h("div", {class: "job-narrow"}, row.mode === "team" ? strip(row.checks) : null)),
+      h("div", {class: "job-narrow"}, row.mode === "solo" ? null : strip(row.checks))),
     stops(row), cost(row, now));
 }
 

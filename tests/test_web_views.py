@@ -156,6 +156,20 @@ def test_solo_job_passes_no_gate(tmp_path):
     assert [c["status"] for c in row["checks"]] == ["none"] * 5
 
 
+def test_gated_solo_job_shows_the_gate_and_the_tests_that_saw_the_bug(tmp_path):
+    play = Play(tmp_path, mode="solo+gate")
+    play.state("fixing").turn("solo").add("system", "patch", kind="test", diff="TEST", files=["checks/test_new.txt"]).fixed(report()).done()
+    row = play.row()
+    assert path_of(row) == {"queued": "done", "planning": "skipped", "reproducing": "skipped", "fixing": "done", "gating": "done",
+                            "reviewing": "skipped", "awaiting_approval": "current"}
+    assert [c["status"] for c in row["checks"]] == ["pass"] * 5 and row["mode"] == "solo+gate"
+    page = evidence(play.store.job(play.job_id), play.store.events(play.job_id, limit=-1))
+    # No test stage of its own: the gate saw the tests fail on the unfixed code when it judged the whole change.
+    assert page["test"]["repro_tests"] == page["attempts"][0]["repro_tests"] != []
+    play.state("fixing", "2. deneme").add("system", "patch", kind="test", diff="", files=[]).fixed(report("hygiene"), attempt=2)
+    assert evidence(play.store.job(play.job_id), play.store.events(play.job_id, limit=-1))["test"] is None  # handed in without a test
+
+
 def test_approved_and_returned_jobs_show_the_owners_decision(play):
     play.planned().reproduced().fixed(report()).reviewed().done()
     play.add("human", "decision", action="approve", note="").state("approved")

@@ -27,7 +27,7 @@ from pydantic import BaseModel
 
 from tamirhane.llm.base import Runner
 from tamirhane.models import CLAUDE_KEYS, ModelSpec, build_runner, load_models
-from tamirhane.orchestrator import Orchestrator
+from tamirhane.orchestrator import MODES, Orchestrator
 from tamirhane.recipe import RecipeError
 from tamirhane.runtime import Runtime
 from tamirhane.store import ACTIVE, OVER, Event, Job, Store
@@ -38,7 +38,6 @@ from tamirhane.web.views import board_row, evidence, scoreboard
 
 log = logging.getLogger("tamirhane.web")
 STATIC = Path(__file__).parent / "static"
-MODES = ("team", "solo")
 BATCH = 500  # events sent per read
 KEEP_ALIVE_S = 15.0
 DETAIL_CHARS = 500
@@ -100,7 +99,7 @@ class JobQueue:
             return
         orchestrator = Orchestrator(self.rt, self.store, lambda role_id: runner, use_planner=bool(job.config.get("planner", True)),
                                     use_reviewer=bool(job.config.get("reviewer", True)))
-        (orchestrator.run_solo if job.mode == "solo" else orchestrator.run)(job_id)
+        (orchestrator.run if job.mode == "team" else orchestrator.run_solo)(job_id)
 
 
 SUBPATH_ENGINE = 26  # the first Docker Engine that can mount a part of a volume (`volume-subpath`)
@@ -211,7 +210,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
         if body.model not in models:
             raise HTTPException(400, f"model tanınmıyor: {body.model}. Tanınanlar: {', '.join(models)}")
         if body.mode not in MODES:
-            raise HTTPException(400, f"mode {body.mode!r} olamaz; team ya da solo olmalı")
+            raise HTTPException(400, f"mode {body.mode!r} olamaz; şunlardan biri olmalı: {', '.join(MODES)}")
         if body.task_id:
             task = next((t for t in load_tasks(data / "tasks") if t.id == body.task_id), None)
             if task is None:

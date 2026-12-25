@@ -8,13 +8,13 @@ from tamirhane.orchestrator import Outcome
 from tamirhane.scorer import Score
 from tests.test_miner import make_task
 
-TEAM, SOLO = Arm("team", "strong"), Arm("solo", "strong")
+TEAM, SOLO, GATED = Arm("team", "strong"), Arm("solo", "strong"), Arm("solo+gate", "strong")
 
 
-def outcome(state="awaiting_approval", first="GOOD", final="GOOD", fault="", seconds=10.0, tokens=(1000, 100), cost=None):
+def outcome(state="awaiting_approval", first="GOOD", final="GOOD", fault="", seconds=10.0, tokens=(1000, 100), cost=None, first_gate=None):
     usage = {"coder": Usage(input_tokens=tokens[0], output_tokens=tokens[1], cost_usd=cost, requests=3)}
     return Outcome(state=state, detail="why" if state == "stuck" else "", first_fix_patch=first, test_patch="T",
-                   fix_patch=final if state == "awaiting_approval" else first, gate=None, usage=usage, seconds=seconds, fault=fault)
+                   fix_patch=final if state == "awaiting_approval" else first, gate=None, usage=usage, seconds=seconds, fault=fault, first_gate=first_gate)
 
 
 def score(task, patch):
@@ -58,6 +58,7 @@ def kit(toy, tmp_path):
 def test_arm_is_written_as_mode_and_model():
     assert parse_arm("team:gemini-flash-lite") == Arm("team", "gemini-flash-lite")
     assert Arm("solo", "claude-opus").id == "solo:claude-opus"
+    assert parse_arm("solo+gate:claude-opus") == Arm("solo+gate", "claude-opus")
     for bad in ("gemini", "duo:x", "team:", ":x"):
         with pytest.raises(ValueError, match="team:MODEL"):
             parse_arm(bad)
@@ -408,3 +409,66 @@ def test_gate_asked_afterwards_on_a_stale_report(kit):
     solo = result["summary"]["arms"]["solo:strong"]
     assert (solo["gate_off"]["false_done"], solo["asked"]["passed"]["false_done"], solo["asked"]["stopped_wrong"]) == (2, 1, 1)
     assert "| `solo:strong` | 4 | 2/4 | 1/4 \\* | 2/4 |" in render_markdown(result)
+
+
+# ---------------------------------------------------------------- one agent with the gate behind it
+
+
+STILL_FAILS = {"verdict": "fail", "check": "passes_with_fix", "reason": "repro_still_fails"}
+
+
+def gated_runs(kit):
+    kit.plan = {("toy-1", GATED.id): outcome(first="BAD", final="GOOD", first_gate=STILL_FAILS),  # the gate's no led to the right fix
+                ("toy-2", GATED.id): outcome(first_gate=NO_TEST),  # right from the start, the proof came on the second try
+                ("toy-3", GATED.id): outcome(first_gate=PASS),
+                ("toy-4", GATED.id): outcome(state="stuck", first="BAD", first_gate=NO_TEST)}
+
+
+def test_agent_with_the_gate_behind_it_is_counted_like_the_team(kit):
+    gated_runs(kit)
+    asked = []
+    result = kit.bench(arms=(TEAM, GATED), prove=lambda task, *_: asked.append(task.id) or PASS)
+    arm, team = result["summary"]["arms"]["solo+gate:strong"], result["summary"]["arms"]["team:strong"]
+    assert asked == [] and arm["asked"] is None  # it had its answers while it worked
+    assert (arm["gate_off"]["claims"], arm["gate_off"]["correct"]) == (4, 2) and (arm["gate_on"]["claims"], arm["gate_on"]["correct"]) == (3, 3)
+    assert (arm["false_done_stopped"], arm["correct_done_lost"], arm["stuck"], arm["resolved"]) == (2, 0, 1, 3)
+    # What the gate said to the first hand-in: what an agent brings when it is asked for a test and knows of no gate.
+    assert arm["at_first"] == {"claims": 4, "undecided": 0, "passed": {"claims": 1, "correct": 1, "false_done": 0, "accuracy": 1.0},
+                               "stopped_wrong": 2, "stopped_right": 1, "reasons": {"empty_test_patch": 2, "repro_still_fails": 1}}
+    assert team["at_first"] is None  # a run of an earlier version did not keep it
+    assert {r["task"]: r["first_gate"] for r in kit.rows() if r["mode"] == "solo+gate"}["toy-1"] == STILL_FAILS
+
+
+def test_first_answers_are_summed_up_only_when_every_run_kept_one(kit):
+    kit.plan = {("toy-1", TEAM.id): outcome(first_gate=PASS), ("toy-2", TEAM.id): outcome(first_gate=NO_TEST), ("toy-3", TEAM.id): outcome(state="stuck", first=None)}
+    team = kit.bench()["summary"]["arms"]["team:strong"]
+    assert team["at_first"] is None  # toy-4 comes from an earlier version: a count over the other three would pass for the whole
+    kit.plan[("toy-4", TEAM.id)] = outcome(first_gate=PASS)
+    kit.out = kit.out.with_name("all")
+    assert kit.bench()["summary"]["arms"]["team:strong"]["at_first"]["claims"] == 3
+
+
+def test_run_that_broke_keeps_no_first_answer(kit):
+    kit.plan = {("toy-1", GATED.id): outcome(state="stuck", fault="model", first_gate=NO_TEST)}
+    result = kit.bench(arms=(GATED,))
+    assert "first_gate" not in kit.rows()[0] and result["summary"]["arms"]["solo+gate:strong"]["at_first"] is None
+
+
+def test_report_tells_what_the_gate_said_to_the_first_hand_in(kit):
+    gated_runs(kit)
+    text = render_markdown(kit.bench(arms=(SOLO, GATED)))
+    assert "| `solo+gate:strong` | 4 | 2/4 (%50) | 3/3 (%100) | 1 | 3 | 0 |" in text
+    assert "- `solo+gate:strong`: Kapının durdurduğu yanlış \"bitti\": 2; kapının kaybettirdiği doğru \"bitti\": 0." in text
+    assert ("- `solo+gate:strong`: Kapıya ilk gelişte sorulan iş: 4; geçen: 1; geçemeyen yanlış onarım: 2; geçemeyen doğru onarım: 1. "
+            "Geçememe nedenleri: hatayı yakalayan test yok (2), test onarımla da kalıyor (1).") in text
+    assert "`solo+gate`: testi de onarımı da tek ajan yazar" in text and "\\*" not in text
+    assert "`solo+gate`" not in render_markdown(kit.bench(arms=(SOLO,), resume=True))
+
+
+def test_agent_with_the_gate_behind_it_on_a_stale_report(kit):
+    blind = {"verdict": "fail", "check": "fails_before", "reason": "repro_passes_on_base"}
+    kit.plan = {("toy-1", GATED.id): outcome(first="CHANGE", final="CHANGE", first_gate=PASS), ("toy-2", GATED.id): outcome(state="stuck", first="CHANGE", first_gate=blind),
+                ("toy-3", GATED.id): outcome(state="stuck", first=None), ("toy-4", GATED.id): outcome(state="stuck", first=None)}
+    text = render_markdown(kit.bench(arms=(GATED,), stale=True))
+    assert "| `solo+gate:strong` | 4 | 2/4 | 1/4 | 3/4 |" in text
+    assert "- `solo+gate:strong`: Kapıya ilk gelişte sorulan iş: 2; geçen: 1; geçemeyen yanlış onarım: 1." in text

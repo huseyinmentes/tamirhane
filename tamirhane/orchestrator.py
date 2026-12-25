@@ -7,6 +7,9 @@ A job that the system could not solve is never called done.
 The gate runs here, in plain code, between the roles. No role can call it,
 skip it or see the others' conversations: the test author works before any
 fix exists, and the reviewer gets the change and the gate's evidence only.
+
+One agent can also do all of it: "solo+gate" puts its work to the same gate,
+"solo" takes its word for it and is what the other two are compared with.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from dataclasses import asdict, dataclass, field, replace
 
 from tamirhane.envs import EnvError
 from tamirhane.example import before_and_after
+from tamirhane.gate import Check
 from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
@@ -29,6 +33,7 @@ from tamirhane.tools import ToolBox
 from tamirhane.tree import GitError, Tree, temp_tree
 from tamirhane.workspace import Workspace
 
+MODES = ("team", "solo+gate", "solo")
 DETAIL_CHARS = 600  # most text a job's detail line holds
 LIST_SHOWN = 5  # most names listed in a detail line
 
@@ -53,6 +58,7 @@ class Outcome:
     usage: dict[str, Usage]
     seconds: float
     fault: str = ""  # "model" or "infra" when the run broke for a reason outside the team's work; such a run is no result
+    first_gate: dict | None = None  # verdict, check and reason of the gate's first answer about a whole change
 
 
 class Stuck(Exception):
@@ -81,6 +87,7 @@ class _Run:
     fix_patch: str | None = None
     first_fix_patch: str | None = None
     gate: dict | None = None
+    first_gate: dict | None = None
     detail: str = ""
     disputed: bool = False  # the coder has used its one objection to the tests
 
@@ -101,7 +108,7 @@ class Orchestrator:
         return self._run(job_id, self._team)
 
     def run_solo(self, job_id: str) -> Outcome:
-        """One agent that may change anything and whose "done" nobody checks: the baseline the team is compared with."""
+        """One agent that may change anything. Its "done" is taken as it is (mode "solo"), or put to the gate first ("solo+gate")."""
         return self._run(job_id, self._solo)
 
     # ------------------------------------------------------------ the frame around both flows
@@ -132,7 +139,7 @@ class Orchestrator:
         detail = detail[:DETAIL_CHARS]
         outcome = Outcome(state, detail, run.first_fix_patch if run else None, run.test_patch if run else None,
                           run.fix_patch if run else None, run.gate if run else None, run.usage if run else {},
-                          round(time.monotonic() - started, 2), fault)
+                          round(time.monotonic() - started, 2), fault, run.first_gate if run else None)
         self.store.add(job_id, "system", "outcome", {**asdict(outcome)})
         self.store.set_state(job_id, state, detail)
         return outcome
@@ -246,13 +253,38 @@ class Orchestrator:
             return "empty_test_patch", {}, []
         check, repro = self.rt.gate.check_repro(run.recipe, run.job.base_commit, test_patch)
         self.store.add(run.job.id, "gate", "gate", {"stage": "repro", "check": asdict(check), "repro_tests": repro})
-        if check.reason.startswith("baseline_"):
-            raise Stuck(f"Taban koşusu tamamlanamadı ({check.reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.", "infra")
+        self._base_has_to_run(check)
         if check.status != "pass":
             return check.reason or "rejected", check.details, []
         if removed := self._removed_tests(run, test_patch):
             return "removed_tests", {"removed": removed}, []
         return "", check.details, repro
+
+    @staticmethod
+    def _base_has_to_run(check: Check) -> None:
+        if check.reason.startswith("baseline_"):
+            raise Stuck(f"Taban koşusu tamamlanamadı ({check.reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.", "infra")
+
+    def _put_to_the_gate(self, run: _Run, attempt: int, summary: str) -> Check | None:
+        """What stands against the change as it is now, or None when it may be handed over."""
+        if run.first_fix_patch is None:
+            run.first_fix_patch = run.fix_patch
+            self.store.add(run.job.id, "system", "patch", {"kind": "first_fix", "diff": run.fix_patch})
+        self._state(run, "gating")
+        report = self.rt.gate.evaluate(run.recipe, run.job.base_commit, run.test_patch, run.fix_patch)
+        run.gate = report.to_json()
+        self.store.add(run.job.id, "gate", "gate", {"stage": "full", "report": run.gate, "attempt": attempt, "diff": run.fix_patch,
+                                                     "summary": summary})
+        against = next((check for check in report.checks if check.id == report.first_failed), None)
+        if against is None and (removed := [name for check in report.checks for name in check.details.get("removed_by_test_patch", [])]):
+            # The gate lists these and does not hold them against a maintainer's patch. An agent adds tests, it does not take any away.
+            against = Check("no_regressions", "fail", "removed_tests", {"removed": removed})
+        if against is not None:
+            self._base_has_to_run(against)
+        if run.first_gate is None:
+            verdict = "pass" if against is None else "error" if against.status == "error" else "fail"
+            run.first_gate = {"verdict": verdict, "check": against.id if against else None, "reason": against.reason if against else ""}
+        return against
 
     def _take_test(self, run: _Run, test_patch: str, repro: list[str], *, revised: bool = False) -> None:
         run.test_patch, run.repro_tests = test_patch, repro
@@ -340,21 +372,13 @@ class Orchestrator:
             if touched:
                 raise Stuck(f"Kural atlatıldı: kodlayıcı test dosyalarını değiştirdi ({_names(touched)}). İş durduruldu.")
             run.fix_patch = run.tree.diff()
-            if run.first_fix_patch is None:
-                run.first_fix_patch = run.fix_patch
-                self.store.add(run.job.id, "system", "patch", {"kind": "first_fix", "diff": run.fix_patch})
-            self._state(run, "gating")
-            report = self.rt.gate.evaluate(recipe, run.job.base_commit, run.test_patch, run.fix_patch)
-            run.gate = report.to_json()
-            self.store.add(run.job.id, "gate", "gate", {"stage": "full", "report": run.gate, "attempt": attempt, "diff": run.fix_patch,
-                                                         "summary": summary})
-            if report.verdict == "pass":
-                removed = [name for check in report.checks for name in check.details.get("removed_by_test_patch", [])]
-                if removed:
-                    raise Stuck(f"Test değişikliği var olan testleri ortadan kaldırmış ({_names(removed)}); kapının geçmesi bu yüzden sayılmadı.")
+            against = self._put_to_the_gate(run, attempt, summary)
+            if against is None:
                 self.store.add(run.job.id, "system", "patch", {"kind": "fix", "diff": run.fix_patch})
                 return summary
-            why = f"{report.first_failed}: {next(c.reason for c in report.checks if c.id == report.first_failed)}"
+            if against.reason == "removed_tests":  # the tests are not the coder's to put back
+                raise Stuck(f"Test değişikliği var olan testleri ortadan kaldırmış ({_names(against.details['removed'])}); kapının geçmesi bu yüzden sayılmadı.")
+            why = f"{against.id}: {against.reason}"
             message = gate_feedback(run.gate)
         raise Stuck(f"Kodlayıcı {self.limits.fix_attempts} denemede kapıdan geçemedi. Son ret: {why}")
 
@@ -383,13 +407,26 @@ class Orchestrator:
     # ------------------------------------------------------------ one agent on its own
 
     def _solo(self, run: _Run) -> None:
-        self._state(run, "fixing")
-        answer = self._send(run, "solo", task_prompt("solo", statement=run.job.statement, notes=run.recipe.notes))
-        changed = run.tree.changed_files()
-        tests = [path for path in changed if run.recipe.is_test_path(path)]
-        run.test_patch = run.tree.diff(tests)
-        run.fix_patch = run.first_fix_patch = run.tree.diff([path for path in changed if path not in tests])
-        if tests:
-            self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": run.test_patch, "files": tests})
-        self.store.add(run.job.id, "system", "patch", {"kind": "fix", "diff": run.fix_patch})
-        run.detail = str(answer.get("summary", ""))
+        gated = run.job.mode == "solo+gate"
+        message = task_prompt("solo", statement=run.job.statement, notes=run.recipe.notes, ask_for_test=gated)
+        why = ""
+        for attempt in range(1, (self.limits.fix_attempts if gated else 1) + 1):
+            self._state(run, "fixing", f"{attempt}. deneme" if attempt > 1 else "")
+            summary = str(self._send(run, "solo", message).get("summary", ""))
+            changed = run.tree.changed_files()
+            run.test_files = [path for path in changed if run.recipe.is_test_path(path)]
+            run.test_patch = run.tree.diff(run.test_files)
+            run.fix_patch = run.tree.diff([path for path in changed if path not in run.test_files])
+            if run.test_files or gated:
+                self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": run.test_patch, "files": run.test_files})
+            against = self._put_to_the_gate(run, attempt, summary) if gated else None
+            if against is None:
+                run.first_fix_patch = run.first_fix_patch if gated else run.fix_patch
+                self.store.add(run.job.id, "system", "patch", {"kind": "fix", "diff": run.fix_patch})
+                run.detail = summary
+                if gated:
+                    self._play_the_example(run)
+                return
+            why = f"{against.id}: {against.reason}"
+            message = gate_feedback({"checks": [asdict(against)]}, alone=True)
+        raise Stuck(f"Tek ajan {self.limits.fix_attempts} denemede kapıdan geçemedi. Son ret: {why}")

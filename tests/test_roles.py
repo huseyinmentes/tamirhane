@@ -43,6 +43,12 @@ def test_first_message_gives_each_role_what_it_needs_and_no_more():
     assert "DIFF" not in author and "DIFF" not in planner
 
 
+def test_agent_on_its_own_can_be_asked_for_a_test_too():
+    plain, asked = (task_prompt("solo", statement="BUG: 5 PM", notes="NOTE: run pytest", ask_for_test=ask) for ask in (False, True))
+    assert "regression test" in asked and "fail on the code as it is now" in asked and "pass with your fix" in asked
+    assert "regression test" not in plain and "gate" not in asked  # what it hands in first is what asking alone is worth
+
+
 def test_feedback_messages_carry_the_reason():
     assert "passes on the unfixed code" in repro_feedback("repro_passes_on_base", {})
     assert "did not apply" in repro_feedback("test_patch_does_not_apply", {})
@@ -69,6 +75,19 @@ def test_coder_is_told_in_words_when_the_change_is_not_a_readable_source_change(
     outside = told("fix_touches_non_source", paths=["conftest.py"])
     assert "not source files" in outside and "conftest.py" in outside
     assert "readable" in told("fix_is_binary", paths=["loguru/_x.py"]) and "loguru/_x.py" in told("fix_is_binary", paths=["loguru/_x.py"])
+
+
+def test_agent_that_wrote_both_is_told_in_words_what_is_wrong_with_its_test():
+    def told(check, reason, **details):
+        return gate_feedback({"verdict": "fail", "checks": [{"id": check, "status": "fail", "reason": reason, "details": details}]}, alone=True)
+
+    assert "without a test" in told("hygiene", "empty_test_patch")
+    blind = told("fails_before", "repro_passes_on_base")
+    assert "passes on the unfixed code" in blind and "Take your fix out" in blind and "submit_fix" in blind
+    removed = told("no_regressions", "removed_tests", removed=["tests.test_a::test_old"])
+    assert "Put them back" in removed and "tests.test_a::test_old" in removed
+    assert "still fail" in told("passes_with_fix", "repro_still_fails", still_failing=["tests.test_x::test_pm"])  # the rest as for the coder
+    assert "only the source and its tests" in told("hygiene", "fix_touches_non_source", paths=["conftest.py"])
 
 
 def test_only_the_coder_can_object_to_a_test_and_is_told_how():

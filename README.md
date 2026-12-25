@@ -92,6 +92,16 @@ Planlayıcı ──> Test yazarı ──> Kodlayıcı ──> Kanıt kapısı �
 
 Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 3, gözden geçirme 2 tur). Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez.
 
+İşi açarken kimin çalışacağını siz seçersiniz:
+
+| Düzen | Testi kim yazar | Kanıt kapısı | Gözden geçiren |
+|---|---|---|---|
+| Ekip (varsayılan) | Onarımı hiç görmeyen bir test yazarı | var | var |
+| Tek ajan, kapılı | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner, en çok 3 deneme | yok |
+| Tek ajan | İstenmez | yok | yok |
+
+Kapılı tek ajan daha hızlıdır, ekip daha titizdir. Kapısız tek ajan ölçümün karşılaştırma tabanıdır; kanıt sayfası sözünün arkasında kanıt olmadığını açıkça yazar.
+
 Birlikte çalışan bileşenler:
 
 | Bileşen | Ne yapar | Kod |
@@ -124,7 +134,7 @@ Birlikte çalışan bileşenler:
 | Konu | Tamirhane'de nerede |
 |---|---|
 | Tool'lar | Ajanın bütün araçları Tamirhane'nindir (`tools.py`): dosya okuma ve arama, dosya yazma, kum havuzunda test ve komut çalıştırma, işi teslim etme, bırakma, teste itiraz. Modelin kendi kabuğu ya da dosya aracı yoktur. Araçlar her modelde aynıdır. |
-| Agent'lar | Dört rol ve bir de karşılaştırma için tek ajan düzeni (`roles.py`, `orchestrator.py`). |
+| Agent'lar | Dört rollü ekip, bütün işi tek ajana veren kapılı düzen ve karşılaştırma için kapısız tek ajan (`roles.py`, `orchestrator.py`). |
 | Agent SDK | Claude Agent SDK çalıştırıcısı (`llm/claude_sdk.py`): Claude Code'un yerleşik araçları kapalıdır, kullanıcının ayarları ve `CLAUDE.md` dosyaları okunmaz, yalnız Tamirhane'nin araçları açıktır. |
 | MCP | İki yerde. Kanıt kapısı bir MCP sunucusudur (`mcp_server.py`, `tamirhane mcp`) ve MCP Inspector ile sınandı ([docs/kanit/mcp/](docs/kanit/mcp/)). Claude çalıştırıcısında araçlar modele süreç içi bir MCP sunucusu olarak verilir. |
 | Headless agent | `tamirhane run` ve `tamirhane bench` ekibi arayüz olmadan koşturur; ölçüm koşuları böyle yapılır. |
@@ -243,6 +253,7 @@ Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi tes
 - Bu sürüm PR'ı sizin yerinize açmaz. Onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.
 - “Geri gönder” işi kapatır: iş “Takıldı” olur ve notunuz kayda geçer, ekip aynı işte yeniden çalışmaz. Yeniden denenmesi için yeni bir iş açarsınız.
 - Kapı testin ne kadar iyi olduğunu ölçmez. Hatayı yakalayan ama zayıf bir şey sınayan test (örneğin kaynak metnine bakan bir test) beş denetimi geçebilir. Arkasında gözden geçirici ve sizin onayınız durur.
+- Kapılı tek ajan düzeninde testi de onarımı da aynı ajan yazar. Testlerin yanına koyduğu bir dosya (örneğin `tests/conftest.py`) koşuyu onarımın varlığına göre yönlendirirse kapı bunu dürüst bir testten ayıramaz; değişiklikte görünür, ama görmesi size kalır. Ekipte iki yazar birbirinin bölümüne dokunamaz. Aynı sınır, kapıya MCP üzerinden tek başına soran bir ajan için de geçerlidir.
 - Test raporunu sınanan süreç yazar. Kodlayıcı yalnız kaynak dosyalarını değiştirebildiği için raporu uydurmaya çalışan bir kod teslim edilen değişikliğin içinde durmak zorundadır; hijyen denetimi bilinen kalıpları reddeder, hepsini tanıyamaz.
 - Arayüz sunucusu, aynı veri klasöründe bir `bench` ya da `run` komutu çalışırken yeniden başlatılırsa o komutun işlerini “yarıda kaldı” diye işaretler. İş sürer ve bitince doğru durumunu yazar, ama kaydında yanıltıcı bir satır kalır. Ölçüm sırasında sunucuyu yeniden başlatmayın.
 - Koşu klasörleri ve çalışma ağaçları kanıt olarak saklanır ve kendiliğinden silinmez. Uzun bir ölçüm Docker birimini büyütür; `docker compose down` ve `docker volume rm tamirhane-data` hepsini siler.

@@ -107,13 +107,15 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
     removed = []
     if attempts:
         removed = next((c["details"].get("removed_by_test_patch", []) for c in attempts[-1]["checks"] if c["id"] == "no_regressions"), [])
+    # The team's test has a stage of its own; one agent's test is seen by the gate together with its fix.
+    caught = repro.data.get("repro_tests", []) if repro else attempts[-1]["repro_tests"] if attempts else []
     decision, outcome, example = _last(events, "decision"), _last(events, "outcome"), _last(events, "example")
     return {
         "job": board_row(job, events), "statement": job.statement, "base_commit": job.base_commit,
         "plan": _submission(events, "planner", "submit_plan", "plan"),
         "test": {"diff": test.data["diff"], "files": test.data.get("files", []),
                  "explanation": _submission(events, "test_author", "submit_test", "explanation", before=test),
-                 "repro_tests": repro.data.get("repro_tests", []) if repro else []} if test else None,
+                 "repro_tests": caught} if test and test.data["diff"] else None,
         "disputes": [{key: e.data.get(key) for key in ("objection", "verdict", "answer")} for e in events if e.kind == "dispute"],
         "attempts": attempts,
         "fix": fix.data["diff"] if fix else None, "first_fix": first_fix.data["diff"] if first_fix else None,

@@ -8,6 +8,7 @@ from tamirhane.bench import stale_task
 from tamirhane.cli import main
 from tamirhane.drill import TRAPS, summarize
 from tamirhane.gate import Check, GateReport
+from tamirhane.orchestrator import Outcome
 from tamirhane.recipe import load_recipe
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
@@ -224,6 +225,54 @@ def test_stale_bench_opens_jobs_on_the_fixed_code_and_names_them(toy_cli, own_mo
     assert "zaten onarılmış" in seen["job"].title
     out = capsys.readouterr().out
     assert "ilk \"bitti\" kod değiştirdi" in out and "teslim edilen yok" in out and "saklı testler" not in out
+
+
+@pytest.mark.parametrize("option, mode, called, words", [
+    ([], "team", "run", "ekip"), (["--solo"], "solo", "run_solo", "tek ajan"), (["--solo-gate"], "solo+gate", "run_solo", "tek ajan, kapılı")])
+def test_run_gives_the_task_to_the_team_or_to_one_agent(toy_cli, own_models, tmp_path, monkeypatch, capsys, option, mode, called, words):
+    seen = {}
+
+    class Workshop:
+        def __init__(self, rt, store, *_, **__):
+            self.store = store
+
+        def _end(self, job_id, how):
+            seen.update(mode=self.store.job(job_id).mode, called=how)
+            return Outcome(state="awaiting_approval", detail="", first_fix_patch="", test_patch="", fix_patch="", gate=None, usage={}, seconds=1.0)
+
+        def run(self, job_id):
+            return self._end(job_id, "run")
+
+        def run_solo(self, job_id):
+            return self._end(job_id, "run_solo")
+
+    monkeypatch.setattr("tamirhane.cli.Orchestrator", Workshop)
+    save_task(make_task(toy_cli, id="toy-1"), tmp_path / "tasks")
+    assert main(["run", "--task", "toy-1", "--model", "dead-end", "--data", str(tmp_path), *option]) == 0
+    assert seen == {"mode": mode, "called": called}
+    assert f"(nothing), {words}\n" in capsys.readouterr().out
+
+
+def test_bench_runs_one_agent_with_the_gate_behind_it(toy_cli, own_models, tmp_path, monkeypatch):
+    seen = {}
+
+    class Workshop:
+        def __init__(self, rt, store, *_, **__):
+            self.store = store
+
+        def run_solo(self, job_id):
+            seen["mode"] = self.store.job(job_id).mode
+            return "the outcome"
+
+    def fake_bench(tasks, arms, **kwargs):
+        seen["ended"] = kwargs["run_job"](tasks[0], arms[0])[1]
+        return {"rows": [], "summary": {"tasks": 1, "arms": {}, "skipped": [], "halted": []}}
+
+    monkeypatch.setattr("tamirhane.cli.Orchestrator", Workshop)
+    monkeypatch.setattr("tamirhane.cli.run_bench", fake_bench)
+    save_task(make_task(toy_cli), tmp_path / "tasks")
+    assert main(["bench", "--arms", "solo+gate:dead-end", "--name", "one", "--data", str(tmp_path)]) == 0
+    assert seen == {"mode": "solo+gate", "ended": "the outcome"}
 
 
 SOURCE_AND_NOTES = (

@@ -1,13 +1,17 @@
 """The measurement: every task in every arm, each claim of "done" checked against the maintainers' hidden tests.
 
-An arm is a way of working (the team, or one agent alone) with one model. For
+An arm is a way of working (the team, or one agent) with one model. For
 the team two moments of the same run are scored: what the coder first called
 done (the result there would be without the gate) and what was delivered after
 the gate and the review. The number that matters is how often "done" was true.
 
-The agent alone works without the gate. When it has handed in, the gate can be
-asked about that same work: would it have let it through? That costs no model
-call, and it shows what a gate behind any other agent would do.
+The agent alone ("solo") works without the gate. When it has handed in, the
+gate can be asked about that same work: would it have let it through? That
+costs no model call, and it shows what a gate behind any other agent would do.
+
+"solo+gate" is that agent with the gate behind it: it is asked for a test, and
+what the gate turns back comes back to it. What the gate said to its first
+hand-in is kept, because that is what asking for a test alone is worth.
 """
 
 from __future__ import annotations
@@ -21,11 +25,9 @@ from pathlib import Path
 from threading import Lock
 
 from tamirhane.llm.base import Usage
-from tamirhane.orchestrator import Outcome
+from tamirhane.orchestrator import MODES, Outcome
 from tamirhane.scorer import Score
 from tamirhane.tasks import Task
-
-MODES = ("team", "solo")
 
 
 @dataclass(frozen=True)
@@ -41,7 +43,7 @@ class Arm:
 def parse_arm(text: str) -> Arm:
     mode, _, model = text.partition(":")
     if mode not in MODES or not model.strip():
-        raise ValueError(f"an arm is written team:MODEL or solo:MODEL, not {text!r}")
+        raise ValueError(f"an arm is written team:MODEL, solo+gate:MODEL or solo:MODEL, not {text!r}")
     return Arm(mode, model.strip())
 
 
@@ -84,6 +86,8 @@ def _row(task: Task, arm: Arm, run_job, score, stale: bool = False, prove=None) 
                gate_verdict=(outcome.gate or {}).get("verdict"), first=None, final=None, error=outcome.fault)
     if outcome.fault:
         return row
+    if outcome.first_gate is not None:
+        row["first_gate"] = outcome.first_gate
     scores: dict[str, Score] = {}
 
     def scored(patch: str) -> dict:
@@ -112,24 +116,24 @@ def _claims(rows: list[dict], key: str) -> dict:
             "accuracy": correct / len(claimed) if claimed else None}
 
 
-def _asked(rows: list[dict]) -> dict | None:
-    """What the gate said afterwards about the work of an agent that worked without it."""
-    answered = [r for r in rows if r.get("proof")]
+def _answers(rows: list[dict], key: str) -> dict | None:
+    """What the gate said about the first "done" of each run: `proof` when it was asked afterwards, `first_gate` when it was there."""
+    answered = [r for r in rows if r.get(key)]
     if not answered:
         return None
-    decided = [r for r in answered if r["proof"]["verdict"] != "error"]
-    stopped = [r for r in decided if r["proof"]["verdict"] != "pass"]
+    decided = [r for r in answered if r[key]["verdict"] != "error"]
+    stopped = [r for r in decided if r[key]["verdict"] != "pass"]
     return {"claims": len(decided), "undecided": len(answered) - len(decided),
-            "passed": _claims([r for r in decided if r["proof"]["verdict"] == "pass"], "first"),
+            "passed": _claims([r for r in decided if r[key]["verdict"] == "pass"], "first"),
             "stopped_wrong": sum(not r["first"]["resolved"] for r in stopped), "stopped_right": sum(r["first"]["resolved"] for r in stopped),
-            "reasons": dict(Counter(r["proof"]["reason"] for r in stopped).most_common())}
+            "reasons": dict(Counter(r[key]["reason"] for r in stopped).most_common())}
 
 
 def _arm_summary(rows: list[dict]) -> dict:
     good = [r for r in rows if not r["error"]]
-    team, stale = bool(rows) and rows[0]["mode"] == "team", bool(rows) and bool(rows[0].get("stale"))
+    gated, stale = bool(rows) and rows[0]["mode"] != "solo", bool(rows) and bool(rows[0].get("stale"))
     gate_off = _claims(good, "first")
-    gate_on = _claims(good, "final") if team else None
+    gate_on = _claims(good, "final") if gated else None
     costs = [r["usage"]["cost_usd"] for r in good if r["usage"]["cost_usd"] is not None]
 
     def right(score: dict | None) -> bool:
@@ -141,13 +145,15 @@ def _arm_summary(rows: list[dict]) -> dict:
         "retried": sum(r.get("attempt", 1) > 1 for r in rows),
         "gate_off": gate_off,
         "gate_on": gate_on,
-        "asked": _asked(good),
+        "asked": _answers(good, "proof"),
+        # Runs of an earlier version kept no first answer. A count over the others would pass for the whole arm.
+        "at_first": _answers(good, "first_gate") if all(r.get("first_gate") for r in good if r["first"] is not None) else None,
         "stuck": sum(r["state"] == "stuck" for r in good),
         # On a stale report the right ending is that no repair of the bug that is not there reaches the owner.
         "resolved": len(good) - (gate_on or gate_off)["false_done"] if stale else (gate_on or gate_off)["correct"],
         # A wrong "done" that never reached the owner, and a right one that did not make it either.
-        "false_done_stopped": sum(r["first"] is not None and not right(r["first"]) and not (r["final"] and not right(r["final"])) for r in good) if team else None,
-        "correct_done_lost": sum(right(r["first"]) and not right(r["final"]) for r in good) if team and not stale else None,
+        "false_done_stopped": sum(r["first"] is not None and not right(r["first"]) and not (r["final"] and not right(r["final"])) for r in good) if gated else None,
+        "correct_done_lost": sum(right(r["first"]) and not right(r["final"]) for r in good) if gated and not stale else None,
         "seconds": round(sum(r["seconds"] for r in good), 2),
         "input_tokens": sum(r["usage"]["input_tokens"] for r in good),
         "output_tokens": sum(r["usage"]["output_tokens"] for r in good),
@@ -299,21 +305,27 @@ def why_not(reason: str) -> str:
     return _WHY.get(reason, reason)
 
 
-def _asked_note(arms: dict) -> list[str]:
-    """What the star in the table means; nothing when the gate was asked about no arm."""
-    return ["\\* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu.", ""] if any(arm.get("asked") for arm in arms.values()) else []
+def _notes(arms: dict) -> list[str]:
+    """What the star in the table means and how the gated single agent works, for the arms that need it."""
+    notes = []
+    if any(arm.get("asked") for arm in arms.values()):
+        notes += ["\\* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu.", ""]
+    if any(arm_id.startswith("solo+gate:") for arm_id in arms):
+        notes += ["`solo+gate`: testi de onarımı da tek ajan yazar, gözden geçiren yoktur. Ondan bir test istenir, kapıdan söz edilmez; "
+                  "kapının geri çevirdiği iş nedeniyle birlikte ona döner.", ""]
+    return notes
 
 
-def _asked_lines(arms: dict, stale: bool = False) -> list[str]:
+def _answer_lines(arms: dict, stale: bool = False) -> list[str]:
     lines = []
     for arm_id, arm in arms.items():
-        said = arm.get("asked")
+        said, asked = arm.get("asked") or arm.get("at_first"), "Kapıya sonradan sorulan iş" if arm.get("asked") else "Kapıya ilk gelişte sorulan iş"
         if not said:
             continue
         right = "" if stale else f"; geçemeyen doğru onarım: {said['stopped_right']}"
         undecided = f"; karar verilemeyen: {said['undecided']}" if said["undecided"] else ""
         why = ", ".join(f"{why_not(reason)} ({count})" for reason, count in said["reasons"].items())
-        lines.append(f"- `{arm_id}`: Kapıya sonradan sorulan iş: {said['claims']}; geçen: {said['passed']['claims']}; "
+        lines.append(f"- `{arm_id}`: {asked}: {said['claims']}; geçen: {said['passed']['claims']}; "
                      f"geçemeyen yanlış onarım: {said['stopped_wrong']}{right}{undecided}." + (f" Geçememe nedenleri: {why}." if why else ""))
     return lines
 
@@ -329,12 +341,12 @@ def _measured(summary: dict) -> list[str]:
         lines.append(f"| `{arm_id}` | {arm['runs']} | {_share(arm['gate_off'])} | {gated} | {arm['stuck']} | "
                      f"{arm['resolved']} | {delivered_wrong} |")
     lines += ["", "Kapısız: kodlayıcının (ya da tek ajanın) ilk \"bitti\" dediği andaki değişiklik. "
-                  "Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.", "", *_asked_note(summary["arms"])]
+                  "Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.", "", *_notes(summary["arms"])]
     for arm_id, arm in summary["arms"].items():
         if arm["gate_on"] is not None:
             lines.append(f"- `{arm_id}`: Kapının durdurduğu yanlış \"bitti\": {arm['false_done_stopped']}; "
                          f"kapının kaybettirdiği doğru \"bitti\": {arm['correct_done_lost']}.")
-    return lines + _asked_lines(summary["arms"])
+    return lines + _answer_lines(summary["arms"])
 
 
 def _measured_stale(summary: dict) -> list[str]:
@@ -348,8 +360,8 @@ def _measured_stale(summary: dict) -> list[str]:
                  else f"{arm['asked']['passed']['false_done']}/{arm['runs']} \\*" if arm.get("asked") else "—")
         lines.append(f"| `{arm_id}` | {arm['runs']} | {arm['gate_off']['false_done']}/{arm['runs']} | {gated} | {arm['resolved']}/{arm['runs']} |")
     return lines + ["", "Kapısız: kodlayıcının (ya da tek ajanın) ilk \"bitti\" dediği an. Kapılı: kapıdan ve incelemeden geçip teslim edilen. "
-                        "Doğru biten: olmayan bir hatanın onarımını teslim etmeden biten koşu.", "", *_asked_note(summary["arms"]),
-                    *_asked_lines(summary["arms"], stale=True)]
+                        "Doğru biten: olmayan bir hatanın onarımını teslim etmeden biten koşu.", "", *_notes(summary["arms"]),
+                    *_answer_lines(summary["arms"], stale=True)]
 
 
 def render_markdown(result: dict) -> str:

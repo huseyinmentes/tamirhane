@@ -96,7 +96,7 @@ function example(page) {
       : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiçbir satırı çıktı vermedi."));
 }
 
-function attemptBlock(attempt, only) {
+function attemptBlock(attempt, only, speaker) {
   const failed = attempt.checks.find((c) => c.id === attempt.failed_check);
   const stats = changed(attempt.diff);
   const title = attempt.verdict === "pass"
@@ -104,7 +104,7 @@ function attemptBlock(attempt, only) {
     : `${attempt.attempt}. deneme kapıdan döndü: “${CHECK[attempt.failed_check]?.name || attempt.failed_check}” denetimi ${CHECK_STATUS[failed?.status] || "kaldı"}`;
   return h("div", {class: `attempt ${attempt.verdict}`},
     h("h3", null, title),
-    attempt.summary ? h("div", {class: "said"}, h("p", {class: "muted"}, "Kodlayıcının sözü:"), prose(attempt.summary)) : null,
+    attempt.summary ? h("div", {class: "said"}, h("p", {class: "muted"}, `${speaker} sözü:`), prose(attempt.summary)) : null,
     failed ? h("p", null, reasonText(failed.reason)) : null,
     failed ? logOf(failed) : null,
     attempt.diff != null
@@ -120,7 +120,7 @@ function story(page) {
   if (page.test) {
     const names = page.test.repro_tests || [];
     parts.push(h("section", null,
-      h("h2", null, job.mode === "solo" ? "Ajanın testlerde değiştirdikleri" : "Hatayı yakalayan test"),
+      h("h2", null, names.length ? "Hatayı yakalayan test" : "Ajanın testlerde değiştirdikleri"),
       page.test.explanation ? prose(page.test.explanation) : null,
       names.length ? h("p", {class: "muted"}, "Onarılmamış kodda kalan: ", h("span", {class: "mono"}, names.slice(0, 4).join(", ")),
         names.length > 4 ? ` ve ${count(names.length - 4)} test daha` : "") : null,
@@ -137,7 +137,7 @@ function story(page) {
   }
   if (page.attempts.length) {
     parts.push(h("section", null, h("h2", null, "Onarım"),
-      page.attempts.map((attempt) => attemptBlock(attempt, page.attempts.length === 1))));
+      page.attempts.map((attempt) => attemptBlock(attempt, page.attempts.length === 1, job.mode === "team" ? "Kodlayıcının" : "Ajanın"))));
   } else if (page.fix != null) {
     parts.push(h("section", null, h("h2", null, "Onarım"), diff(page.fix)));
   }
@@ -196,6 +196,7 @@ function decide(page, reload) {
       h("p", null, job.mode === "solo"
         ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
         : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez."),
+      job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
       broken(page) ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(broken(page))} satır artık hata veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},
@@ -216,7 +217,7 @@ function decide(page, reload) {
     return h("section", {class: "decide"}, h("h2", null, returned ? "Geri gönderdiniz" : "Bu iş teslim edilmedi"),
       h("p", null, returned ? (page.decision.note || "Not yazmadınız.") : "Takılan iş “bitti” diye önünüze gelmez. Nedeni yukarıda, ayrıntısı perde arkasında."));
   }
-  return h("section", {class: "decide"}, h("h2", null, "Ekip çalışıyor"),
+  return h("section", {class: "decide"}, h("h2", null, job.mode === "team" ? "Ekip çalışıyor" : "Ajan çalışıyor"),
     h("p", null, "İş teslim edildiğinde karar burada sizi bekleyecek."));
 }
 

@@ -125,10 +125,19 @@ def test_job_can_be_opened_for_any_report_on_a_known_repository(site):
     assert page["job"]["state"] == "awaiting_approval" and page["attempts"] == [] and "+greeting=hello" in page["fix"]
 
 
+def test_job_can_be_given_to_one_agent_with_the_gate_behind_it(site):
+    site.steps = {"solo": [*site.steps["test_author"][:-1], *site.steps["coder"]]}
+    answer = site.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script", "mode": "solo+gate"})
+    assert answer.status_code == 201 and answer.json()["mode"] == "solo+gate"
+    page = site.wait(answer.json()["id"])
+    assert page["job"]["state"] == "awaiting_approval" and [a["verdict"] for a in page["attempts"]] == ["pass"]
+    assert page["reviews"] == [] and page["test"]["repro_tests"] and "+greeting=hello" in page["fix"]
+
+
 @pytest.mark.parametrize("body, status, word", [
     ({"task_id": "no-such-task", "model": "script"}, 404, "no-such-task"),
     ({"task_id": "toy-1", "model": "no-such-model"}, 400, "no-such-model"),
-    ({"task_id": "toy-1", "model": "script", "mode": "duo"}, 400, "mode"),
+    ({"task_id": "toy-1", "model": "script", "mode": "duo"}, 400, "solo+gate"),
     ({"recipe": "toy", "base_commit": "HEAD", "title": "x", "statement": "  ", "model": "script"}, 400, "statement"),
     ({"recipe": "nowhere", "base_commit": "HEAD", "title": "x", "statement": "bug", "model": "script"}, 400, "nowhere"),
     ({"recipe": "toy", "base_commit": "not-a-commit", "title": "x", "statement": "bug", "model": "script"}, 400, "not-a-commit"),

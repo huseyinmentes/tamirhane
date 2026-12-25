@@ -53,7 +53,7 @@ class Kit:
         self.closed: Counter = Counter()
         self.job = None
 
-    def run(self, steps, *, solo=False, wrap=None, statement=STATEMENT, **options) -> Outcome:
+    def run(self, steps, *, mode="team", wrap=None, statement=STATEMENT, **options) -> Outcome:
         scripted = ScriptedRunner(steps)
         inner = wrap(scripted) if wrap else scripted
         kit = self
@@ -75,10 +75,9 @@ class Kit:
 
                 return Session()
 
-        self.job = self.store.create_job(title="Greeting typo", recipe="toy", base_commit=self.toy.base, statement=statement,
-                                         mode="solo" if solo else "team")
+        self.job = self.store.create_job(title="Greeting typo", recipe="toy", base_commit=self.toy.base, statement=statement, mode=mode)
         orchestrator = Orchestrator(self.rt, self.store, lambda role_id: Counting(), **options)
-        return (orchestrator.run_solo if solo else orchestrator.run)(self.job.id)
+        return (orchestrator.run if mode == "team" else orchestrator.run_solo)(self.job.id)
 
     def events(self, kind=None, role=None):
         return [e for e in self.store.events(self.job.id, limit=10_000) if kind in (None, e.kind) and role in (None, e.role)]
@@ -222,6 +221,7 @@ def test_gate_rejection_goes_back_to_the_coder_with_the_reason(kit):
     assert kit.opened["coder"] == 1
     # What the coder first called "done" is kept: it is the result the job would have had without the gate.
     assert "+greeting=hallo" in out.first_fix_patch and "+greeting=hello" in out.fix_patch and "hallo" not in out.fix_patch
+    assert out.first_gate == {"verdict": "fail", "check": "passes_with_fix", "reason": "repro_still_fails"}
     assert [e.data["report"]["verdict"] for e in kit.events("gate") if e.data["stage"] == "full"] == ["fail", "pass"]
 
 
@@ -529,18 +529,89 @@ def test_an_example_that_cannot_be_played_does_not_hold_up_the_job(kit):
 
 
 def test_solo_agent_works_alone_and_nothing_checks_its_claim(kit):
-    out = kit.run({"solo": [NEW_TEST, WRONG_FIX, SUBMIT_FIX]}, solo=True)
+    out = kit.run({"solo": [NEW_TEST, WRONG_FIX, SUBMIT_FIX]}, mode="solo")
     assert kit.states() == ["queued", "fixing", "awaiting_approval"]
     assert out.state == "awaiting_approval" and out.gate is None
     assert "+greeting=hallo" in out.fix_patch and "checks/" not in out.fix_patch
     assert out.first_fix_patch == out.fix_patch and "+test_greeting greeting hello" in out.test_patch
     assert set(out.usage) == {"solo"} and "SUMMARY: fixed the typo" in kit.state()[1]
-    assert STATEMENT in kit.prompts("solo")[0]
+    assert STATEMENT in kit.prompts("solo")[0] and "regression test" not in kit.prompts("solo")[0]
+    assert out.first_gate is None and not kit.events("gate")
 
 
 def test_solo_agent_that_gives_up_leaves_the_job_stuck(kit):
-    out = kit.run({"solo": [GIVE_UP]}, solo=True)
+    out = kit.run({"solo": [GIVE_UP]}, mode="solo")
     assert out.state == "stuck" and "Tek ajan" in out.detail and "WHY: I cannot find it" in out.detail
+
+
+# ---------------------------------------------------------------- one agent on its own, with the gate behind it
+
+
+def alone(kit, *steps, **options):
+    return kit.run({"solo": list(steps)}, mode="solo+gate", **options)
+
+
+def test_gated_solo_agent_hands_over_what_the_gate_has_passed(kit):
+    able_to_play(kit, FakeSandbox())
+    out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX, statement=WITH_EXAMPLE)
+    assert kit.states() == ["queued", "fixing", "gating", "awaiting_approval"]
+    assert out.gate["verdict"] == "pass" and out.first_gate == {"verdict": "pass", "check": None, "reason": ""}
+    assert "regression test" in kit.prompts("solo")[0] and "SUMMARY: fixed the typo" in kit.state()[1]
+    assert "+test_greeting greeting hello" in out.test_patch and "+greeting=hello" in out.fix_patch and "checks/" not in out.fix_patch
+    patches = {e.data["kind"]: e.data for e in kit.events("patch")}
+    assert patches["test"]["files"] == ["checks/test_new.txt"] and patches["fix"]["diff"] == patches["first_fix"]["diff"] == out.fix_patch
+    (judged,) = [e.data for e in kit.events("gate")]
+    assert (judged["stage"], judged["attempt"], judged["diff"]) == ("full", 1, out.fix_patch) and "SUMMARY" in judged["summary"]
+    assert kit.events("example")  # the owner sees the report's example beside this change too
+
+
+def test_gated_solo_agent_hears_why_the_gate_said_no_and_tries_again(kit):
+    out = alone(kit, FIX, SUBMIT_FIX, NEW_TEST, SUBMIT_FIX)
+    assert out.state == "awaiting_approval" and kit.opened["solo"] == 1  # the same conversation gets the work back
+    assert kit.states() == ["queued", "fixing", "gating", "fixing", "gating", "awaiting_approval"]
+    told = kit.prompts("solo")
+    assert len(told) == 2 and "A gate, which is plain code and not a model" in told[1] and "without a test" in told[1]
+    # What it first called "done" is kept with the gate's answer: the result of asking for a test and leaving it at that.
+    assert out.first_gate == {"verdict": "fail", "check": "hygiene", "reason": "empty_test_patch"}
+    assert out.first_fix_patch == out.fix_patch and "+test_greeting" in out.test_patch
+    assert [e.data["report"]["verdict"] for e in kit.events("gate")] == ["fail", "pass"]
+    # Every hand-in says which tests came with it, also when there were none: the page never shows a test that is gone.
+    assert [e.data["files"] for e in kit.events("patch") if e.data["kind"] == "test"] == [[], ["checks/test_new.txt"]]
+
+
+def test_gated_solo_agent_is_told_when_its_test_does_not_see_the_bug(kit):
+    out = alone(kit, BLIND_TEST, WRONG_FIX, SUBMIT_FIX, NEW_TEST, REPAIR, SUBMIT_FIX)
+    assert out.state == "awaiting_approval" and "+greeting=hallo" in out.first_fix_patch and "+greeting=hello" in out.fix_patch
+    assert "passes on the unfixed code" in kit.prompts("solo")[1] and out.first_gate["reason"] == "repro_passes_on_base"
+
+
+def test_gated_solo_job_is_stuck_when_nothing_passes(kit):
+    out = alone(kit, NEW_TEST, WRONG_FIX, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX)
+    assert (out.state, out.fault) == ("stuck", "") and out.gate["verdict"] == "fail"
+    assert "Tek ajan" in out.detail and "3 denemede" in out.detail and "passes_with_fix" in out.detail
+    assert [e.data["kind"] for e in kit.events("patch")].count("fix") == 0
+
+
+def test_gated_solo_agent_may_not_take_tests_away(kit):
+    replace_all = {"tool": "write_file", "args": {"path": "checks/test_main.txt", "content": "test_greeting greeting hello\n"}}
+    keep_both = {"tool": "write_file", "args": {"path": "checks/test_main.txt", "content": "test_farewell farewell bye\ntest_greeting greeting hello\n"}}
+    out = alone(kit, FIX, replace_all, SUBMIT_FIX, keep_both, SUBMIT_FIX)
+    told = kit.prompts("solo")
+    assert out.state == "awaiting_approval" and len(told) == 2 and "test_main::test_farewell" in told[1] and "Put them back" in told[1]
+    assert out.first_gate == {"verdict": "fail", "check": "no_regressions", "reason": "removed_tests"} and "-test_farewell" not in out.test_patch
+
+
+def test_first_answer_that_the_gate_could_not_give_is_no_rejection(kit):
+    kit.runner.run_status["full"] = ["timeout"]
+    out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX, SUBMIT_FIX)
+    assert out.state == "awaiting_approval" and len(kit.prompts("solo")) == 2
+    assert out.first_gate == {"verdict": "error", "check": "no_regressions", "reason": "run_timeout"}  # counted as undecided
+
+
+def test_base_suite_that_cannot_run_is_not_the_gated_agents_fault(kit):
+    kit.runner.run_status["baseline"] = ["timeout"]
+    out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX)
+    assert (out.state, out.fault) == ("stuck", "infra") and "taban" in out.detail.lower() and len(kit.prompts("solo")) == 1
 
 
 # ---------------------------------------------------------------- when things break

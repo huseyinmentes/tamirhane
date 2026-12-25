@@ -53,6 +53,8 @@ def evidence_note(page: dict) -> str:
         rows = [f"| {CHECKS[check['id']]} | {STATUS[check['status']]} |{' ' + seen if (seen := _seen(check)) else ''} |" for check in last["checks"]]
         parts.append("Beş denetimi bir model değil, testleri kendisi koşan düz bir program yaptı.")
         parts.append("\n".join(["| Denetim | Sonuç | Görülen |", "|---|---|---|", *rows]))
+        if job["mode"] == "solo+gate":
+            parts.append("Testi de onarımı da aynı ajan yazdı; gözden geçiren olmadı.")
         if last["repro_tests"]:
             parts += ["Hatayı yakalayan testler:", _fenced("\n".join(last["repro_tests"]))]
     else:

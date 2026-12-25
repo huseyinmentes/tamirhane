@@ -41,7 +41,7 @@ class Job:
     base_commit: str
     statement: str
     task_id: str | None
-    mode: str  # "team" or "solo"
+    mode: str  # one of orchestrator.MODES
     config: dict
     state: str
     detail: str

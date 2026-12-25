@@ -62,7 +62,7 @@ export const ROLE = {
   gate: "Kanıt kapısı", system: "Tamirhane", human: "Siz",
 };
 
-export const MODE = {team: "ekip", solo: "tek ajan"};
+export const MODE = {team: "ekip", "solo+gate": "tek ajan, kapılı", solo: "tek ajan"};
 
 export const REVIEW = {approve: "Uygun buldu", request_changes: "Geri çevirdi"};
 

@@ -326,6 +326,9 @@ def _following(store: Store, job_id: str) -> Iterator[None]:
         thread.join(timeout=10)
 
 
+MODE_NAMES = {"team": "ekip", "solo+gate": "tek ajan, kapılı", "solo": "tek ajan"}
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     task = _find_task(args)
     spec = _model(args.model)
@@ -333,12 +336,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     runner = build_runner(spec)
     store = Store(rt.settings.home / "events.db")
     job = store.create_job(title=task.subject, recipe=task.recipe, base_commit=task.base_commit, statement=task.statement, task_id=task.id,
-                           mode="solo" if args.solo else "team",
+                           mode=args.mode,
                            config={"model": spec.id, "planner": not args.no_planner, "reviewer": not args.no_reviewer})
     orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
-    _say(f"iş {job.id}: {task.id}, model {spec.id} ({spec.model}), {'tek ajan' if args.solo else 'ekip'}")
+    _say(f"iş {job.id}: {task.id}, model {spec.id} ({spec.model}), {MODE_NAMES[args.mode]}")
     with _following(store, job.id):
-        outcome = orchestrator.run_solo(job.id) if args.solo else orchestrator.run(job.id)
+        outcome = orchestrator.run(job.id) if args.mode == "team" else orchestrator.run_solo(job.id)
     _say()
     for role_id, usage in outcome.usage.items():
         cost = f", {usage.cost_usd:.4f} USD" if usage.cost_usd is not None else ""
@@ -375,7 +378,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
                                config={"model": spec.id, "bench": args.name, "planner": not args.no_planner, "reviewer": not args.no_reviewer,
                                        **({"stale": True} if args.stale else {})})
         orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
-        return job.id, (orchestrator.run_solo(job.id) if arm.mode == "solo" else orchestrator.run(job.id))
+        return job.id, (orchestrator.run(job.id) if arm.mode == "team" else orchestrator.run_solo(job.id))
 
     def prove(task: Task, test_patch: str, fix_patch: str) -> dict:
         """The gate's answer about work that an agent finished without it. The gate judges source and tests: what the agent
@@ -571,14 +574,18 @@ def _parser() -> argparse.ArgumentParser:
     p = add("run", cmd_run, "Bir görevi ajan ekibine (ya da tek ajana) verir, olanları yazar. Kapı ve kurallar devrededir.")
     p.add_argument("--task", required=True)
     p.add_argument("--model", required=True, help="model adı (`tamirhane models` listeler)")
-    p.add_argument("--solo", action="store_true", help="ekip yerine tek ajan; kapı ve inceleme yok (karşılaştırma tabanı)")
+    alone = p.add_mutually_exclusive_group()
+    alone.add_argument("--solo-gate", dest="mode", action="store_const", const="solo+gate", default="team",
+                       help="ekip yerine tek ajan: testi de onarımı da o yazar, işi yine kapıdan geçer; daha hızlıdır, gözden geçiren yoktur")
+    alone.add_argument("--solo", dest="mode", action="store_const", const="solo", help="ekip yerine tek ajan; kapı ve inceleme yok (karşılaştırma tabanı)")
     p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
     p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
     p.add_argument("--score", action="store_true", help="sonucu bakımcının saklı testleriyle puanla")
     data(p)
 
     p = add("bench", cmd_bench, "Ölçüm: her görevi her kolda koşturur, \"bitti\" iddialarını saklı testlerle sınar.")
-    p.add_argument("--arms", nargs="+", required=True, metavar="DÜZEN:MODEL", help="örnek: team:claude-opus solo:claude-opus")
+    p.add_argument("--arms", nargs="+", required=True, metavar="DÜZEN:MODEL",
+                   help="düzen: team (ekip), solo+gate (tek ajan, kapılı) ya da solo (tek ajan, kapısız); örnek: team:claude-opus solo:claude-opus")
     p.add_argument("--name", required=True, help="koşunun adı; sonuçlar <data>/runs/<ad> altına yazılır")
     p.add_argument("--recipe", help="yalnız bu tarifin görevleri")
     p.add_argument("--task", action="append", default=[], help="yalnız bu görev (yinelenebilir)")

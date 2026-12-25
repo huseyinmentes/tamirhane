@@ -89,9 +89,11 @@ function drill(result) {
     on.errors + off.errors ? h("ul", {class: "notes"}, h("li", null, `${count(on.errors + off.errors)} denemede karar verilemedi (Docker ya da ortam arızası); sonuç sayılmaz.`)) : null);
 }
 
+const ARM = {team: "Ekip", "solo+gate": "Tek ajan, kapılı", solo: "Tek ajan"};
+
 function armName(arm, summary, models) {
   const [mode, model] = arm.split(":");
-  return [h("strong", null, mode === "team" ? "Ekip" : "Tek ajan"), h("span", {class: "sub"}, models.get(model) || model)];
+  return [h("strong", null, ARM[mode] || mode), h("span", {class: "sub"}, models.get(model) || model)];
 }
 
 function mark(score, shape) {
@@ -113,21 +115,27 @@ function afterwards(asked, runs, stale) {
 }
 
 function gateSaid(row) {
-  if (!row.proof) return row.mode === "team" ? "yok" : "kapı yok";
+  if (!row.proof) return "kapı yok";
   if (row.proof.verdict === "error") return "kapıya sonradan soruldu, karar verilemedi";
   return row.proof.verdict === "pass" ? "kapıya sonradan soruldu, geçti" : `kapıya sonradan soruldu, geçemedi: ${reasonText(row.proof.reason)}`;
 }
 
-function askedNotes(arms, stale, models) {
-  const asked = arms.filter(([, s]) => s.asked);
-  if (!asked.length) return null;
-  const turnedBack = asked.filter(([, s]) => Object.keys(s.asked.reasons).length);
+// What the gate turned back and why. For the agent that works alone it was asked afterwards; for the others this is its answer
+// to their first hand-in, before anything came back to them.
+function gateNotes(arms, stale, models) {
+  const line = ([arm, s]) => {
+    const [mode, model] = arm.split(":"), said = s.asked || s.at_first;
+    return h("li", null,
+      `${ARM[mode] || mode}, ${models.get(model) || model}: ${s.asked ? "sonradan sorulan" : "kapıya ilk gelişte sorulan"} ${count(said.claims)} işin ${count(said.passed.claims)} tanesi geçti`,
+      said.passed.claims === said.claims ? "." : stale ? "; geri çevrilen:" : `; ${count(said.stopped_wrong)} yanlış onarım ve kanıtı eksik ${count(said.stopped_right)} doğru onarım geri çevrildi.`,
+      Object.entries(said.reasons).map(([reason, times]) => ` ${count(times)} işte: ${reasonText(reason)}`));
+  };
+  const answered = arms.filter(([, s]) => s.asked || s.at_first);
+  if (!answered.length) return null;
   return h("div", {class: "notes"},
-    h("p", null, "* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu."),
-    turnedBack.length ? h("ul", null, turnedBack.map(([arm, s]) => h("li", null,
-      `${models.get(arm.split(":")[1]) || arm}: kapının geri çevirdiği ${count(s.asked.stopped_wrong + s.asked.stopped_right)} iş`,
-      stale ? "." : ` (${count(s.asked.stopped_wrong)} yanlış onarım, ${count(s.asked.stopped_right)} doğru ama kanıtı eksik onarım).`,
-      Object.entries(s.asked.reasons).map(([reason, times]) => ` ${count(times)} işte: ${reasonText(reason)}`)))) : null);
+    arms.some(([, s]) => s.asked) ? h("p", null, "* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu.") : null,
+    arms.some(([arm]) => arm.startsWith("solo+gate:")) ? h("p", null, "Kapılı tek ajan testi de onarımı da kendi yazar, gözden geçireni yoktur. Ondan bir test istenir, kapıdan söz edilmez; kapının geri çevirdiği iş nedeniyle birlikte ona döner.") : null,
+    h("ul", null, answered.map(line)));
 }
 
 function run(one, models) {
@@ -159,7 +167,7 @@ function run(one, models) {
         h("td", null, duration(s.seconds)),
         h("td", null, tokens(s.input_tokens + s.output_tokens),
           s.cost_usd != null ? h("span", {class: "sub"}, `yaklaşık ${s.cost_usd.toFixed(2)} USD`) : null)))))),
-    askedNotes(arms, stale, models),
+    gateNotes(arms, stale, models),
     tasks.length ? h("div", {class: "matrix-wrap"}, h("table", {class: "matrix"},
       h("thead", null, h("tr", null, h("th", {scope: "col"}, "Görev"), arms.map(([arm, s]) => h("th", {scope: "col"}, armName(arm, s, models))))),
       h("tbody", null, tasks.map((task) => h("tr", null,
@@ -168,7 +176,7 @@ function run(one, models) {
           const r = byKey.get(`${task}|${arm}`);
           if (!r) return h("td", {class: "cell muted"}, "koşulmadı");
           if (r.error) return h("td", {class: "cell muted", title: r.error}, "koşulamadı");
-          const solo = r.mode !== "team", passed = r.proof && r.proof.verdict === "pass";
+          const solo = r.mode === "solo", passed = r.proof && r.proof.verdict === "pass";
           const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; ${solo ? gateSaid(r) : `teslim: ${r.final == null ? "yok" : r.final.resolved ? "doğru" : "yanlış"}`}`;
           return h("td", {class: "cell", title: label}, h("span", {class: "claim", role: "img", "aria-label": label},
             mark(r.first, "round"), solo && !r.proof ? null : [h("span", {class: "gap"}), mark(solo ? (passed ? r.first : null) : r.final, "square")]));
