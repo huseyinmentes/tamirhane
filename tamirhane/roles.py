@@ -239,7 +239,8 @@ _SECOND_LOOK = """The gate accepted your change: your test fails without your fi
 
 Hold these answers against the report:
 - If it asks for another answer somewhere, the fix is not finished, and a test that leaves the case out does not settle it. Finish the fix, add the case to your test, run the tests and call submit_fix.
-- If every answer is what the report asks for, change nothing, call submit_fix again and say in your summary why the answers are right.
+- If every answer is what the report asks for and some were not before your change, change nothing, call submit_fix again and say in your summary why the answers are right.
+- If every answer was already right before your change, the bug in the report is not in this code: call give_up and say so. Do not hand your change over for another reason.
 - If you cannot finish the fix, call give_up and say what is still wrong."""
 
 
@@ -284,7 +285,7 @@ _LOOK_AGAIN = """A fix has passed the gate: your tests fail without it and pass 
 
 Hold these answers against the report:
 - If it asks for another answer somewhere, your tests have let a wrong fix through. Correct the test that expects something the report does not say, or add the case that is missing. Keep every case that is right, run the tests, and see them fail on the unfixed code for the reason in the report.
-- If every answer is what the report asks for, change nothing.
+- If every answer is what the report asks for and some were not before the fix, change nothing.
 - If the unfixed code already does what the report asks for, there is nothing to fix: call give_up and say so.
 
 Unless you give up, call submit_test and explain your decision in a few sentences."""

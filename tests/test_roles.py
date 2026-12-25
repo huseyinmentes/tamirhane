@@ -1,7 +1,7 @@
 import pytest
 
 from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, look_again_answer, look_again_prompt, repro_feedback,
-                             review_feedback, task_prompt)
+                             review_feedback, second_look, task_prompt)
 from tamirhane.tools import TOOLS
 
 WRITE_TOOLS = {"write_file", "replace_in_file", "delete_file"}
@@ -111,6 +111,16 @@ def test_agent_that_changed_no_source_hears_that_right_code_needs_no_fix():
         assert "Fix it" not in answer  # nothing in it asks for a change as a matter of course
     assert "give_up" not in told("empty_test_patch", alone=True, fixed=True)  # it has changed the source: what is missing is the test
     assert "give_up" not in told("empty_fix")  # the coder: its teammate's tests have shown that the bug is there
+
+
+def test_answers_that_were_right_all_along_are_no_reason_to_hand_a_change_over():
+    answers = "parse('5 PM')\nbefore: 17\nafter:  the same"
+    for told in (second_look(answers),  # the agent that works alone, and the test author of the team
+                 look_again_prompt(statement="BUG", answers=answers, test_files=["tests/test_time.py"], repro_tests=["tests.test_time::test_pm"])):
+        stay, = (line for line in told.splitlines() if "change nothing" in line)
+        assert "every answer is what the report asks for" in stay and "were not before" in stay
+        leave, = (line for line in told.splitlines() if "call give_up and say so" in line)
+        assert "already" in leave
 
 
 def test_only_the_coder_can_object_to_a_test_and_is_told_how():
