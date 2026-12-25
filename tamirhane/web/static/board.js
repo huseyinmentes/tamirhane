@@ -1,7 +1,7 @@
 // The board: every job on the same line of seven stations.
 
 import {ACTIVE, CHECK, CHECK_IDS, CHECK_STATUS, MODE, STATION_NAME, STATIONS, forShow, stateText} from "./labels.js";
-import {api, clip, count, duration, h, inline, s, tokens, usd} from "./util.js";
+import {api, clip, count, duration, h, inline, s, tokens} from "./util.js";
 
 const CROSS = () => s("svg", {viewBox: "0 0 22 22", "aria-hidden": "true"},
   s("path", {d: "M6.5 6.5l9 9M15.5 6.5l-9 9", stroke: "#fff", "stroke-width": "2.6", "stroke-linecap": "square", fill: "none"}));
@@ -69,8 +69,7 @@ function cost(row, now) {
   const spent = row.usage.input_tokens + row.usage.output_tokens;
   return h("span", {class: "job-cost", role: "cell"},
     h("b", null, seconds == null ? "" : duration(seconds)),
-    spent ? `${tokens(spent)} token` : "",
-    row.usage.cost_usd != null ? h("span", null, h("br"), `yaklaşık ${usd(row.usage.cost_usd)}`) : null);
+    spent ? `${tokens(spent)} token` : "");
 }
 
 function jobRow(row, models, now) {

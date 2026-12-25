@@ -95,10 +95,18 @@ def test_the_report_card_has_every_measurement_and_opens_its_runs(base):
     assert "Ölçümün sonucu" in words(opened["main"]) and opened["menu"] == ["karne"]
 
 
-def test_money_is_written_the_turkish_way_on_every_page(base):
-    for address in ("#/", "#/is/54951c0aeb", "#/karne"):
-        amounts = re.findall(r"\S+(?= USD)", words(visit(base, address)["main"]))
+def test_money_is_written_the_turkish_way_and_never_without_saying_that_it_is_no_bill(base):
+    for address in ("#/is/54951c0aeb", "#/karne"):
+        text = words(visit(base, address)["main"])
+        amounts = re.findall(r"\S+(?= USD)", text)
         assert amounts and all(re.fullmatch(r"[\d.]+,\d\d", amount) for amount in amounts), (address, amounts)
+        assert "fatura değil" in text
+
+
+def test_the_board_counts_tokens_not_money(base):
+    # A price there read like a charge to someone who works under a plan (the owner, 25 December).
+    text = words(visit(base, "#/")["main"])
+    assert "token" in text and "USD" not in text
 
 
 def test_code_in_a_title_is_shown_as_code(base):
