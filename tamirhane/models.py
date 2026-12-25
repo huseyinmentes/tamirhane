@@ -16,6 +16,7 @@ from pathlib import Path
 
 BUILTIN = Path(__file__).parent / "models.toml"
 RUNNERS = ("openai", "claude", "scripted")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
 class ModelError(ValueError):
@@ -34,6 +35,7 @@ class ModelSpec:
     extra_body: dict = field(default_factory=dict)  # sent along with every request
     price_per_mtok: tuple[float, float] | None = None  # USD per million input and output tokens, when cost should be counted
     script: str = ""  # scripted runner only: the JSON file with each role's steps
+    effort: str = ""  # claude runner only: how hard the model works (one of EFFORTS); empty leaves the model's own default
 
 
 def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
@@ -52,6 +54,9 @@ def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
     if raw["runner"] == "scripted" and not str(raw.get("script", "")).strip():
         raise bad("a scripted runner needs `script`, the JSON file with the roles' steps")
     script = str((source.parent / str(raw["script"])).resolve()) if raw["runner"] == "scripted" else ""
+    effort = str(raw.get("effort", "")).strip()
+    if effort and effort not in EFFORTS:
+        raise bad(f"unknown effort {effort!r}; the levels are: {', '.join(EFFORTS)}")
     price = raw.get("price_per_mtok")
     if price is not None and not (isinstance(price, list) and len(price) == 2 and all(isinstance(p, (int, float)) for p in price)):
         raise bad("`price_per_mtok` must be two numbers: [input, output]")
@@ -59,7 +64,7 @@ def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
         return ModelSpec(id=model_id, label=raw["label"].strip(), runner=raw["runner"], model=raw["model"].strip(),
                          base_url=str(raw.get("base_url", "")).strip(), api_key_env=str(raw.get("api_key_env", "")).strip(),
                          min_interval_s=float(raw.get("min_interval_s", 0.0)), extra_body=dict(raw.get("extra_body", {})),
-                         price_per_mtok=(float(price[0]), float(price[1])) if price is not None else None, script=script)
+                         price_per_mtok=(float(price[0]), float(price[1])) if price is not None else None, script=script, effort=effort)
     except (TypeError, ValueError) as exc:
         raise bad(str(exc)) from None
 
@@ -106,4 +111,4 @@ def build_runner(spec: ModelSpec, env: Mapping[str, str] | None = None, **option
     except ImportError as exc:
         raise ModelError(f"model {spec.id!r} needs the Claude Agent SDK, which is not installed here "
                          f'(pip install "tamirhane[claude]"): {exc}') from None
-    return ClaudeSdkRunner(model=spec.model, name=spec.id, **options)
+    return ClaudeSdkRunner(model=spec.model, name=spec.id, **{"effort": spec.effort or None, **options})

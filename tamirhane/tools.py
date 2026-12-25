@@ -138,11 +138,15 @@ class ToolBox:
         return [TOOLS[name] for name in self.policy.role.tools]
 
     def call(self, name: str, args: object) -> str:
+        return self.run(name, args)[1]
+
+    def run(self, name: str, args: object) -> tuple[bool, str]:
+        """`call`, and whether the tool did what it was asked (False: refused by the rules, or the tool's own error)."""
         self.log("tool_call", {"tool": name, "args": _for_log(args)})
         ok, text = self._call(name, args)
         text = clip(text, RESULT_CHARS)
         self.log("tool_result", {"tool": name, "ok": ok, "text": clip(text, LOGGED_CHARS)})
-        return text
+        return ok, text
 
     def _call(self, name: str, args: object) -> tuple[bool, str]:
         spec = TOOLS.get(name)

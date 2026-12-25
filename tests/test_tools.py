@@ -97,3 +97,13 @@ def test_long_arguments_and_results_are_shortened_in_the_log_only(ws, log):
 def test_run_tests_passes_the_file_list_on(ws, log):
     result = box(ws, log).call("run_tests", {"files": ["checks/test_other.txt"]})
     assert result.startswith("completed in") and ws.rt.runner.calls[-1] == ("agent-tests", ("checks/test_other.txt",))
+
+
+def test_run_also_says_whether_the_tool_did_what_it_was_asked(ws, log):
+    tools = box(ws, log)
+    ok, text = tools.run("read_file", {"path": "app/settings.txt"})
+    assert ok is True and "greeting=helo" in text
+    assert tools.run("read_file", {"path": "app/nope.txt"})[0] is False  # the tool's own error
+    assert tools.run("write_file", {"path": "checks/test_main.txt", "content": "x"})[0] is False  # refused by the rules
+    assert [data["ok"] for kind, data in log if kind == "tool_result"] == [True, False, False]  # logged like call
+    assert tools.call("read_file", {"path": "app/settings.txt"}) == text

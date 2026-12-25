@@ -1,3 +1,5 @@
+import sys
+
 import httpx
 import pytest
 
@@ -121,3 +123,29 @@ def test_scripted_model_needs_a_readable_script(tmp_path):
         build_runner(load_models(scripted_file(tmp_path, script="not json"))["demo"], {})
     with pytest.raises(ModelError, match="demo.json"):
         build_runner(load_models(scripted_file(tmp_path, script='["a list"]'))["demo"], {})
+
+
+def test_claude_model_is_run_through_the_agent_sdk(tmp_path):
+    pytest.importorskip("claude_agent_sdk")
+    runner = build_runner(load_models()["claude-opus"])
+    assert (type(runner).__name__, runner.name, runner.model, runner.effort) == ("ClaudeSdkRunner", "claude-opus", "claude-opus-5-6", None)
+
+    path = tmp_path / "models.toml"
+    path.write_text('[claude-deep]\nlabel = "Claude, derin"\nrunner = "claude"\nmodel = "claude-opus-5-6"\neffort = "high"\n', encoding="utf-8")
+    assert build_runner(load_models(path)["claude-deep"]).effort == "high"
+
+
+def test_effort_must_be_a_level_the_models_know(tmp_path):
+    path = tmp_path / "models.toml"
+    path.write_text('[m]\nlabel = "M"\nrunner = "claude"\nmodel = "claude-opus-5-6"\neffort = "heroic"\n', encoding="utf-8")
+    with pytest.raises(ModelError) as caught:
+        load_models(path)
+    assert "heroic" in str(caught.value) and "xhigh" in str(caught.value)
+
+
+def test_claude_model_without_the_sdk_says_how_to_get_it(monkeypatch):
+    monkeypatch.setitem(sys.modules, "claude_agent_sdk", None)  # as if it were not installed
+    monkeypatch.delitem(sys.modules, "tamirhane.llm.claude_sdk", raising=False)
+    with pytest.raises(ModelError) as caught:
+        build_runner(load_models()["claude-opus"])
+    assert "tamirhane[claude]" in str(caught.value)

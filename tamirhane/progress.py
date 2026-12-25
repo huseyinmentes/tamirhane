@@ -40,6 +40,11 @@ def describe(event: Event) -> str | None:
         return f"{who} {_clip(data.get('text', ''), 300)}"
     if kind == "retry":
         return f"{who} uç nokta bekletiyor ({data.get('status')}), {data.get('wait_s', 0):.0f} sn sonra yeniden"
+    if kind == "limit":
+        if data.get("status") == "rejected":
+            return f"{who} plan sınırı doldu ({data.get('type')})"
+        used = f": %{data['utilization'] * 100:.0f} kullanıldı" if data.get("utilization") is not None else ""
+        return f"{who} plan sınırı uyarısı ({data.get('type')}){used}"
     if kind == "error":
         return f"{who} uç nokta hatası ({data.get('status')}): {_clip(str(data.get('text', '')))}"
     if kind == "result":

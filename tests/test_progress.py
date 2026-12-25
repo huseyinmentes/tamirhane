@@ -53,3 +53,10 @@ def test_talk_waiting_and_quiet_events():
         assert line("coder", kind, {"text": "x"}) is None
     assert line("system", "note", {"code": "no_plan", "stop": "gave_up"}) == "not: no_plan"
     assert line("someone", "unheard_of", {"a": 1}) is None
+
+
+def test_plan_limit_warnings_are_shown():
+    warning = {"status": "allowed_warning", "type": "five_hour", "utilization": 0.91, "resets_at": 1798200000}
+    assert line("coder", "limit", warning) == "[Kodlayıcı] plan sınırı uyarısı (five_hour): %91 kullanıldı"
+    assert line("coder", "limit", {"status": "rejected", "type": "seven_day", "utilization": None, "resets_at": None}) == \
+        "[Kodlayıcı] plan sınırı doldu (seven_day)"
