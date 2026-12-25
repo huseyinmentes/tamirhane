@@ -470,5 +470,5 @@ class Orchestrator:
                 run.detail = summary
                 return
             why = f"{against.id}: {against.reason}"
-            message = gate_feedback({"checks": [asdict(against)]}, alone=True)
+            message = gate_feedback({"checks": [asdict(against)]}, alone=True, fixed=bool(run.fix_patch))
         raise Stuck(f"Tek ajan {self.limits.fix_attempts} denemede kapıdan geçemedi. Son ret: {why}")

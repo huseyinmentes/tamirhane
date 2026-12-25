@@ -598,6 +598,15 @@ def test_gated_solo_agent_is_told_when_its_test_does_not_see_the_bug(kit):
     assert "passes on the unfixed code" in kit.prompts("solo")[1] and out.first_gate["reason"] == "repro_passes_on_base"
 
 
+@pytest.mark.parametrize("handed_in", [[SUBMIT_FIX], [BLIND_TEST, SUBMIT_FIX]], ids=["nothing", "a test that sees no bug"])
+def test_gated_solo_agent_that_found_nothing_to_fix_is_not_pushed_into_a_change(kit, handed_in):
+    out = alone(kit, *handed_in, GIVE_UP)
+    told = kit.prompts("solo")
+    assert len(told) == 2 and "already does what the report asks for" in told[1] and "give_up" in told[1]
+    assert out.state == "stuck" and "Tek ajan işi bıraktı" in out.detail and out.fix_patch == ""
+    assert out.first_gate["verdict"] == "fail"  # the gate's own answer is kept as it is
+
+
 def test_gated_solo_job_is_stuck_when_nothing_passes(kit):
     out = alone(kit, NEW_TEST, WRONG_FIX, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX)
     assert (out.state, out.fault) == ("stuck", "") and out.gate["verdict"] == "fail"

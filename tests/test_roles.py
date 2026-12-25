@@ -101,6 +101,18 @@ def test_agent_that_wrote_both_is_told_in_words_what_is_wrong_with_its_test():
     assert "only the source and its tests" in told("hygiene", "fix_touches_non_source", paths=["conftest.py"])
 
 
+def test_agent_that_changed_no_source_hears_that_right_code_needs_no_fix():
+    def told(reason, **options):
+        return gate_feedback({"verdict": "fail", "checks": [{"id": "hygiene", "status": "fail", "reason": reason, "details": {}}]}, **options)
+
+    for answer in (told("empty_test_patch", alone=True, fixed=False), told("empty_fix", alone=True, fixed=False)):  # nothing at all; a test and no fix
+        assert "already does what the report asks for" in answer and "call give_up" in answer
+        assert "fails on the code as it is" in answer and "call submit_fix" in answer  # the other way out: the bug is there after all
+        assert "Fix it" not in answer  # nothing in it asks for a change as a matter of course
+    assert "give_up" not in told("empty_test_patch", alone=True, fixed=True)  # it has changed the source: what is missing is the test
+    assert "give_up" not in told("empty_fix")  # the coder: its teammate's tests have shown that the bug is there
+
+
 def test_only_the_coder_can_object_to_a_test_and_is_told_how():
     assert [role.id for role in ROLES.values() if "dispute_test" in role.tools] == ["coder"]
     assert "dispute_test" in ROLES["coder"].system_prompt and "give_up" in ROLES["coder"].system_prompt

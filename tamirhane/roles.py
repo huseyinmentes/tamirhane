@@ -206,14 +206,23 @@ _ALONE_REASONS = {
     ("no_regressions", "removed_tests"): _REPRO_REASONS["removed_tests"],
 }
 
+# "Add a test that fails" would push an agent that found nothing wrong into making something up.
+_NOTHING_FIXED = """You handed in without changing the source. Decide which of the two is true:
 
-def gate_feedback(report: dict, alone: bool = False) -> str:
-    """Which check rejected the change and what the gate saw: for the coder, or for an agent that works `alone` and wrote the test too."""
+- The code already does what the report asks for. Then there is nothing to fix: call give_up and say what you ran and what it answered. That is a good outcome. Do not change code that is right only to have something to hand in.
+- The bug is there. Then hand in two things: a test in the repository's test suite that fails on the code as it is, because of this bug, and the fix that makes it pass. See both happen, then call submit_fix."""
+
+
+def gate_feedback(report: dict, alone: bool = False, fixed: bool = True) -> str:
+    """Which check rejected the change and what the gate saw: for the coder, or for an agent that works `alone` and wrote the test too.
+    `fixed` is False when the change leaves the source as it was; a gate that stops at the missing test does not say so itself."""
     failed = next((c for c in report.get("checks", []) if c.get("status") in ("fail", "error")), None)
     if failed is None:
         return "The gate rejected the change but named no check. Run the tests again and call submit_fix."
     details = failed.get("details", {})
     reason = failed.get("reason", "")
+    if alone and (reason == "empty_fix" or reason == "empty_test_patch" and not fixed):
+        return _ALONE + _NOTHING_FIXED
     text = (_ALONE_REASONS.get((failed["id"], reason)) if alone else None) or _GATE_REASONS.get((failed["id"], reason)) or _unfinished(reason) or f"The check failed ({reason})."
     lists = (_lines("Still failing:", details.get("still_failing", [])) + _lines("Broken tests:", details.get("regressions", []))
              + _lines("Tests that are gone:", details.get("removed", []))
