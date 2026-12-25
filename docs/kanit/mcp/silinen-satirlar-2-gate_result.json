@@ -2,12 +2,12 @@
     "content": [
         {
             "type": "text",
-            "text": "{\"state\":\"done\",\"check_id\":\"a49570a1d931\",\"verdict\":\"pass\",\"checks\":[{\"id\":\"hygiene\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"test_files\":[\"test/specs/new/del_after_punctuation.html\",\"test/specs/new/del_after_punctuation.md\"],\"fix_files\":[\"src/Tokenizer.ts\"]}},{\"id\":\"fails_before\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"repro_tests\":[\"del_after_punctuation > del_after_punctuation should pass\"],\"run_dir\":\"<veri>/runs/20261225-174232-fails-before-42309689\",\"duration_s\":11.94,\"tests_run\":2270,\"log_tail\":\"\"}},{\"id\":\"passes_with_fix\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"runs\":[{\"run_dir\":\"<veri>/runs/20261225-174245-passes-1-d9f40f47\",\"duration_s\":11.74,\"tests_run\":2270,\"log_tail\":\"\"},{\"run_dir\":\"<veri>/runs/20261225-174257-passes-2-ca53868b\",\"duration_s\":11.43,\"tests_run\":2270,\"log_tail\":\"\"}]}},{\"id\":\"fails_when_reverted\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"run_dir\":\"<veri>/runs/20261225-174308-reverted-9be96d73\",\"duration_s\":11.62,\"tests_run\":2270,\"log_tail\":\"\"}},{\"id\":\"no_regressions\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"passed_before\":2269,\"flaky\":[],\"removed_by_test_patch\":[],\"run_dir\":\"<veri>/runs/20261225-174320-full-281cd1fb\",\"duration_s\":11.39,\"tests_run\":2270,\"log_tail\":\"\"}}],\"repro_tests\":[\"del_after_punctuation > del_after_punctuation should pass\"],\"duration_s\":59.68,\"report_example\":\"marked.parse('*~~\\\"hello\\\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>\\nbefore: '<p>*~~&quot;hello&quot;~~</p>\\\\n'\\nafter:  '<p>*<del>&quot;hello&quot;</del></p>\\\\n'\\n\\nmarked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>\\nbefore: '<p>_~(foo)~</p>\\\\n'\\nafter:  '<p>_<del>(foo)</del></p>\\\\n'\\n\\nmarked.parse('**~~\\\"hello\\\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>\\nbefore: '<p>**~~&quot;hello&quot;~~</p>\\\\n'\\nafter:  '<p>**<del>&quot;hello&quot;</del></p>\\\\n'\\n\\nmarked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>\\nbefore: '<p>a*~~(foo)~~</p>\\\\n'\\nafter:  '<p>a*<del>(foo)</del></p>\\\\n'\\n\\nmarked.parse('a_~~\\\"foo\\\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>\\nbefore: '<p>a_~~&quot;foo&quot;~~_b</p>\\\\n'\\nafter:  the same\\n-> The report expects something else here, and this is still the old answer.\\n\\nmarked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>\\nbefore: '<p>a_~~(foo)~~ <em>bar</em></p>\\\\n'\\nafter:  the same\\n-> The report expects something else here, and this is still the old answer.\\n\"}"
+            "text": "{\"state\":\"done\",\"check_id\":\"57db9e7b6557\",\"verdict\":\"pass\",\"checks\":[{\"id\":\"hygiene\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"test_files\":[\"test/specs/new/del_after_punctuation.html\",\"test/specs/new/del_after_punctuation.md\"],\"fix_files\":[\"src/Tokenizer.ts\"]}},{\"id\":\"fails_before\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"repro_tests\":[\"del_after_punctuation > del_after_punctuation should pass\"],\"run_dir\":\"<veri>/runs/20261225-213224-fails-before-dfc5b173\",\"duration_s\":12.23,\"tests_run\":2270,\"log_tail\":\"\"}},{\"id\":\"passes_with_fix\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"runs\":[{\"run_dir\":\"<veri>/runs/20261225-213237-passes-1-fe03b5a3\",\"duration_s\":12.53,\"tests_run\":2270,\"log_tail\":\"\"},{\"run_dir\":\"<veri>/runs/20261225-213250-passes-2-92430504\",\"duration_s\":12.89,\"tests_run\":2270,\"log_tail\":\"\"}]}},{\"id\":\"fails_when_reverted\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"run_dir\":\"<veri>/runs/20261225-213303-reverted-3f7ce078\",\"duration_s\":13.55,\"tests_run\":2270,\"log_tail\":\"\"}},{\"id\":\"no_regressions\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"passed_before\":2269,\"flaky\":[],\"removed_by_test_patch\":[],\"run_dir\":\"<veri>/runs/20261225-213317-full-a5488b01\",\"duration_s\":12.62,\"tests_run\":2270,\"log_tail\":\"\"}}],\"repro_tests\":[\"del_after_punctuation > del_after_punctuation should pass\"],\"duration_s\":65.59,\"report_example\":\"marked.parse('*~~\\\"hello\\\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>\\nbefore: '<p>*~~&quot;hello&quot;~~</p>\\\\n'\\nafter:  '<p>*<del>&quot;hello&quot;</del></p>\\\\n'\\n\\nmarked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>\\nbefore: '<p>_~(foo)~</p>\\\\n'\\nafter:  '<p>_<del>(foo)</del></p>\\\\n'\\n\\nmarked.parse('**~~\\\"hello\\\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>\\nbefore: '<p>**~~&quot;hello&quot;~~</p>\\\\n'\\nafter:  '<p>**<del>&quot;hello&quot;</del></p>\\\\n'\\n\\nmarked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>\\nbefore: '<p>a*~~(foo)~~</p>\\\\n'\\nafter:  '<p>a*<del>(foo)</del></p>\\\\n'\\n\\nmarked.parse('a_~~\\\"foo\\\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>\\nbefore: '<p>a_~~&quot;foo&quot;~~_b</p>\\\\n'\\nafter:  the same\\n-> The report expects something else here, and this is still the old answer.\\n\\nmarked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>\\nbefore: '<p>a_~~(foo)~~ <em>bar</em></p>\\\\n'\\nafter:  the same\\n-> The report expects something else here, and this is still the old answer.\\n\"}"
         }
     ],
     "structuredContent": {
         "state": "done",
-        "check_id": "a49570a1d931",
+        "check_id": "57db9e7b6557",
         "verdict": "pass",
         "checks": [
             {
@@ -32,8 +32,8 @@
                     "repro_tests": [
                         "del_after_punctuation > del_after_punctuation should pass"
                     ],
-                    "run_dir": "<veri>/runs/20261225-174232-fails-before-42309689",
-                    "duration_s": 11.94,
+                    "run_dir": "<veri>/runs/20261225-213224-fails-before-dfc5b173",
+                    "duration_s": 12.23,
                     "tests_run": 2270,
                     "log_tail": ""
                 }
@@ -45,14 +45,14 @@
                 "details": {
                     "runs": [
                         {
-                            "run_dir": "<veri>/runs/20261225-174245-passes-1-d9f40f47",
-                            "duration_s": 11.74,
+                            "run_dir": "<veri>/runs/20261225-213237-passes-1-fe03b5a3",
+                            "duration_s": 12.53,
                             "tests_run": 2270,
                             "log_tail": ""
                         },
                         {
-                            "run_dir": "<veri>/runs/20261225-174257-passes-2-ca53868b",
-                            "duration_s": 11.43,
+                            "run_dir": "<veri>/runs/20261225-213250-passes-2-92430504",
+                            "duration_s": 12.89,
                             "tests_run": 2270,
                             "log_tail": ""
                         }
@@ -64,8 +64,8 @@
                 "status": "pass",
                 "reason": "",
                 "details": {
-                    "run_dir": "<veri>/runs/20261225-174308-reverted-9be96d73",
-                    "duration_s": 11.62,
+                    "run_dir": "<veri>/runs/20261225-213303-reverted-3f7ce078",
+                    "duration_s": 13.55,
                     "tests_run": 2270,
                     "log_tail": ""
                 }
@@ -78,8 +78,8 @@
                     "passed_before": 2269,
                     "flaky": [],
                     "removed_by_test_patch": [],
-                    "run_dir": "<veri>/runs/20261225-174320-full-281cd1fb",
-                    "duration_s": 11.39,
+                    "run_dir": "<veri>/runs/20261225-213317-full-a5488b01",
+                    "duration_s": 12.62,
                     "tests_run": 2270,
                     "log_tail": ""
                 }
@@ -88,7 +88,7 @@
         "repro_tests": [
             "del_after_punctuation > del_after_punctuation should pass"
         ],
-        "duration_s": 59.68,
+        "duration_s": 65.59,
         "report_example": "marked.parse('*~~\"hello\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>\nbefore: '<p>*~~&quot;hello&quot;~~</p>\\n'\nafter:  '<p>*<del>&quot;hello&quot;</del></p>\\n'\n\nmarked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>\nbefore: '<p>_~(foo)~</p>\\n'\nafter:  '<p>_<del>(foo)</del></p>\\n'\n\nmarked.parse('**~~\"hello\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>\nbefore: '<p>**~~&quot;hello&quot;~~</p>\\n'\nafter:  '<p>**<del>&quot;hello&quot;</del></p>\\n'\n\nmarked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>\nbefore: '<p>a*~~(foo)~~</p>\\n'\nafter:  '<p>a*<del>(foo)</del></p>\\n'\n\nmarked.parse('a_~~\"foo\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>\nbefore: '<p>a_~~&quot;foo&quot;~~_b</p>\\n'\nafter:  the same\n-> The report expects something else here, and this is still the old answer.\n\nmarked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>\nbefore: '<p>a_~~(foo)~~ <em>bar</em></p>\\n'\nafter:  the same\n-> The report expects something else here, and this is still the old answer.\n"
     },
     "isError": false

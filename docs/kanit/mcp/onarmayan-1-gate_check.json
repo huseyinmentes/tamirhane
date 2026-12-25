@@ -2,12 +2,12 @@
     "content": [
         {
             "type": "text",
-            "text": "{\"state\":\"done\",\"check_id\":\"61d57ad7a269\",\"verdict\":\"fail\",\"checks\":[{\"id\":\"hygiene\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"test_files\":[\"test/specs/new/del_after_em_delimiter.html\",\"test/specs/new/del_after_em_delimiter.md\"],\"fix_files\":[\"src/Tokenizer.ts\"]}},{\"id\":\"fails_before\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"repro_tests\":[\"del_after_em_delimiter > del_after_em_delimiter should pass\"],\"run_dir\":\"<veri>/runs/20261225-174334-fails-before-03d8862c\",\"duration_s\":11.37,\"tests_run\":2270,\"log_tail\":\"\"}},{\"id\":\"passes_with_fix\",\"status\":\"fail\",\"reason\":\"repro_still_fails\",\"details\":{\"still_failing\":[\"del_after_em_delimiter > del_after_em_delimiter should pass\"],\"runs\":[{\"run_dir\":\"<veri>/runs/20261225-174345-passes-1-72952b48\",\"duration_s\":11.33,\"tests_run\":2270,\"log_tail\":\"\"}]}},{\"id\":\"fails_when_reverted\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}},{\"id\":\"no_regressions\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}}],\"repro_tests\":[\"del_after_em_delimiter > del_after_em_delimiter should pass\"],\"duration_s\":23.3}"
+            "text": "{\"state\":\"done\",\"check_id\":\"8b10f2c2f4c3\",\"verdict\":\"fail\",\"checks\":[{\"id\":\"hygiene\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"test_files\":[\"test/specs/new/del_after_em_delimiter.html\",\"test/specs/new/del_after_em_delimiter.md\"],\"fix_files\":[\"src/Tokenizer.ts\"]}},{\"id\":\"fails_before\",\"status\":\"pass\",\"reason\":\"\",\"details\":{\"repro_tests\":[\"del_after_em_delimiter > del_after_em_delimiter should pass\"],\"run_dir\":\"<veri>/runs/20261225-213332-fails-before-86c73652\",\"duration_s\":13.55,\"tests_run\":2270,\"log_tail\":\"\"}},{\"id\":\"passes_with_fix\",\"status\":\"fail\",\"reason\":\"repro_still_fails\",\"details\":{\"still_failing\":[\"del_after_em_delimiter > del_after_em_delimiter should pass\"],\"runs\":[{\"run_dir\":\"<veri>/runs/20261225-213346-passes-1-fae106a7\",\"duration_s\":13.63,\"tests_run\":2270,\"log_tail\":\"\"}]}},{\"id\":\"fails_when_reverted\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}},{\"id\":\"no_regressions\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}}],\"repro_tests\":[\"del_after_em_delimiter > del_after_em_delimiter should pass\"],\"duration_s\":27.93}"
         }
     ],
     "structuredContent": {
         "state": "done",
-        "check_id": "61d57ad7a269",
+        "check_id": "8b10f2c2f4c3",
         "verdict": "fail",
         "checks": [
             {
@@ -32,8 +32,8 @@
                     "repro_tests": [
                         "del_after_em_delimiter > del_after_em_delimiter should pass"
                     ],
-                    "run_dir": "<veri>/runs/20261225-174334-fails-before-03d8862c",
-                    "duration_s": 11.37,
+                    "run_dir": "<veri>/runs/20261225-213332-fails-before-86c73652",
+                    "duration_s": 13.55,
                     "tests_run": 2270,
                     "log_tail": ""
                 }
@@ -48,8 +48,8 @@
                     ],
                     "runs": [
                         {
-                            "run_dir": "<veri>/runs/20261225-174345-passes-1-72952b48",
-                            "duration_s": 11.33,
+                            "run_dir": "<veri>/runs/20261225-213346-passes-1-fae106a7",
+                            "duration_s": 13.63,
                             "tests_run": 2270,
                             "log_tail": ""
                         }
@@ -72,7 +72,7 @@
         "repro_tests": [
             "del_after_em_delimiter > del_after_em_delimiter should pass"
         ],
-        "duration_s": 23.3
+        "duration_s": 27.93
     },
     "isError": false
 }

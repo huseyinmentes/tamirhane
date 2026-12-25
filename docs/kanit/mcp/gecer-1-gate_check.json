@@ -2,12 +2,12 @@
     "content": [
         {
             "type": "text",
-            "text": "{\"state\":\"running\",\"check_id\":\"5dbe4b06989f\",\"next\":\"The check is still running. Call gate_result with this check_id for the verdict.\"}"
+            "text": "{\"state\":\"running\",\"check_id\":\"f7ec8e9b23c6\",\"next\":\"The check is still running. Call gate_result with this check_id for the verdict.\"}"
         }
     ],
     "structuredContent": {
         "state": "running",
-        "check_id": "5dbe4b06989f",
+        "check_id": "f7ec8e9b23c6",
         "next": "The check is still running. Call gate_result with this check_id for the verdict."
     },
     "isError": false
