@@ -27,7 +27,7 @@ class GitError(RuntimeError):
 
 
 class PatchError(GitError):
-    pass
+    position: int | None = None  # set by canonical_patches: which of its patches git refused (0 is the first)
 
 
 @dataclass(frozen=True)
@@ -232,3 +232,28 @@ def temp_tree(cache: RepoCache, recipe: Recipe, commit: str, settings: Settings)
         yield Tree.create(cache, recipe, commit, dest)
     finally:
         shutil.rmtree(dest, ignore_errors=True)
+
+
+def canonical_patches(cache: RepoCache, recipe: Recipe, commit: str, settings: Settings, patches: Sequence[str]) -> list[str]:
+    """The patches as git itself writes them: applied one on top of the other to a scratch tree of `commit`,
+    each read back as git's own diff.
+
+    Patch text that comes from outside can be written so that a reader of the text and `git apply` disagree about
+    the files it touches: git also applies a plain `---`/`+++` section that follows a `diff --git` one, and a copy
+    header. What comes back has one `diff --git` section for every file git really changed, so whoever reads it
+    sees what will be applied. A blank patch, and one that changes nothing, comes back empty. Raises PatchError
+    with the `position` of the patch git refused.
+    """
+    rewritten: list[str] = []
+    with temp_tree(cache, recipe, commit, settings) as tree:
+        for position, patch in enumerate(patches):
+            if patch.strip():
+                try:
+                    tree.apply(patch)
+                except PatchError as exc:
+                    exc.position = position
+                    raise
+            rewritten.append(tree.diff())
+            tree.checkpoint()
+    return rewritten
+

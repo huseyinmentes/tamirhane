@@ -64,6 +64,55 @@ def test_unknown_task_is_a_clean_error(toy_cli, tmp_path, capsys):
     assert "toy-123" in capsys.readouterr().err
 
 
+# A test change written as plain `diff -u` writes it (no `diff --git` line), and a "fix" that hides a change
+# to that test behind a source change in the same way. `git apply` takes all of it.
+PLAIN_TEST_PATCH = (
+    "--- a/checks/test_main.txt\n"
+    "+++ b/checks/test_main.txt\n"
+    "@@ -1 +1,2 @@\n"
+    " test_farewell farewell bye\n"
+    "+test_greeting greeting hello\n"
+)
+FIX_WITH_A_HIDDEN_TEST_EDIT = (
+    "diff --git a/app/settings.txt b/app/settings.txt\n"
+    "--- a/app/settings.txt\n"
+    "+++ b/app/settings.txt\n"
+    "@@ -1,3 +1,4 @@\n"
+    " greeting=helo\n"
+    " farewell=bye\n"
+    " count=3\n"
+    "+color=red\n"
+    "--- a/checks/test_main.txt\n"
+    "+++ b/checks/test_main.txt\n"
+    "@@ -1,2 +1,2 @@\n"
+    " test_farewell farewell bye\n"
+    "-test_greeting greeting hello\n"
+    "+test_greeting greeting helo\n"
+)
+
+
+def gate_with_files(toy, tmp_path, test_patch: str, fix_patch: str) -> int:
+    data = tmp_path / "data"
+    task = make_task(toy)
+    save_task(task, data / "tasks")
+    (tmp_path / "test.diff").write_text(test_patch)
+    (tmp_path / "fix.diff").write_text(fix_patch)
+    return main(["gate", "--task", task.id, "--data", str(data), "--json",
+                 "--test-patch", str(tmp_path / "test.diff"), "--fix-patch", str(tmp_path / "fix.diff")])
+
+
+def test_gate_command_judges_patch_files_as_git_applies_them(toy_cli, tmp_path, capsys):
+    assert gate_with_files(toy_cli, tmp_path, PLAIN_TEST_PATCH, FIX_WITH_A_HIDDEN_TEST_EDIT) == 1
+    hygiene = json.loads(capsys.readouterr().out)["checks"][0]
+    assert (hygiene["status"], hygiene["reason"], hygiene["details"]) == ("fail", "fix_touches_tests", {"paths": ["checks/test_main.txt"]})
+
+
+def test_gate_command_names_the_patch_file_git_cannot_apply(toy_cli, tmp_path, capsys):
+    assert gate_with_files(toy_cli, tmp_path, PLAIN_TEST_PATCH, "this is not a patch\n") == 2
+    captured = capsys.readouterr()
+    assert "fix.diff" in captured.err and captured.out == ""
+
+
 # ---------------------------------------------------------------- models
 
 OWN_MODELS = '''

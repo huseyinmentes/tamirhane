@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from tamirhane import tree as tree_module
-from tamirhane.tree import GitError, PatchError, RepoCache, Tree
+from tamirhane.patches import patch_files
+from tamirhane.tree import GitError, PatchError, RepoCache, Tree, canonical_patches, temp_tree
 from tests.conftest import GIT_ENV, git
 
 
@@ -211,3 +212,93 @@ def test_diff_since_the_base_spans_checkpoints(toy, cache, tmp_path):
     replay.apply(whole)
     assert replay.snapshot() == tree.snapshot()
     assert tree.diff(["app/settings.txt"], since_base=True) == ""
+
+
+# ---------------------------------------------------------------- patch text from outside, rewritten by git
+
+# A source change in git's own form ...
+SOURCE_SECTION = (
+    "diff --git a/app/settings.txt b/app/settings.txt\n"
+    "--- a/app/settings.txt\n"
+    "+++ b/app/settings.txt\n"
+    "@@ -1,3 +1,4 @@\n"
+    " greeting=helo\n"
+    " farewell=bye\n"
+    " count=3\n"
+    "+color=red\n"
+)
+# ... and a change to a check the way plain `diff -u` writes it: no `diff --git` line in front.
+PLAIN_CHECK_SECTION = (
+    "--- a/checks/test_main.txt\n"
+    "+++ b/checks/test_main.txt\n"
+    "@@ -1 +1 @@\n"
+    "-test_farewell farewell bye\n"
+    "+test_farewell farewell goodbye\n"
+)
+
+
+def paths(patch: str) -> list[str]:
+    return sorted(f.path for f in patch_files(patch))
+
+
+def test_git_rewrites_a_patch_with_a_section_for_every_file_it_changes(toy, cache):
+    """`git apply` takes a plain section that follows a `diff --git` one; a reader of the text does not see it."""
+    hidden = SOURCE_SECTION + PLAIN_CHECK_SECTION
+    assert paths(hidden) == ["app/settings.txt"]
+    [rewritten] = canonical_patches(cache, toy.recipe, toy.base, toy.settings, [hidden])
+    assert paths(rewritten) == ["app/settings.txt", "checks/test_main.txt"]
+    assert "+test_farewell farewell goodbye" in rewritten and "+color=red" in rewritten
+
+
+def test_a_copy_header_comes_back_as_a_new_file(toy, cache):
+    copied = ("diff --git a/app/settings.txt b/checks/a.txt\n"
+              "similarity index 100%\n"
+              "copy from app/settings.txt\n"
+              "copy to checks/a.txt\n")
+    assert "checks/a.txt" not in paths(copied)
+    [rewritten] = canonical_patches(cache, toy.recipe, toy.base, toy.settings, [copied])
+    assert [(f.path, f.status) for f in patch_files(rewritten)] == [("checks/a.txt", "added")]
+
+
+def test_a_plain_unified_diff_comes_back_in_gits_form(toy, cache):
+    assert patch_files(PLAIN_CHECK_SECTION) == []
+    [rewritten] = canonical_patches(cache, toy.recipe, toy.base, toy.settings, [PLAIN_CHECK_SECTION])
+    assert rewritten.startswith("diff --git a/checks/test_main.txt b/checks/test_main.txt\n")
+    assert [(f.path, f.status) for f in patch_files(rewritten)] == [("checks/test_main.txt", "modified")]
+
+
+def test_each_patch_is_rewritten_on_top_of_the_ones_before_it(toy, cache):
+    adds_a_check = cache.diff(toy.recipe, toy.base, toy.fix, ["checks/test_main.txt"])
+    changes_that_check = ("--- a/checks/test_main.txt\n"
+                          "+++ b/checks/test_main.txt\n"
+                          "@@ -1,2 +1,2 @@\n"
+                          " test_farewell farewell bye\n"
+                          "-test_greeting greeting hello\n"
+                          "+test_greeting greeting helo\n")
+    first, second = canonical_patches(cache, toy.recipe, toy.base, toy.settings, [adds_a_check, changes_that_check])
+    assert "+test_greeting greeting hello" in first
+    assert "-test_greeting greeting hello" in second and "+test_greeting greeting helo" in second
+    with temp_tree(cache, toy.recipe, toy.base, toy.settings) as tree:
+        tree.apply(first)
+        tree.apply(second)
+        assert (tree.path / "checks" / "test_main.txt").read_text() == "test_farewell farewell bye\ntest_greeting greeting helo\n"
+
+
+def test_a_patch_that_changes_nothing_that_counts_comes_back_empty(toy, cache):
+    only_an_ignored_file = ("diff --git a/build/out.txt b/build/out.txt\n"
+                            "new file mode 100644\n"
+                            "--- /dev/null\n"
+                            "+++ b/build/out.txt\n"
+                            "@@ -0,0 +1 @@\n"
+                            "+generated\n")
+    assert canonical_patches(cache, toy.recipe, toy.base, toy.settings, ["", "  \n", only_an_ignored_file]) == ["", "", ""]
+
+
+def test_the_patch_git_refuses_is_named_by_its_place(toy, cache):
+    with pytest.raises(PatchError) as refused:
+        canonical_patches(cache, toy.recipe, toy.base, toy.settings, [SOURCE_SECTION, "this is not a patch\n"])
+    assert refused.value.position == 1
+    with pytest.raises(PatchError) as refused:
+        canonical_patches(cache, toy.recipe, toy.base, toy.settings, [PLAIN_CHECK_SECTION.replace("farewell bye", "farewell ciao"), SOURCE_SECTION])
+    assert refused.value.position == 0
+    assert not list((toy.settings.home / "trees").iterdir())  # the scratch tree is gone either way

@@ -30,7 +30,7 @@ from tamirhane.recipe import RecipeError
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.tasks import Task, load_tasks, save_task
-from tamirhane.tree import GitError
+from tamirhane.tree import GitError, PatchError, canonical_patches
 
 
 class CliError(RuntimeError):
@@ -154,6 +154,14 @@ def cmd_gate(args: argparse.Namespace) -> int:
     recipe = rt.recipe(task.recipe)
     test_patch = _read(args.test_patch) if args.test_patch else task.test_patch(rt.cache, recipe)
     fix_patch = _read(args.fix_patch) if args.fix_patch else task.fix_patch(rt.cache, recipe)
+    if args.test_patch or args.fix_patch:
+        # A patch file comes from outside: the gate reads what git makes of it, never the text itself.
+        try:
+            test_patch, fix_patch = canonical_patches(rt.cache, recipe, task.base_commit, rt.settings, [test_patch, fix_patch])
+        except PatchError as exc:
+            label, onto = ((args.test_patch or "bakımcının testi", "taban commit'e") if exc.position == 0
+                           else (args.fix_patch or "bakımcının düzeltmesi", "test yamasının üstüne"))
+            raise CliError(f"yama uygulanamıyor: {label}, {onto} ({exc})") from None
     report = rt.gate.evaluate(recipe, task.base_commit, test_patch, fix_patch, skip=args.skip, stop_on_fail=not args.all_checks)
     if args.json:
         _say(json.dumps(report.to_json(), ensure_ascii=False, indent=1))
