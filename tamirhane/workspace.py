@@ -152,7 +152,8 @@ class Workspace:
         top = self.resolve(path)
         if not top.exists():
             raise WorkspaceError(f"no such file or directory: {path}")
-        files = [top] if top.is_file() else [entry for entry, _, is_dir in self._walk(top) if not is_dir]
+        # Links are left out of a walk: one that stays inside the tree adds nothing, one that leaves it must not be read.
+        files = [top] if top.is_file() else [entry for entry, _, is_dir in self._walk(top) if not is_dir and not entry.is_symlink()]
         found: list[str] = []
         for file in files:
             try:

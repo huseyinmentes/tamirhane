@@ -271,6 +271,7 @@ class Orchestrator:
         held = run.tree.diff()
         if held.strip():
             run.tree.apply(held, reverse=True)
+            run.tree.forget_unsaved()  # reading the diff left the fix inside .git, and commands run on a copy that includes it
         self._state(run, "reproducing", "kodlayıcının itirazı üzerine")
         message = dispute_prompt(statement=run.job.statement, objection=objection, test_files=run.test_files,
                                  repro_tests=run.repro_tests, notes=run.recipe.notes)

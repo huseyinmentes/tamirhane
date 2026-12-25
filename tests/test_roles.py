@@ -62,6 +62,15 @@ def test_feedback_messages_carry_the_reason():
     assert "REASON: off by one" in review_feedback("REASON: off by one")
 
 
+def test_coder_is_told_in_words_when_the_change_is_not_a_readable_source_change():
+    def told(reason, **details):
+        return gate_feedback({"verdict": "fail", "checks": [{"id": "hygiene", "status": "fail", "reason": reason, "details": details}]})
+
+    outside = told("fix_touches_non_source", paths=["conftest.py"])
+    assert "not source files" in outside and "conftest.py" in outside
+    assert "readable" in told("fix_is_binary", paths=["loguru/_x.py"]) and "loguru/_x.py" in told("fix_is_binary", paths=["loguru/_x.py"])
+
+
 def test_only_the_coder_can_object_to_a_test_and_is_told_how():
     assert [role.id for role in ROLES.values() if "dispute_test" in role.tools] == ["coder"]
     assert "dispute_test" in ROLES["coder"].system_prompt and "give_up" in ROLES["coder"].system_prompt

@@ -202,6 +202,15 @@ class Tree:
         self._stage()
         _git(self.path, *_IDENTITY, "commit", "--quiet", "--allow-empty", "--no-verify", "-m", "checkpoint")
 
+    def forget_unsaved(self) -> None:
+        """Drop from the tree's .git whatever no checkpoint holds.
+
+        Reading a diff stages the files, which writes their content into .git. Content that was then taken out of
+        the tree again would stay there as a loose object, readable by whoever gets a copy of the tree.
+        """
+        self._stage()
+        _git(self.path, "prune", "--expire=now")
+
     def diff(self, paths: Sequence[str] | None = None, *, since_base: bool = False) -> str:
         """Everything that differs from the last checkpoint, new files included, ignored files excluded.
 

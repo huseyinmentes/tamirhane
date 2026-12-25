@@ -99,6 +99,13 @@ class Gate:
         )
         if touched:
             return fail("fix_touches_tests", paths=touched)
+        # A file that is neither source nor test (a conftest.py, a build script) can make every check pass with no fix in it.
+        outside = sorted({p for f in fix_files for p in (f.path, f.old_path) if p and not recipe.is_src_path(p)})
+        if outside:
+            return fail("fix_touches_non_source", paths=outside)
+        unreadable = sorted(f.path for f in fix_files if f.binary)
+        if unreadable:
+            return fail("fix_is_binary", paths=unreadable)
         for path, lines in added_lines(fix_patch).items():
             for line in lines:
                 if any(pattern.search(line) for pattern in _TEST_AWARE):

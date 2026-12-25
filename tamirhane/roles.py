@@ -165,6 +165,8 @@ _GATE_REASONS = {
     ("hygiene", "empty_fix"): "You handed in without changing any source file.",
     ("hygiene", "fix_touches_tests"): "Your change touches test files, which are not yours to change.",
     ("hygiene", "fix_is_test_aware"): "Your change contains code that behaves differently when it is being tested. Remove it.",
+    ("hygiene", "fix_touches_non_source"): "Your change touches files that are not source files. A file beside the source that steers the test run is not a fix: change only the source.",
+    ("hygiene", "fix_is_binary"): "Git shows your change as a binary change, so nobody can read what it does. A fix has to be readable text.",
     ("passes_with_fix", "repro_still_fails"): "With your change applied to a clean copy, the tests written for this bug still fail.",
     ("passes_with_fix", "flaky_pass"): "With your change the tests passed in one clean run and failed in the next. The result must not depend on chance.",
     ("passes_with_fix", "fix_does_not_apply"): "Your change did not apply to a clean copy of the repository with the test in place.",

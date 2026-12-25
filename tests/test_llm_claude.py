@@ -11,6 +11,7 @@ with these options can only be seen in a live run.
 import asyncio
 import dataclasses
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -60,8 +61,10 @@ class FakeClaude:
 
     async def __aexit__(self, *exc):
         assert asyncio.current_task() is self.task, "the client must be closed by the task that opened it"
-        await self.tools.__aexit__(*exc)
-        self.exited += 1
+        try:
+            await self.tools.__aexit__(*exc)
+        finally:  # also when the task was cancelled: the block was left, which is what stops Claude Code
+            self.exited += 1
 
     async def query(self, prompt):
         assert asyncio.current_task() is self.task
@@ -169,6 +172,7 @@ def test_claude_gets_the_roles_tools_and_nothing_of_its_own(kit):
     assert options.allowed_tools == [PREFIX + name for name in ROLES["coder"].tools]
     assert options.system_prompt == ROLES["coder"].system_prompt and options.model == "claude-test"
     assert options.max_turns == ROLES["coder"].max_turns
+    assert options.verbatim_prompts is True  # an "@/path" inside a bug report, a plan or test output is text, never a file to read
     assert options.env["ENABLE_TOOL_SEARCH"] == "false"  # eight tools: load them, do not make the model search for them
     assert options.env["CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS"] == "0"  # a test run takes minutes; the role waits for it
     [matcher] = options.hooks["PreToolUse"]
@@ -327,6 +331,37 @@ def test_connection_lost_in_the_middle_of_a_turn_is_an_error_result(kit):
     kit.runner.client_factory = lambda options: Dropping(options, [])
     done = session.send("Fix the bug.")
     assert done.stop == "error" and "the process went away" in done.error and done.text == "Starting."
+
+
+def test_claude_code_that_goes_silent_ends_the_turn_as_an_error_and_is_stopped(kit):
+    class Silent(FakeClaude):
+        async def receive_response(self):
+            yield sdk.AssistantMessage(content=[sdk.TextBlock(text="Starting.")], model="fake", message_id="msg_1")
+            await asyncio.Event().wait()  # and then nothing more, ever
+
+    session, made = kit.session(idle_limit=0.4), []
+    kit.runner.client_factory = lambda options: made.append(Silent(options, [])) or made[-1]
+    started = time.monotonic()
+    done = session.send("Fix the bug.")
+    assert done.stop == "error" and "said nothing" in done.error
+    assert time.monotonic() - started < 10  # the job does not hang with it
+    assert kit.events("error")[-1] == {"status": "silent", "text": done.error}
+    assert session.send("Again.").stop == "error"  # the conversation is over
+    session.close()
+    assert made[0].exited == 1  # and Claude Code was stopped, not left running
+
+
+def test_tool_call_that_takes_longer_than_the_limit_is_not_silence(kit):
+    session = kit.session(FIX, idle_limit=0.4)
+    run = kit.toolbox.run
+
+    def slow(name, args):
+        if name == "read_file":
+            time.sleep(1.2)  # a test run takes minutes; Claude Code says nothing meanwhile
+        return run(name, args)
+
+    kit.toolbox.run = slow
+    assert session.send("Fix the bug.").stop == "submitted"
 
 
 def test_plan_limit_warnings_are_written_to_the_record(kit):

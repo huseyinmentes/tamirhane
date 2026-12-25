@@ -19,6 +19,7 @@ import asyncio
 import shutil
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -50,6 +51,9 @@ ENV = {
     "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS": "0",  # a test run can take minutes; the role waits for it instead of moving on
 }
 _INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+# How long Claude Code may say nothing while none of our tools is running. A model that thinks hard can be quiet for
+# minutes; a process that hangs is quiet for ever, and a job (and a whole measurement behind it) must not hang with it.
+IDLE_LIMIT = 900.0
 
 
 def _decision(verdict: str, reason: str = "") -> dict:
@@ -73,7 +77,10 @@ class ClaudeSdkSession:
         self._thread: threading.Thread | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._inbox: asyncio.Queue | None = None
+        self._task: asyncio.Task | None = None
         self._ready = threading.Event()
+        self._heard = 0.0  # when Claude Code last gave a sign of life (time.monotonic)
+        self._working = 0  # tool calls of ours that are running now
         self._failure = ""
         self._scratch: str | None = None
         self._cost_seen = 0.0  # the session's running cost total as of the last result
@@ -83,6 +90,7 @@ class ClaudeSdkSession:
     def send(self, message: str) -> SessionResult:
         self.on_event("prompt", {"text": message})
         self.toolbox.submission = None
+        self._heard = time.monotonic()
         if self._thread is None:
             self._thread = threading.Thread(target=lambda: asyncio.run(self._serve()), name=f"claude-{self.role.id}", daemon=True)
             self._thread.start()
@@ -98,6 +106,18 @@ class ClaudeSdkSession:
             except FutureTimeout:
                 if not self._thread.is_alive():
                     return reply.result(timeout=0) if reply.done() else self._broken()
+                if not self._working and time.monotonic() - self._heard > self.runner.idle_limit:
+                    return self._silent()
+
+    def _silent(self) -> SessionResult:
+        """Claude Code has said nothing for too long and no tool of ours is running: the conversation is given up and stopped."""
+        self._failure = f"Claude Code said nothing for {self.runner.idle_limit:.0f} seconds; the session was stopped"
+        self.on_event("error", {"status": "silent", "text": self._failure})
+        try:
+            self._loop.call_soon_threadsafe(self._task.cancel)  # leaving the client's block stops the Claude Code process
+        except (RuntimeError, AttributeError):
+            pass
+        return self._broken()
 
     def _broken(self) -> SessionResult:
         return SessionResult("error", None, "", Usage(), self._failure or "the Claude session has ended")
@@ -116,13 +136,15 @@ class ClaudeSdkSession:
     # ---------------------------------------------------------------- the session's own task
 
     async def _serve(self) -> None:
-        self._loop, self._inbox = asyncio.get_running_loop(), asyncio.Queue()
+        self._loop, self._inbox, self._task = asyncio.get_running_loop(), asyncio.Queue(), asyncio.current_task()
         self._ready.set()
         try:
             async with self.runner.client_factory(self._options()) as client:
                 while not self._failure and (job := await self._inbox.get()) is not None:
                     message, reply = job
                     reply.set_result(await self._turn(client, message))
+        except asyncio.CancelledError:
+            pass  # given up by `send` after a long silence; the client was closed on the way out
         except Exception as exc:  # could not connect, or a broken connection could not be closed in order
             if not self._failure:
                 self._failure = f"{type(exc).__name__}: {exc}"
@@ -141,6 +163,7 @@ class ClaudeSdkSession:
             allowed_tools=[PREFIX + spec.name for spec in specs],
             hooks={"PreToolUse": [HookMatcher(hooks=[self._before_tool], on_failure="block")]},
             max_turns=self.role.max_turns,
+            verbatim_prompts=True,  # prompts carry bug reports, plans and test output: an "@/path" in them is text, not a file to read
             cwd=self._scratch,
             env={**ENV, **self.runner.env},
             effort=self.runner.effort,
@@ -151,7 +174,12 @@ class ClaudeSdkSession:
             if self.toolbox.submission is not None:
                 ok, text = False, HANDED_IN
             else:  # the tool box checks the rules again and writes the record; a test run can take minutes, so off the loop
-                ok, text = await asyncio.to_thread(self.toolbox.run, spec.name, args)
+                self._working += 1  # Claude Code says nothing while it waits for a tool: that is not silence
+                try:
+                    ok, text = await asyncio.to_thread(self.toolbox.run, spec.name, args)
+                finally:
+                    self._working -= 1
+                    self._heard = time.monotonic()
             return {"content": [{"type": "text", "text": text}], "is_error": not ok}
 
         # Above 50,000 characters Claude Code puts a result into a file for the model to read, and a role has no tool for that.
@@ -161,6 +189,7 @@ class ClaudeSdkSession:
     async def _before_tool(self, input_data, tool_use_id, context) -> dict:
         """The PreToolUse hook: the rules decide before Claude Code runs anything."""
         name, args = str(input_data.get("tool_name", "")), input_data.get("tool_input")
+        self._heard = time.monotonic()
         if not name.startswith(PREFIX):
             reason = f"{name} is not one of this role's tools"
             self.on_event("hook", {"tool": name, "allowed": False, "reason": reason})
@@ -183,6 +212,7 @@ class ClaudeSdkSession:
             try:
                 await client.query(message)
                 async for item in client.receive_response():
+                    self._heard = time.monotonic()
                     if isinstance(item, AssistantMessage):
                         if item.parent_tool_use_id is None and item.message_id:
                             requests.add(item.message_id)  # the pieces of one answer share its id
@@ -235,9 +265,10 @@ class ClaudeSdkSession:
 
 class ClaudeSdkRunner:
     def __init__(self, model: str, *, name: str = "claude", effort: str | None = None, env: Mapping[str, str] | None = None,
-                 client_factory: Callable[[ClaudeAgentOptions], ClaudeSDKClient] = ClaudeSDKClient):
+                 client_factory: Callable[[ClaudeAgentOptions], ClaudeSDKClient] = ClaudeSDKClient, idle_limit: float = IDLE_LIMIT):
         self.name, self.model = name, model
         self.effort = effort
+        self.idle_limit = idle_limit  # seconds
         self.env = dict(env or {})  # added to the environment of the Claude Code process
         self.client_factory = client_factory
 

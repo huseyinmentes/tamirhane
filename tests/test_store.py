@@ -90,15 +90,17 @@ def test_events_from_several_threads_are_all_kept(store):
     assert len([e for e in store.events(job.id, limit=10_000) if e.kind == "message"]) == 200
 
 
-def test_jobs_cut_off_mid_flight_become_stuck(store):
+def test_jobs_cut_off_mid_flight_become_stuck_and_so_do_the_ones_that_were_waiting(store):
+    # The queue of waiting jobs lived in the server that is gone: nobody would ever start them.
     waiting, running, fixing, done = (new_job(store, name) for name in ("waiting", "running", "fixing", "done"))
     store.set_state(running.id, "planning")
     store.set_state(fixing.id, "fixing")
     store.set_state(done.id, "awaiting_approval")
-    assert store.interrupt_running() == 2
+    assert store.interrupt_running() == 3
     states = {j.title: (j.state, j.detail) for j in store.jobs()}
-    assert states == {"waiting": ("queued", ""), "running": ("stuck", "interrupted"), "fixing": ("stuck", "interrupted"),
+    assert states == {"waiting": ("stuck", "interrupted"), "running": ("stuck", "interrupted"), "fixing": ("stuck", "interrupted"),
                       "done": ("awaiting_approval", "")}
+    assert store.events(waiting.id)[-1].data == {"from": "queued", "to": "stuck", "detail": "interrupted"}
     assert store.interrupt_running() == 0
 
 

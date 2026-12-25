@@ -83,6 +83,16 @@ def test_search_finds_lines_by_regex(ws):
         ws.search("(")
 
 
+def test_search_over_a_directory_does_not_follow_a_link_out_of_the_tree(ws, tmp_path):
+    # A repository can carry such a link in the commit itself; agents cannot make one.
+    (tmp_path / "secret.txt").write_text("TOKEN=outside-the-tree\n")
+    os.symlink(tmp_path / "secret.txt", ws.tree.path / "app" / "notes.txt")
+    os.symlink(ws.tree.path / "app" / "settings.txt", ws.tree.path / "app" / "alias.txt")
+    assert ws.search("TOKEN", ".") == "no matches\n" and ws.search("TOKEN", "app") == "no matches\n"
+    assert "app/alias.txt" not in ws.search("greeting", "app")  # a link inside the tree adds nothing: its target is found as itself
+    assert "app/settings.txt:1:" in ws.search("greeting", "app")
+
+
 def test_search_skips_git_and_binary_files_and_stops_at_the_limit(ws):
     (ws.tree.path / "app" / "blob.bin").write_bytes(b"\x00greeting\x00")
     ws.write_file("app/many.txt", "greeting\n" * 50)

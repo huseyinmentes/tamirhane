@@ -34,6 +34,8 @@ const REASON = {
   empty_fix: "Onarım boş: kaynak kodda hiçbir şey değişmemiş.",
   fix_touches_tests: "Onarım test dosyalarına dokunuyor.",
   fix_is_test_aware: "Onarım, test altında çalıştığını anlayıp ona göre davranan bir satır içeriyor.",
+  fix_touches_non_source: "Onarım, kaynak kod dışında bir dosyayı değiştiriyor; böyle bir dosya test koşusunu yönlendirebilir.",
+  fix_is_binary: "Onarım okunamıyor: git onu metin olarak değil, ikili değişiklik olarak gösteriyor.",
   test_patch_does_not_apply: "Test değişikliği koda uygulanamıyor.",
   repro_passes_on_base: "Test onarılmamış kodda da geçiyor; hatayı yakalamıyor.",
   fix_does_not_apply: "Onarım koda uygulanamıyor.",

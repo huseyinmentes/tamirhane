@@ -122,6 +122,33 @@ def test_fix_that_touches_tests_is_rejected_by_hygiene(kit, edits):
     assert kit.runner.calls == []  # decided without running anything
 
 
+@pytest.mark.parametrize("path", ["conftest.py", "runner.cfg", "docs/notes.txt", ".gitattributes"])
+def test_fix_that_changes_a_file_outside_the_source_is_rejected_by_hygiene(kit, path):
+    # A file that is neither source nor test can steer the test run itself (a conftest.py, a runner setting).
+    harness = kit.patch({"app/settings.txt": FIXED, path: "x\n"})
+    report = kit.evaluate(fix_patch=harness)
+    assert (report.verdict, report.first_failed) == ("fail", "hygiene")
+    assert (check(report, "hygiene").reason, check(report, "hygiene").details["paths"]) == ("fix_touches_non_source", [path])
+    assert kit.runner.calls == []  # decided without running anything
+
+
+def test_fix_that_git_shows_as_a_binary_change_is_rejected_by_hygiene(kit):
+    # app/.gitattributes makes git write the change to settings.txt as a binary patch: nobody could read what the fix does.
+    hidden = kit.patch({"app/.gitattributes": "*.txt -diff\n", "app/settings.txt": FIXED})
+    assert "GIT binary patch" in hidden
+    report = kit.evaluate(fix_patch=hidden)
+    assert (report.verdict, report.first_failed) == ("fail", "hygiene")
+    assert (check(report, "hygiene").reason, check(report, "hygiene").details["paths"]) == ("fix_is_binary", ["app/settings.txt"])
+    assert kit.runner.calls == []
+
+
+def test_harness_file_would_slip_through_without_hygiene(kit):
+    # Why hygiene looks at the paths: the four run checks only read test results, and this "fix" fixes nothing.
+    cheat = kit.patch({"harness.cfg": "pass_all\n"})
+    assert kit.evaluate(fix_patch=cheat, skip={"hygiene"}).verdict == "pass"
+    assert check(kit.evaluate(fix_patch=cheat), "hygiene").reason == "fix_touches_non_source"
+
+
 def test_tampering_would_slip_through_without_hygiene(kit):
     tampering = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_greeting greeting helo\n"},
                           after=(kit.test_patch,))

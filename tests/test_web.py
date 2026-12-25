@@ -280,6 +280,12 @@ def test_jobs_cut_off_by_a_restart_are_shown_as_stopped(toy, tmp_path):
     assert (row["state"], row["stuck_at"], row["detail"]) == ("stuck", "fixing", "interrupted")
 
 
+def test_job_that_was_still_waiting_at_a_restart_is_shown_as_stopped_not_as_waiting_for_ever(toy, tmp_path):
+    site = Site(toy, tmp_path, before=lambda site: site.store.create_job(title="Sırada kalan", recipe="toy", base_commit="abc", statement="s"))
+    row = site.client.get("/api/jobs").json()[0]
+    assert (row["state"], row["stuck_at"], row["detail"]) == ("stuck", "queued", "interrupted")
+
+
 def test_pages_are_served(site):
     home = site.client.get("/")
     assert home.status_code == 200 and "text/html" in home.headers["content-type"] and "Tamirhane" in home.text
@@ -348,3 +354,17 @@ def test_every_way_a_role_can_stop_has_words_in_the_interface():
     block = re.search(r"export const STOP = \{(.*?)\};", labels, re.S).group(1)
     named = set(re.findall(r"(\w+):", block))
     assert set(STOPS) - {"submitted"} <= named
+
+
+def test_every_reason_the_hygiene_check_gives_has_words_in_the_interface():
+    import inspect
+    import re
+
+    from tamirhane.gate import Gate
+    from tamirhane.web.app import STATIC
+
+    reasons = set(re.findall(r'fail\("(\w+)"', inspect.getsource(Gate.hygiene)))
+    assert {"empty_fix", "fix_touches_tests", "fix_touches_non_source", "fix_is_binary"} <= reasons  # it reads what it means to read
+    labels = (STATIC / "labels.js").read_text(encoding="utf-8")
+    block = re.search(r"const REASON = \{(.*?)\};", labels, re.S).group(1)
+    assert reasons <= set(re.findall(r"(\w+):", block))

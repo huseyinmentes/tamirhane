@@ -260,7 +260,7 @@ def cmd_model_check(args: argparse.Namespace) -> int:
     result = probe(build_runner(spec, **options))
     used = f"{result.usage.requests} istek, {result.usage.input_tokens} giriş + {result.usage.output_tokens} çıkış token, {result.seconds:.1f} sn"
     if result.ok:
-        _say(f"{spec.id} ({spec.model}): araç çağrısı gidip geldi ve iş teslim edildi. {used}")
+        _say(f"{spec.id} ({spec.model}): araç çağrısı gidip geldi ve iş teslim edildi; aynı konuşmadaki ikinci iletide de. {used}")
         return 0
     _say(f"{spec.id} ({spec.model}): çalışmadı. {result.error}")
     _say(f"  {used}")
@@ -512,7 +512,7 @@ def _parser() -> argparse.ArgumentParser:
     add("mcp", cmd_mcp, "Kanıt kapısını MCP sunucusu olarak açar (stdin ve stdout üzerinden); MCP konuşan her ajan kapıya sorabilir.")
 
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")
-    p = add("model-check", cmd_model_check, "Bir modelin araç çağırıp sonucu okuyabildiğini kısa bir çağrıyla dener.")
+    p = add("model-check", cmd_model_check, "Bir modelin araç çağırıp sonucu okuyabildiğini ve aynı konuşmada ikinci iletiyi de işleyebildiğini kısa bir çağrıyla dener.")
     p.add_argument("model", help="model adı (`tamirhane models` listeler)")
     p.add_argument("--retries", type=int, default=2, help="uç nokta yanıt vermezse kaç kez yeniden denensin (varsayılan: 2)")
     return parser

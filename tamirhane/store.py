@@ -179,10 +179,12 @@ class Store:
         return True
 
     def interrupt_running(self) -> int:
-        """After a restart nobody is working on the jobs that were in progress: say so instead of showing them as running."""
-        marks = ", ".join("?" for _ in ACTIVE)
+        """After a restart nobody is working on the jobs that were in progress, and nobody will start the ones that
+        were waiting: their queue lived in the server that is gone. Say so instead of showing them as running or waiting."""
+        left = ("queued", *ACTIVE)
+        marks = ", ".join("?" for _ in left)
         with self._open(write=True) as db:
-            rows = db.execute(f"SELECT id, state FROM jobs WHERE state IN ({marks})", ACTIVE).fetchall()
+            rows = db.execute(f"SELECT id, state FROM jobs WHERE state IN ({marks})", left).fetchall()
             for job_id, state in rows:
                 db.execute("UPDATE jobs SET state = 'stuck', detail = 'interrupted', updated = ? WHERE id = ?", (time.time(), job_id))
                 self._event(db, job_id, "system", "state", {"from": state, "to": "stuck", "detail": "interrupted"})

@@ -189,6 +189,7 @@ function why(page) {
     const reviewed = page.reviews.length ? " Gözden geçirici uygun buldu." : "";
     return `Değişiklik kanıt kapısından ${tries > 1 ? `${count(tries)}. denemede ` : ""}geçti.${reviewed}`;
   }
+  if (job.detail === "interrupted" && job.stuck_at === "queued") return "Sunucu yeniden başladığı için iş başlamadan kaldı. Aynı işi yeniden açabilirsiniz.";
   if (job.detail === "interrupted") return "Sunucu yeniden başladığı için iş yarıda kaldı.";
   return job.state === "stuck" ? job.detail : "";
 }

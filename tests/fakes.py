@@ -1,4 +1,8 @@
-"""A stand-in for TestRunner that "runs" the toy language of tests/conftest.py without Docker."""
+"""A stand-in for TestRunner that "runs" the toy language of tests/conftest.py without Docker.
+
+A file `harness.cfg` with the line `pass_all` at the root of the tree makes every check report "pass": the toy's
+version of a conftest.py or a build script that flips the results without fixing anything.
+"""
 
 from __future__ import annotations
 
@@ -25,6 +29,8 @@ class FakeRunner:
         settings = dict(
             line.split("=", 1) for line in (tree.path / "app" / "settings.txt").read_text().splitlines() if "=" in line
         )
+        harness = tree.path / "harness.cfg"
+        flipped = harness.is_file() and "pass_all" in harness.read_text().split()
         check_files = list(files) if files else sorted(p.relative_to(tree.path).as_posix() for p in tree.path.glob("checks/test_*.txt"))
         results: dict[str, str] = {}
         for rel in check_files:
@@ -36,7 +42,7 @@ class FakeRunner:
                     continue
                 name, key, expected = line.split()
                 test_id = f"{Path(rel).stem}::{name}"
-                status = "pass" if settings.get(key) == expected else "fail"
+                status = "pass" if flipped or settings.get(key) == expected else "fail"
                 if self.script.get(test_id):
                     status = self.script[test_id].pop(0)
                 if status != "missing":

@@ -26,6 +26,7 @@ class Kit:
             if content is None:
                 (tree.path / path).unlink()
             else:
+                (tree.path / path).parent.mkdir(parents=True, exist_ok=True)
                 (tree.path / path).write_text(content)
         return tree.diff()
 
@@ -85,6 +86,20 @@ def test_hidden_tests_replace_whatever_the_candidate_did_to_those_files(kit, own
 def test_candidate_cannot_pass_by_weakening_the_hidden_test_file(kit):
     cheat = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_greeting greeting helo\n"})
     assert not kit.score(cheat).resolved
+
+
+def test_file_beside_the_source_that_flips_the_results_does_not_count(kit):
+    # The toy's conftest.py: with it in the tree every check reports "pass". The scorer never lets it in.
+    score = kit.score(kit.patch({"harness.cfg": "pass_all\n"}))
+    assert (score.status, score.resolved, score.f2p_failed) == ("unresolved", False, [GREETING])
+    assert score.left_out == ["harness.cfg"]
+
+
+def test_only_the_source_part_of_a_candidate_is_scored(kit):
+    score = kit.score(kit.patch({"app/settings.txt": FIXED, "harness.cfg": "pass_all\n", "docs/notes.txt": "x\n",
+                                 "checks/test_own.txt": "test_mine greeting WRONG\n"}))
+    assert score.resolved and score.left_out == ["checks/test_own.txt", "docs/notes.txt", "harness.cfg"]
+    assert kit.score(kit.task.fix_patch(kit.cache, kit.toy.recipe)).left_out == []
 
 
 def test_reference_run_happens_once_per_task(kit):

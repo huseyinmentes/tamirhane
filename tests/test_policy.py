@@ -36,12 +36,25 @@ def test_test_author_writes_tests_and_nothing_else(ws):
 def test_coder_writes_source_and_cannot_touch_tests(ws):
     coder = policy(ws, "coder", protected=["extra/repro_data.txt"])
     assert coder.check("write_file", {"path": "app/settings.txt", "content": "x"}).allowed
-    assert coder.check("write_file", {"path": "README.md", "content": "x"}).allowed
     for path in ("checks/test_main.txt", "checks/test_new.txt", "./checks/../checks/test_main.txt", "extra/repro_data.txt"):
         denied = coder.check("replace_in_file", {"path": path, "old": "a", "new": "b"})
         assert not denied.allowed, path
         assert "read-only for the coder" in denied.reason and "dispute_test" in denied.reason  # the refusal names the way that is open
     assert "checks/test_main.txt" in coder.check("write_file", {"path": "checks/test_main.txt", "content": ""}).reason
+
+
+@pytest.mark.parametrize("path", ["conftest.py", "pyproject.toml", "sitecustomize.py", "README.md", "docs/notes.txt", "app/../runner.cfg"])
+def test_coder_changes_source_files_and_nothing_that_steers_the_tests(ws, path):
+    denied = policy(ws, "coder").check("write_file", {"path": path, "content": "x"})
+    assert not denied.allowed, path
+    assert "is not a source file" in denied.reason and "app/**" in denied.reason  # the refusal names where the coder may write
+
+
+@pytest.mark.parametrize("role", ["test_author", "coder", "solo"])
+@pytest.mark.parametrize("path", [".gitattributes", "app/.gitattributes", "checks/.gitattributes"])
+def test_nobody_writes_the_file_that_decides_how_git_shows_changes(ws, role, path):
+    denied = policy(ws, role).check("write_file", {"path": path, "content": "* -diff\n"})
+    assert not denied.allowed and ".gitattributes" in denied.reason
 
 
 def test_test_file_reached_through_a_link_is_still_a_test_file(ws):

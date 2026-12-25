@@ -2,14 +2,16 @@
 
 These are the hook rules of the system. They are plain code, checked before a
 tool runs, whichever model or runner made the call: the planner and the
-reviewer only read, the test author writes only tests, and the coder cannot
-touch a test. A model cannot talk its way past them.
+reviewer only read, the test author writes only tests, and the coder writes
+only source files: no test, and no file beside the source that steers a test
+run. A model cannot talk its way past them.
 """
 
 from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
 from tamirhane.workspace import Workspace, WorkspaceError
 
@@ -41,6 +43,8 @@ class Policy:
             rel = self.workspace.relative(path)  # where the write would really land, links followed
         except WorkspaceError as exc:
             return Decision(False, str(exc))
+        if PurePosixPath(rel).name == ".gitattributes":
+            return Decision(False, f"{rel} decides how git shows changes; no role may write a .gitattributes file")
         is_test = self.recipe.is_test_path(rel)
         if self.role.writes == "tests" and not is_test:
             return Decision(False, f"{rel} is not a test file; the {self.role.title} writes only tests "
@@ -48,6 +52,10 @@ class Policy:
         if self.role.writes == "source" and (is_test or rel in self.protected):
             return Decision(False, f"{rel} belongs to the tests, which are read-only for the coder; "
                                    "if a test expects something wrong, call dispute_test and explain instead of changing it")
+        if self.role.writes == "source" and not self.recipe.is_src_path(rel):
+            # A conftest.py, a pyproject.toml or a build script can make a test pass without fixing anything.
+            return Decision(False, f"{rel} is not a source file; the coder changes only source files "
+                                   f"({', '.join(self.recipe.src_globs)})")
         if self.role.writes == "none":
             return Decision(False, f"the {self.role.title} may not change files")
         return Decision(True)

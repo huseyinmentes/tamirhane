@@ -333,6 +333,44 @@ def test_test_author_judges_the_objection_without_seeing_any_of_the_fix(kit):
     assert "greeting=hello" not in asked
 
 
+class Peek:
+    """A runner that looks at something each time the given role is handed a message."""
+
+    def __init__(self, inner, role_id, look):
+        self.inner, self.role_id, self.look = inner, role_id, look
+
+    def open(self, role, toolbox, on_event):
+        session = self.inner.open(role, toolbox, on_event)
+        if role.id != self.role_id:
+            return session
+        look = self.look
+
+        class Session:
+            def send(self, message):
+                look()
+                return session.send(message)
+
+            def close(self):
+                session.close()
+
+        return Session()
+
+
+def test_fix_is_nowhere_in_the_tree_while_the_test_author_looks_again_not_even_inside_git(kit):
+    # Commands run on a copy of the tree that includes .git, so a fix left there as a loose object could be unpacked.
+    import zlib
+
+    found = []
+
+    def look():
+        objects = (kit.tree() / ".git" / "objects").glob("??/*")
+        found.append(any(b"greeting=hello" in zlib.decompress(path.read_bytes()) for path in objects))
+
+    kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, NEW_TEST, CORRECTED], coder=[FIX, DISPUTE, SUBMIT_FIX]),
+            wrap=lambda runner: Peek(runner, "test_author", look))
+    assert found == [False, False]  # when the test is written, and again when the objection is judged
+
+
 def test_coder_is_told_what_became_of_its_objection(kit):
     kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, NEW_TEST, CORRECTED], coder=[FIX, DISPUTE, SUBMIT_FIX]))
     told = kit.prompts("coder")[1]
