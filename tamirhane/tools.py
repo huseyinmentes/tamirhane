@@ -9,13 +9,16 @@ model that should read the problem and try something else.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from tamirhane.policy import Decision
 from tamirhane.workspace import Workspace, WorkspaceError, clip
 
 LOGGED_CHARS = 4_000  # most text kept per argument or result in the event log
 RESULT_CHARS = 80_000  # most text one tool call returns to the model
+REPEATS = 3  # the same call this many times in a row is not run again: a model that loops burns its turns for nothing
 
 
 @dataclass(frozen=True)
@@ -78,6 +81,11 @@ _SPECS = (
         "verdict": {"type": "string", "enum": ["approve", "request_changes"], "description": "approve, or request_changes."},
         "reasons": {"type": "string", "description": "Why. For request_changes: concrete problems the author can check, such as an input and the wrong result it gives."},
     }, ("verdict", "reasons")), terminal=True),
+    ToolSpec("dispute_test", "Object to a test that was written for this bug. Say which test expects something wrong and what the bug report "
+             "or the documented behaviour says instead. The test author, who does not see your change, looks again and you are told "
+             "the outcome. This ends your turn. You have one objection per job.", _schema({
+                 "reason": {"type": "string", "description": "The test, what it expects, and why that is wrong."},
+             }, ("reason",)), terminal=True),
     ToolSpec("give_up", "Say that you cannot do this job and stop. An honest give_up is better than handing in work you do not believe in.", _schema({
         "reason": {"type": "string", "description": "What stopped you."},
     }, ("reason",)), terminal=True),
@@ -133,6 +141,7 @@ class ToolBox:
         self.policy = policy
         self.log = log
         self.submission: dict | None = None  # the terminal tool the role called, with its arguments
+        self._last_call: tuple[str, int] = ("", 0)  # the latest call and how many times in a row it has come
 
     def specs(self) -> list[ToolSpec]:
         return [TOOLS[name] for name in self.policy.role.tools]
@@ -148,11 +157,22 @@ class ToolBox:
         self.log("tool_result", {"tool": name, "ok": ok, "text": clip(text, LOGGED_CHARS)})
         return ok, text
 
+    def _in_a_loop(self, name: str, args: object) -> str | None:
+        """Why this call is not run, when the same call keeps coming and nothing happened in between."""
+        key = name + json.dumps(args, sort_keys=True, default=str)
+        self._last_call = (key, self._last_call[1] + 1 if key == self._last_call[0] else 1)
+        if self._last_call[1] < REPEATS:
+            return None
+        return (f"you have made this exact call {self._last_call[1]} times in a row and nothing changed in between, so the answer would "
+                "be the same as before. Do something different: read or change the code, run another command, or hand in your work.")
+
     def _call(self, name: str, args: object) -> tuple[bool, str]:
         spec = TOOLS.get(name)
         if spec is None:
             return False, f"error: unknown tool {name!r}; the tools are: {', '.join(self.policy.role.tools)}"
         decision = self.policy.check(name, args if isinstance(args, dict) else {})
+        if decision.allowed and not spec.terminal and (stuck := self._in_a_loop(name, args)):
+            decision = Decision(False, stuck)
         self.log("hook", {"tool": name, "allowed": decision.allowed, "reason": decision.reason})
         if not decision.allowed:
             return False, f"denied: {decision.reason}"

@@ -97,3 +97,11 @@ def test_role_without_a_script_says_nothing(ws, log):
     session = runner.open(ROLES["planner"], box(ws, log, "planner"), lambda kind, data: None)
     assert session.send("Plan it.").stop == "no_tool"
     assert (runner.name, runner.model) == ("scripted", "script")
+
+
+def test_objecting_to_a_test_ends_the_turn_as_its_own_kind_of_stop(ws, log):
+    session, toolbox = open_session(ws, log, "coder", [{"tool": "dispute_test", "args": {"reason": "the test expects hallo"}},
+                                                       {"tool": "give_up", "args": {"reason": "no way"}}])
+    first = session.send("Fix it.")
+    assert (first.stop, first.submission) == ("disputed", {"tool": "dispute_test", "args": {"reason": "the test expects hallo"}})
+    assert session.send("The tests stand.").stop == "gave_up"

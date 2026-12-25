@@ -81,8 +81,11 @@ def board_row(job: Job, events: Sequence[Event]) -> dict:
     }
 
 
-def _submission(events: Sequence[Event], role: str, tool: str, field: str) -> str | None:
+def _submission(events: Sequence[Event], role: str, tool: str, field: str, before: Event | None = None) -> str | None:
+    """What the role last handed in with this tool; with `before`, the last time ahead of that event."""
     for event in reversed(events):
+        if before is not None and event.seq >= before.seq:
+            continue
         submission = event.data.get("submission") if event.kind == "result" and event.role == role else None
         if submission and submission.get("tool") == tool:
             return str(submission.get("args", {}).get(field, ""))
@@ -108,8 +111,9 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "job": board_row(job, events), "statement": job.statement, "base_commit": job.base_commit,
         "plan": _submission(events, "planner", "submit_plan", "plan"),
         "test": {"diff": test.data["diff"], "files": test.data.get("files", []),
-                 "explanation": _submission(events, "test_author", "submit_test", "explanation"),
+                 "explanation": _submission(events, "test_author", "submit_test", "explanation", before=test),
                  "repro_tests": repro.data.get("repro_tests", []) if repro else []} if test else None,
+        "disputes": [{key: e.data.get(key) for key in ("objection", "verdict", "answer")} for e in events if e.kind == "dispute"],
         "attempts": attempts,
         "fix": fix.data["diff"] if fix else None, "first_fix": first_fix.data["diff"] if first_fix else None,
         "reviews": [{"round": e.data.get("round"), "verdict": e.data.get("verdict"), "reasons": e.data.get("reasons")} for e in events if e.kind == "review"],

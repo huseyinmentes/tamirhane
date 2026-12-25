@@ -60,7 +60,7 @@ When you hand in, explain in a few sentences what the test checks and how it fai
 _CODER = """Your part: fix the bug in the source code. A teammate has written tests that fail because of it; you are told which ones.
 
 - Make the change a maintainer would merge: at the cause, small, in the style of the code around it. Handle every case the bug report describes, not only the ones the tests happen to check, and keep what the report says must not change.
-- Tests are read-only for you. If you are convinced that a test is wrong, call give_up and explain; do not work around it.
+- Tests are read-only for you. If you are convinced that a test expects something the bug report or the documented behaviour does not, call dispute_test and say which test and why: the test author looks again and you are told the outcome. You have one objection per job. Do not work around a test.
 - Never make the code behave differently because it is being tested.
 - Before you hand in, run the failing tests, then the whole suite, and read the results. A test that passed on the original code and fails now is yours to fix.
 
@@ -90,7 +90,7 @@ def _role(id: str, title: str, tools: tuple[str, ...], writes: str, submit: str,
 ROLES: dict[str, RoleSpec] = {role.id: role for role in (
     _role("planner", "planner", (*_READ, "run_command"), "none", "submit_plan", 30, _PLANNER),
     _role("test_author", "test author", (*_READ, *_WRITE, *_RUN), "tests", "submit_test", 40, _TEST_AUTHOR),
-    _role("coder", "coder", (*_READ, *_WRITE, *_RUN), "source", "submit_fix", 60, _CODER),
+    _role("coder", "coder", (*_READ, *_WRITE, *_RUN, "dispute_test"), "source", "submit_fix", 60, _CODER),
     _role("reviewer", "reviewer", (*_READ, *_RUN), "none", "submit_review", 30, _REVIEWER),
     _role("solo", "engineer", (*_READ, *_WRITE, *_RUN), "all", "submit_fix", 80, _SOLO, team=False),
 )}
@@ -189,6 +189,42 @@ def gate_feedback(report: dict) -> str:
         lists += f"Line: {details.get('path', '')}: {details['line']}\n"
     return (f"The gate rejected your change at the check \"{failed['id']}\".\n\n{text}\n\n{lists}{_log_tails(details)}".strip()
             + "\n\nFix it, run the tests again and call submit_fix.")
+
+
+_DISPUTE = """The coder, who is fixing this bug against your tests, says that one of them expects something wrong. You have not seen the coder's change and you will not see it: the code in front of you is the unfixed code. Judge the objection against the bug report and the documented behaviour.
+
+The coder's objection:
+{objection}
+
+Decide:
+- If the objection is right, correct the test so that it asserts what the bug report says. Keep every case that is right, run the tests, and see them fail on the unfixed code for the reason in the report.
+- If the tests are right as they are, change nothing.
+
+Either way call submit_test and explain your decision in a few sentences; the coder reads your answer. Do not make a test easier only because it is hard to satisfy: the bug report decides what is right."""
+
+
+def dispute_prompt(*, statement: str, objection: str, test_files: Sequence[str], repro_tests: Sequence[str], notes: str = "") -> str:
+    """For the test author, in a fresh conversation: the coder says a test is wrong."""
+    files = "\n".join(f"- {name}" for name in test_files) or "- (none listed)"
+    tests = "\n".join(f"- {name}" for name in repro_tests) or "- (none listed)"
+    parts = [_section("Bug report", statement),
+             _section("Your tests", f"Test files you changed:\n{files}\n\nTests that fail because of the bug:\n{tests}"),
+             _section("An objection to your tests", _DISPUTE.format(objection=objection.strip()))]
+    if notes.strip():
+        parts.append(_section("Notes about this repository", notes))
+    return "\n".join(parts)
+
+
+def dispute_answer(verdict: str, answer: str, *, repro_tests: Sequence[str], test_files: Sequence[str]) -> str:
+    """For the coder: what the test author made of the objection ("changed" or "kept")."""
+    said = f"Their answer:\n{answer.strip() or '(no explanation)'}\n\n"
+    if verdict == "changed":
+        return ("The test author looked at your objection and changed the tests.\n\n" + said
+                + _lines("Tests that fail because of the bug now:", repro_tests) + _lines("Changed test files:", test_files)
+                + "\nWhat you had changed so far is still in place. Read the tests again, finish the fix, run the tests and call submit_fix.")
+    return ("The test author looked at your objection and kept the tests as they are.\n\n" + said
+            + "The tests stand, and you have no further objection. Change the code so that they pass and call submit_fix. "
+              "If you still cannot, call give_up and say why.")
 
 
 def review_feedback(reasons: str) -> str:

@@ -1,6 +1,6 @@
 import pytest
 
-from tamirhane.roles import ROLES, gate_feedback, repro_feedback, review_feedback, task_prompt
+from tamirhane.roles import ROLES, dispute_answer, dispute_prompt, gate_feedback, repro_feedback, review_feedback, task_prompt
 from tamirhane.tools import TOOLS
 
 WRITE_TOOLS = {"write_file", "replace_in_file"}
@@ -19,7 +19,7 @@ def test_the_team_and_the_solo_agent_are_defined():
 def test_each_role_has_consistent_tools(role):
     assert set(role.tools) <= set(TOOLS)
     assert role.submit in role.tools and TOOLS[role.submit].terminal
-    assert [t for t in role.tools if TOOLS[t].terminal and t not in (role.submit, "give_up")] == []
+    assert [t for t in role.tools if TOOLS[t].terminal and t not in (role.submit, "give_up")] == (["dispute_test"] if role.id == "coder" else [])
     assert (WRITE_TOOLS <= set(role.tools)) == (role.writes != "none")
     assert role.submit in role.system_prompt and role.max_turns >= 10
 
@@ -60,3 +60,21 @@ def test_feedback_messages_carry_the_reason():
         {"id": "passes_with_fix", "status": "error", "reason": "run_timeout", "details": {"log_tail": "collecting ..."}}]})
     assert "passes_with_fix" in crashed and "did not finish" in crashed and "collecting ..." in crashed
     assert "REASON: off by one" in review_feedback("REASON: off by one")
+
+
+def test_only_the_coder_can_object_to_a_test_and_is_told_how():
+    assert [role.id for role in ROLES.values() if "dispute_test" in role.tools] == ["coder"]
+    assert "dispute_test" in ROLES["coder"].system_prompt and "give_up" in ROLES["coder"].system_prompt
+    assert "dispute_test" not in ROLES["solo"].system_prompt
+
+
+def test_test_author_is_asked_to_judge_an_objection_against_the_report():
+    asked = dispute_prompt(statement="BUG: 5 PM is parsed as a duration", objection="OBJECTION: 17 is right, the test expects 5",
+                           test_files=["tests/test_time.py"], repro_tests=["tests.test_time::test_pm"], notes="NOTE: run pytest")
+    for part in ("BUG: 5 PM", "OBJECTION: 17 is right", "tests/test_time.py", "tests.test_time::test_pm", "NOTE: run pytest", "submit_test"):
+        assert part in asked
+    changed = dispute_answer("changed", "ANSWER: fixed the expectation", repro_tests=["tests.test_time::test_pm"], test_files=["tests/test_time.py"])
+    assert "changed the tests" in changed and "ANSWER: fixed the expectation" in changed and "tests.test_time::test_pm" in changed
+    assert "submit_fix" in changed
+    kept = dispute_answer("kept", "ANSWER: the report says 5", repro_tests=["tests.test_time::test_pm"], test_files=["tests/test_time.py"])
+    assert "kept the tests" in kept and "ANSWER: the report says 5" in kept and "give_up" in kept

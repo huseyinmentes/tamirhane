@@ -60,3 +60,12 @@ def test_plan_limit_warnings_are_shown():
     assert line("coder", "limit", warning) == "[Kodlayıcı] plan sınırı uyarısı (five_hour): %91 kullanıldı"
     assert line("coder", "limit", {"status": "rejected", "type": "seven_day", "utilization": None, "resets_at": None}) == \
         "[Kodlayıcı] plan sınırı doldu (seven_day)"
+
+
+def test_objection_to_a_test_is_told_in_two_lines():
+    assert line("coder", "result", {"stop": "disputed", "submission": {"tool": "dispute_test", "args": {"reason": "The test expects hallo."}}}) == \
+        "[Kodlayıcı] teste itiraz etti: The test expects hallo."
+    assert line("system", "dispute", {"objection": "The test expects hallo.", "verdict": "changed", "answer": "Right, corrected."}) == \
+        "[Sistem] itiraz üzerine test yazarı testi değiştirdi: Right, corrected."
+    assert line("system", "dispute", {"objection": "x", "verdict": "kept", "answer": "The report says hallo."}) == \
+        "[Sistem] itiraz üzerine test yazarı testi olduğu gibi bıraktı: The report says hallo."

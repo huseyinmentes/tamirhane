@@ -141,3 +141,17 @@ def test_checkpoint_makes_later_diffs_incremental(toy, cache, tmp_path):
     replay.apply(test_patch)
     replay.apply(step)
     assert replay.snapshot() == tree.snapshot()
+
+
+def test_diff_since_the_base_spans_checkpoints(toy, cache, tmp_path):
+    tree = Tree.create(cache, toy.recipe, toy.base, tmp_path / "t")
+    (tree.path / "checks" / "test_new.txt").write_text("test_one greeting hallo\n")
+    tree.checkpoint()
+    (tree.path / "checks" / "test_new.txt").write_text("test_one greeting hello\n")
+    assert "-test_one greeting hallo" in tree.diff()  # since the checkpoint: a correction
+    whole = tree.diff(since_base=True)
+    assert "+test_one greeting hello" in whole and "hallo" not in whole  # since the base: one new file
+    replay = Tree.create(cache, toy.recipe, toy.base, tmp_path / "r")
+    replay.apply(whole)
+    assert replay.snapshot() == tree.snapshot()
+    assert tree.diff(["app/settings.txt"], since_base=True) == ""

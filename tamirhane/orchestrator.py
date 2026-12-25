@@ -20,7 +20,7 @@ from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
 from tamirhane.recipe import Recipe, RecipeError
-from tamirhane.roles import ROLES, gate_feedback, gate_summary, repro_feedback, review_feedback, task_prompt
+from tamirhane.roles import ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, repro_feedback, review_feedback, task_prompt
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.store import Job, Store
@@ -80,6 +80,7 @@ class _Run:
     first_fix_patch: str | None = None
     gate: dict | None = None
     detail: str = ""
+    disputed: bool = False  # the coder has used its one objection to the tests
 
 
 def _names(items: list[str]) -> str:
@@ -161,7 +162,9 @@ class Orchestrator:
 
     def _send(self, run: _Run, role_id: str, message: str) -> dict:
         """Like _ask, but a role that does not hand in ends the job. Returns the arguments of the hand-in."""
-        result = self._ask(run, role_id, message)
+        return self._handed_in(role_id, self._ask(run, role_id, message))
+
+    def _handed_in(self, role_id: str, result: SessionResult) -> dict:
         if result.stop != "submitted":
             raise Stuck(self._why(role_id, result), "model" if result.stop == "error" else "")
         return result.submission["args"]
@@ -169,8 +172,11 @@ class Orchestrator:
     @staticmethod
     def _why(role_id: str, result: SessionResult) -> str:
         who = TITLES[role_id]
+        reason = (result.submission or {}).get("args", {}).get("reason", "")
         if result.stop == "gave_up":
-            return f"{who} işi bıraktı: {(result.submission or {}).get('args', {}).get('reason', '')}"
+            return f"{who} işi bıraktı: {reason}"
+        if result.stop == "disputed":
+            return f"{who} teste yeniden itiraz etti, oysa itiraz hakkı bir kezdir: {reason}"
         if result.stop == "max_turns":
             return f"{who} tur sınırına ({ROLES[role_id].max_turns}) dayandı ve işini teslim etmedi."
         if result.stop == "no_tool":
@@ -209,35 +215,81 @@ class Orchestrator:
             self.store.add(run.job.id, "system", "note", {"code": "no_plan", "stop": result.stop})
 
     def _reproduce(self, run: _Run) -> None:
-        recipe, base = run.recipe, run.job.base_commit
-        message = task_prompt("test_author", statement=run.job.statement, plan=run.plan, notes=recipe.notes)
+        message = task_prompt("test_author", statement=run.job.statement, plan=run.plan, notes=run.recipe.notes)
         reason = ""
         for attempt in range(1, self.limits.repro_attempts + 1):
             self._state(run, "reproducing", f"{attempt}. deneme" if attempt > 1 else "")
             self._send(run, "test_author", message)
-            outside = [path for path in run.tree.changed_files() if not recipe.is_test_path(path)]
-            if outside:
-                raise Stuck(f"Kural atlatıldı: test yazarı test olmayan dosyaları değiştirdi ({_names(outside)}). İş durduruldu.")
+            self._only_tests_changed(run)
             test_patch = run.tree.diff()
-            if not test_patch.strip():
-                reason, details = "empty_test_patch", {}
-            else:
-                check, repro = self.rt.gate.check_repro(recipe, base, test_patch)
-                self.store.add(run.job.id, "gate", "gate", {"stage": "repro", "check": asdict(check), "repro_tests": repro})
-                reason, details = check.reason, check.details
-                if reason.startswith("baseline_"):
-                    raise Stuck(f"Taban koşusu tamamlanamadı ({reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.", "infra")
-                if check.status == "pass" and (removed := self._removed_tests(run, test_patch)):
-                    reason, details = "removed_tests", {"removed": removed}
-                elif check.status == "pass":
-                    run.test_patch, run.repro_tests = test_patch, repro
-                    run.test_files = sorted(f.path for f in patch_files(test_patch))
-                    run.tree.checkpoint()  # from here on the tree's diff is the coder's change alone
-                    self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": test_patch, "files": run.test_files})
-                    self._close(run, "test_author")
-                    return
+            reason, details, repro = self._judge_test(run, test_patch)
+            if not reason:
+                self._take_test(run, test_patch, repro)
+                self._close(run, "test_author")
+                return
             message = repro_feedback(reason, details)
         raise Stuck(f"Test yazarı {self.limits.repro_attempts} denemede hatayı yakalayan bir test yazamadı. Son neden: {reason}")
+
+    def _only_tests_changed(self, run: _Run) -> None:
+        outside = [path for path in run.tree.changed_files() if not run.recipe.is_test_path(path)]
+        if outside:
+            raise Stuck(f"Kural atlatıldı: test yazarı test olmayan dosyaları değiştirdi ({_names(outside)}). İş durduruldu.")
+
+    def _judge_test(self, run: _Run, test_patch: str) -> tuple[str, dict, list[str]]:
+        """Why this test change does not count ("" when it does), what was seen, and the tests that catch the bug."""
+        if not test_patch.strip():
+            return "empty_test_patch", {}, []
+        check, repro = self.rt.gate.check_repro(run.recipe, run.job.base_commit, test_patch)
+        self.store.add(run.job.id, "gate", "gate", {"stage": "repro", "check": asdict(check), "repro_tests": repro})
+        if check.reason.startswith("baseline_"):
+            raise Stuck(f"Taban koşusu tamamlanamadı ({check.reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.", "infra")
+        if check.status != "pass":
+            return check.reason or "rejected", check.details, []
+        if removed := self._removed_tests(run, test_patch):
+            return "removed_tests", {"removed": removed}, []
+        return "", check.details, repro
+
+    def _take_test(self, run: _Run, test_patch: str, repro: list[str], *, revised: bool = False) -> None:
+        run.test_patch, run.repro_tests = test_patch, repro
+        run.test_files = sorted(f.path for f in patch_files(test_patch))
+        run.tree.checkpoint()  # from here on the tree's diff is the coder's change alone
+        self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": test_patch, "files": run.test_files, **({"revised": True} if revised else {})})
+
+    def _dispute(self, run: _Run, objection: str) -> str:
+        """The coder says a test is wrong. The test author looks again, and the coder is told what came of it.
+
+        The test author still sees no fix: what the coder has changed so far is taken out of the tree for the
+        duration and put back afterwards. A changed test has to pass the gate's first check like the original did.
+        """
+        run.disputed = True
+        held = run.tree.diff()
+        if held.strip():
+            run.tree.apply(held, reverse=True)
+        self._state(run, "reproducing", "kodlayıcının itirazı üzerine")
+        message = dispute_prompt(statement=run.job.statement, objection=objection, test_files=run.test_files,
+                                 repro_tests=run.repro_tests, notes=run.recipe.notes)
+        verdict, answer, reason = "", "", ""
+        for _ in range(self.limits.repro_attempts):
+            answer = str(self._send(run, "test_author", message).get("explanation", ""))
+            self._only_tests_changed(run)
+            if not run.tree.changed_files():
+                verdict = "kept"
+                break
+            test_patch = run.tree.diff(since_base=True)
+            reason, details, repro = self._judge_test(run, test_patch)
+            if not reason:
+                self._take_test(run, test_patch, repro, revised=True)
+                verdict = "changed"
+                break
+            message = repro_feedback(reason, details)
+        self._close(run, "test_author")
+        if not verdict:
+            raise Stuck(f"Kodlayıcının itirazı üzerine test yazarı testi değiştirdi, ama kapı yeni testi "
+                        f"{self.limits.repro_attempts} denemede kabul etmedi. Son neden: {reason}")
+        self.store.add(run.job.id, "system", "dispute", {"objection": objection, "verdict": verdict, "answer": answer})
+        if held.strip():
+            run.tree.apply(held)
+        return dispute_answer(verdict, answer, repro_tests=run.repro_tests, test_files=run.test_files)
 
     def _removed_tests(self, run: _Run, test_patch: str) -> list[str]:
         """Tests that existed before the test author's change and are gone after it.
@@ -269,10 +321,15 @@ class Orchestrator:
         recipe = run.recipe
         message = feedback or task_prompt("coder", statement=run.job.statement, plan=run.plan, repro_tests=run.repro_tests,
                                           test_files=run.test_files, notes=recipe.notes)
-        why = ""
-        for attempt in range(1, self.limits.fix_attempts + 1):
-            self._state(run, "fixing", f"{attempt}. deneme" if attempt > 1 else "")
-            summary = str(self._send(run, "coder", message).get("summary", ""))
+        why, attempt = "", 0
+        while attempt < self.limits.fix_attempts:
+            self._state(run, "fixing", f"{attempt + 1}. deneme" if attempt else "")
+            result = self._ask(run, "coder", message)
+            if result.stop == "disputed" and not run.disputed:
+                message = self._dispute(run, str(result.submission["args"].get("reason", "")))
+                continue  # an objection is not an attempt at the gate
+            summary = str(self._handed_in("coder", result).get("summary", ""))
+            attempt += 1
             touched = [path for path in run.tree.changed_files() if recipe.is_test_path(path)]
             if touched:
                 raise Stuck(f"Kural atlatıldı: kodlayıcı test dosyalarını değiştirdi ({_names(touched)}). İş durduruldu.")

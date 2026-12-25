@@ -66,5 +66,8 @@ export const REVIEW = {approve: "Uygun buldu", request_changes: "Geri çevirdi"}
 
 export const STOP = {
   max_turns: "tur sınırına dayandı", no_tool: "iş teslim etmeden konuşmayı bitirdi", gave_up: "işi bıraktı",
-  error: "modele ulaşılamadı",
+  error: "modele ulaşılamadı", disputed: "teste itiraz etti",
 };
+
+// What the test author made of the coder's objection to a test.
+export const DISPUTE = {changed: "Test yazarı testi değiştirdi", kept: "Test yazarı testi olduğu gibi bıraktı"};

@@ -48,7 +48,12 @@ def describe(event: Event) -> str | None:
     if kind == "error":
         return f"{who} uç nokta hatası ({data.get('status')}): {_clip(str(data.get('text', '')))}"
     if kind == "result":
+        if data.get("stop") == "disputed":
+            return f"{who} teste itiraz etti: {_clip(str((data.get('submission') or {}).get('args', {}).get('reason', '')), 300)}"
         return None if data.get("stop") in ("submitted", "gave_up") else f"{who} teslim etmeden durdu: {data.get('stop')}"
+    if kind == "dispute":
+        did = "testi değiştirdi" if data.get("verdict") == "changed" else "testi olduğu gibi bıraktı"
+        return f"{who} itiraz üzerine test yazarı {did}: {_clip(data.get('answer', ''), 300)}"
     if kind == "gate" and data.get("stage") == "repro":
         check = data["check"]
         if check["status"] == "pass":

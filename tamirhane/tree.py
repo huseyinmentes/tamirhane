@@ -186,12 +186,16 @@ class Tree:
         self._stage()
         _git(self.path, *_IDENTITY, "commit", "--quiet", "--allow-empty", "--no-verify", "-m", "checkpoint")
 
-    def diff(self, paths: Sequence[str] | None = None) -> str:
-        """Everything that differs from the base (or the last checkpoint), new files included, ignored files excluded."""
+    def diff(self, paths: Sequence[str] | None = None, *, since_base: bool = False) -> str:
+        """Everything that differs from the last checkpoint, new files included, ignored files excluded.
+
+        With `since_base` the checkpoints are looked through: the diff is against the commit the tree was made of.
+        """
         if paths is not None and not paths:
             return ""
         self._stage()
-        return _text(_git(self.path, *_DIFF, "--cached", "HEAD", "--", *(paths or ())))
+        start = _text(_git(self.path, "rev-list", "--max-parents=0", "HEAD")).strip() if since_base else "HEAD"
+        return _text(_git(self.path, *_DIFF, "--cached", start, "--", *(paths or ())))
 
     def changed_files(self) -> list[str]:
         self._stage()

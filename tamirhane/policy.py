@@ -47,7 +47,7 @@ class Policy:
                                    f"({', '.join(self.recipe.test_globs)})")
         if self.role.writes == "source" and (is_test or rel in self.protected):
             return Decision(False, f"{rel} belongs to the tests, which are read-only for the coder; "
-                                   "if a test is wrong, say so instead of changing it")
+                                   "if a test expects something wrong, call dispute_test and explain instead of changing it")
         if self.role.writes == "none":
             return Decision(False, f"the {self.role.title} may not change files")
         return Decision(True)

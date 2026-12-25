@@ -2,7 +2,7 @@
 
 import {strip} from "./board.js";
 import {diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_IDS, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_IDS, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, reasonText} from "./labels.js";
 import {api, clip, count, duration, expandable, h, stopwatch, tokens} from "./util.js";
 
 const FILTERS = [
@@ -14,7 +14,7 @@ const NOTE = {
   removed_tests_unknown: "Test değişikliğinin var olan testleri kaldırıp kaldırmadığı belirlenemedi.",
 };
 const PATCH = {test: "Test değişikliği kayda geçti", first_fix: "Kodlayıcının ilk “bitti” dediği onarım kayda geçti", fix: "Kapıdan geçen onarım kayda geçti"};
-const TERMINAL = ["submit_plan", "submit_test", "submit_fix", "submit_review", "submit_solo", "give_up"];
+const TERMINAL = ["submit_plan", "submit_test", "submit_fix", "submit_review", "submit_solo", "dispute_test", "give_up"];
 
 function brief(args) {
   // The arguments of a call on one line: enough to see what was asked.
@@ -137,6 +137,7 @@ class Stream {
       const used = data.usage ? ` Bu turda ${count(data.usage.requests)} istek, ${tokens(data.usage.input_tokens + data.usage.output_tokens)} token.` : "";
       if (data.stop === "submitted") this.put(row(event, this.start, ["turn-end"], `Teslim etti.${used}`));
       else if (data.stop === "gave_up") this.put(row(event, this.start, ["turn-end", "trouble"], `İşi bıraktığını söyledi.${used}`));
+      else if (data.stop === "disputed") this.put(row(event, this.start, ["turn-end"], `Teste itiraz etti. Testi kendisi değiştiremez; test yazarı yeniden bakacak.${used}`));
       else this.put(row(event, this.start, ["turn-end", "trouble"], `Teslim etmeden durdu: ${STOP[data.stop] || data.stop}.${used}`, data.error ? ` ${clip(data.error, 200)}` : ""));
     } else if (kind === "gate" && data.stage === "repro") {
       const ok = data.check.status === "pass";
@@ -152,7 +153,12 @@ class Stream {
           : `“${CHECK[failed?.id]?.name || "?"}” denetimi geçmedi (${duration(report.duration_s)}). ${reasonText(failed?.reason)}`,
         data.attempt > 1 ? ` ${data.attempt}. deneme.` : ""));
     } else if (kind === "patch") {
-      this.put(row(event, this.start, [], `${PATCH[data.kind] || data.kind}. `, lazy("Değişikliği aç", () => diff(data.diff))));
+      const what = data.kind === "test" && data.revised ? "İtirazdan sonra düzeltilen test kayda geçti" : PATCH[data.kind] || data.kind;
+      this.put(row(event, this.start, [], `${what}. `, lazy("Değişikliği aç", () => diff(data.diff))));
+    } else if (kind === "dispute") {
+      this.put(row(event, this.start, [], h("strong", null, `${DISPUTE[data.verdict] || data.verdict}. `),
+        lazy("İtirazı ve yanıtı aç", () => [h("p", {class: "small"}, "Kodlayıcının itirazı:"), expandable(data.objection || "", {lines: 30, mono: false}),
+          h("p", {class: "small"}, "Test yazarının yanıtı:"), expandable(data.answer || "", {lines: 30, mono: false})])));
     } else if (kind === "review") {
       this.put(row(event, this.start, [data.verdict === "approve" ? "gate-pass" : "gate-fail"],
         h("strong", null, `${REVIEW[data.verdict] || data.verdict}. `), data.reasons));

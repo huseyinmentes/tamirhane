@@ -40,7 +40,7 @@ def test_coder_writes_source_and_cannot_touch_tests(ws):
     for path in ("checks/test_main.txt", "checks/test_new.txt", "./checks/../checks/test_main.txt", "extra/repro_data.txt"):
         denied = coder.check("replace_in_file", {"path": path, "old": "a", "new": "b"})
         assert not denied.allowed, path
-        assert "read-only for the coder" in denied.reason
+        assert "read-only for the coder" in denied.reason and "dispute_test" in denied.reason  # the refusal names the way that is open
     assert "checks/test_main.txt" in coder.check("write_file", {"path": "checks/test_main.txt", "content": ""}).reason
 
 

@@ -20,7 +20,7 @@ def test_every_tool_is_described_with_a_schema():
         assert schema["type"] == "object" and set(schema.get("required", ())) <= set(schema["properties"]), spec.name
         assert len(spec.description) > 40 and spec.name.islower()
     assert {name for name, spec in TOOLS.items() if spec.terminal} == {
-        "submit_plan", "submit_test", "submit_fix", "submit_review", "give_up"}
+        "submit_plan", "submit_test", "submit_fix", "submit_review", "dispute_test", "give_up"}
     assert {name for name, spec in TOOLS.items() if spec.writes} == {"write_file", "replace_in_file"}
 
 
@@ -107,3 +107,27 @@ def test_run_also_says_whether_the_tool_did_what_it_was_asked(ws, log):
     assert tools.run("write_file", {"path": "checks/test_main.txt", "content": "x"})[0] is False  # refused by the rules
     assert [data["ok"] for kind, data in log if kind == "tool_result"] == [True, False, False]  # logged like call
     assert tools.call("read_file", {"path": "app/settings.txt"}) == text
+
+
+def test_same_call_three_times_in_a_row_is_not_run_again(ws, log):
+    tools, call = box(ws, log), ("read_file", {"path": "app/settings.txt"})
+    assert "greeting=helo" in tools.call(*call) and "greeting=helo" in tools.call(*call)
+    third = tools.call(*call)
+    assert third.startswith("denied: ") and "3 times in a row" in third
+    assert tools.call(*call).startswith("denied: ")  # asking once more changes nothing
+    assert [data["allowed"] for kind, data in log if kind == "hook"] == [True, True, False, False]  # on record as a rule's refusal
+    assert "greeting=helo" in tools.call("read_file", {"path": "app/settings.txt", "start": 1})  # a different call is run
+    assert "greeting=helo" in tools.call(*call)  # and the count starts again
+
+
+def test_order_of_the_arguments_does_not_hide_a_repeat(ws, log):
+    tools = box(ws, log)
+    tools.call("read_file", {"path": "app/settings.txt", "start": 1})
+    tools.call("read_file", {"start": 1, "path": "app/settings.txt"})
+    assert tools.call("read_file", {"path": "app/settings.txt", "start": 1}).startswith("denied: ")
+
+
+def test_handing_in_again_is_never_taken_for_a_loop(ws, log):
+    tools = box(ws, log)
+    for _ in range(4):
+        assert tools.call("submit_fix", {"summary": "done"}) == "received; your turn ends here"

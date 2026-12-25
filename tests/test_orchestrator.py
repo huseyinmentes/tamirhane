@@ -299,6 +299,82 @@ def test_coder_gets_fresh_attempts_at_the_gate_after_a_review(kit):
     assert out.state == "awaiting_approval" and len(kit.prompts("coder")) == 5
 
 
+# ---------------------------------------------------------------- the coder says that a test is wrong
+
+WRONG_TEST = {"tool": "write_file", "args": {"path": "checks/test_new.txt", "content": "test_greeting greeting hallo\n"}}
+DISPUTE = {"tool": "dispute_test", "args": {"reason": "OBJECTION: the report says hello, the test expects hallo"}}
+CORRECTED = {"tool": "submit_test", "args": {"explanation": "ANSWER: you are right, the test expects hello now"}}
+STANDS = {"tool": "submit_test", "args": {"explanation": "ANSWER: the test is right as it is"}}
+READ_SOURCE = {"tool": "read_file", "args": {"path": "app/settings.txt"}}
+
+
+def test_coder_can_object_to_a_test_and_the_test_author_corrects_it(kit):
+    out = kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, NEW_TEST, CORRECTED], coder=[FIX, DISPUTE, SUBMIT_FIX]))
+    assert (out.state, out.gate["verdict"]) == ("awaiting_approval", "pass")
+    assert kit.states() == ["queued", "planning", "reproducing", "fixing", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval"]
+    # The test patch is the whole change against the original code, not the correction on top of the first test.
+    assert "+test_greeting greeting hello" in out.test_patch and "hallo" not in out.test_patch
+    # What the coder had done before objecting was put back for it.
+    assert "+greeting=hello" in out.fix_patch and "checks/" not in out.fix_patch
+    assert kit.opened["test_author"] == 2 and kit.opened["coder"] == 1 and kit.closed == kit.opened
+    patches = kit.events("patch")
+    assert [(e.data["kind"], e.data.get("revised", False)) for e in patches] == [("test", False), ("test", True), ("first_fix", False), ("fix", False)]
+    assert patches[1].data["diff"] == out.test_patch
+    assert [e.data for e in kit.events("dispute")] == [{"objection": "OBJECTION: the report says hello, the test expects hallo",
+                                                        "verdict": "changed", "answer": "ANSWER: you are right, the test expects hello now"}]
+
+
+def test_test_author_judges_the_objection_without_seeing_any_of_the_fix(kit):
+    kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, READ_SOURCE, NEW_TEST, CORRECTED], coder=[FIX, DISPUTE, SUBMIT_FIX]))
+    seen = [e.data["text"] for e in kit.events("tool_result", "test_author") if e.data["tool"] == "read_file"]
+    assert len(seen) == 1 and "greeting=helo" in seen[0] and "greeting=hello" not in seen[0]
+    asked = kit.prompts("test_author")[1]
+    assert STATEMENT in asked and "OBJECTION: the report says hello" in asked and "checks/test_new.txt" in asked
+    assert "greeting=hello" not in asked
+
+
+def test_coder_is_told_what_became_of_its_objection(kit):
+    kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, NEW_TEST, CORRECTED], coder=[FIX, DISPUTE, SUBMIT_FIX]))
+    told = kit.prompts("coder")[1]
+    assert "changed the tests" in told and "ANSWER: you are right" in told and "test_new::test_greeting" in told
+
+
+def test_test_that_stands_goes_back_to_the_coder_with_the_authors_answer(kit):
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, STANDS], coder=[WRONG_FIX, DISPUTE, REPAIR, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval" and "+greeting=hello" in out.fix_patch
+    told = kit.prompts("coder")[1]
+    assert "kept the tests" in told and "ANSWER: the test is right as it is" in told
+    assert [e.data["kind"] for e in kit.events("patch")] == ["test", "first_fix", "fix"]  # no second test patch
+    assert [e.data["verdict"] for e in kit.events("dispute")] == ["kept"]
+    assert [e.data["stage"] for e in kit.events("gate")] == ["repro", "full"]  # an unchanged test is not judged again
+
+
+def test_coder_has_one_objection_per_job(kit):
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, STANDS], coder=[WRONG_FIX, DISPUTE, DISPUTE]))
+    assert out.state == "stuck" and out.fault == ""
+    assert "itiraz" in out.detail and "OBJECTION: the report says hello" in out.detail
+    assert kit.opened["test_author"] == 2  # the test author is not asked a second time
+
+
+def test_corrected_test_is_judged_by_the_gate_like_the_first_one(kit):
+    out = kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, BLIND_TEST, CORRECTED, NEW_TEST, CORRECTED], coder=[FIX, DISPUTE, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval"
+    assert "passes on the unfixed code" in kit.prompts("test_author")[2]
+    assert [e.data["stage"] for e in kit.events("gate")] == ["repro", "repro", "repro", "full"]
+
+
+def test_job_is_stuck_when_no_corrected_test_is_accepted(kit):
+    out = kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, BLIND_TEST, CORRECTED, CORRECTED], coder=[FIX, DISPUTE]))
+    assert out.state == "stuck" and "itiraz" in out.detail and "repro_passes_on_base" in out.detail
+
+
+def test_objection_does_not_buy_more_attempts_at_the_gate(kit):
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, STANDS], coder=[WRONG_FIX, SUBMIT_FIX, DISPUTE, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX]))
+    assert out.state == "stuck" and "3 denemede" in out.detail
+    assert [e.data["attempt"] for e in kit.events("gate") if e.data["stage"] == "full"] == [1, 2, 3]
+    assert [e.data["verdict"] for e in kit.events("dispute")] == ["kept"]
+
+
 # ---------------------------------------------------------------- roles that do not hand in
 
 

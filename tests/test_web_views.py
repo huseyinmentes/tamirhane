@@ -204,6 +204,38 @@ def test_evidence_names_tests_that_the_test_change_removed(play):
     assert page["removed_tests"] == ["tests.test_old::test_gone"]
 
 
+def objected(play, answer):
+    play.planned().reproduced().state("fixing").turn("coder")
+    play.add("coder", "result", stop="disputed", submission={"tool": "dispute_test", "args": {"reason": "The test expects hallo."}}, error="")
+    play.state("reproducing", "kodlayıcının itirazı üzerine").turn("test_author")
+    return play.add("test_author", "result", stop="submitted", error="", submission={"tool": "submit_test", "args": {"explanation": answer}})
+
+
+def test_evidence_tells_of_an_objection_that_left_the_tests_as_they_were(play):
+    objected(play, "The test stands.").add("system", "dispute", objection="The test expects hallo.", verdict="kept", answer="The test stands.")
+    page = play.fixed(report()).reviewed().done().evidence()
+    assert page["disputes"] == [{"objection": "The test expects hallo.", "verdict": "kept", "answer": "The test stands."}]
+    # The test's own explanation stays; the answer to the objection is not mistaken for it.
+    assert page["test"] == {"diff": "TEST-DIFF", "files": ["checks/test_main.txt"], "explanation": "The greeting must say hello.",
+                            "repro_tests": ["tests.test_x::test_bug"]}
+    assert page["job"]["state"] == "awaiting_approval" and path_of(page["job"])["reproducing"] == "done"
+
+
+def test_corrected_test_takes_the_place_of_the_first_one(play):
+    objected(play, "Now it expects hello.")
+    play.add("gate", "gate", stage="repro", check=check("fails_before"), repro_tests=["tests.test_x::test_fixed"])
+    play.add("system", "patch", kind="test", diff="TEST-DIFF-2", files=["checks/test_new.txt"], revised=True)
+    play.add("system", "dispute", objection="The test expects hallo.", verdict="changed", answer="Now it expects hello.")
+    page = play.fixed(report()).reviewed().done().evidence()
+    assert page["test"] == {"diff": "TEST-DIFF-2", "files": ["checks/test_new.txt"], "explanation": "Now it expects hello.",
+                            "repro_tests": ["tests.test_x::test_fixed"]}
+    assert [d["verdict"] for d in page["disputes"]] == ["changed"]
+
+
+def test_job_without_an_objection_has_none_to_show(play):
+    assert play.planned().reproduced().fixed(report()).done().evidence()["disputes"] == []
+
+
 def test_evidence_keeps_the_owners_decision(play):
     play.planned().reproduced().fixed(report()).reviewed().done().add("human", "decision", action="return", note="Adı yanlış.").state("stuck", "Sahibi geri gönderdi")
     decision = play.evidence()["decision"]

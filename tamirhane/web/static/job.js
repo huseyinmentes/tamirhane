@@ -2,7 +2,7 @@
 
 import {modelName} from "./board.js";
 import {changed, diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_STATUS, MODE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, reasonText} from "./labels.js";
 import {ApiError, api, count, duration, expandable, h, post, prose, tokens, when} from "./util.js";
 
 function found(check) {
@@ -87,6 +87,15 @@ function story(page) {
       names.length ? h("p", {class: "muted"}, "Onarılmamış kodda kalan: ", h("span", {class: "mono"}, names.slice(0, 4).join(", ")),
         names.length > 4 ? ` ve ${count(names.length - 4)} test daha` : "") : null,
       diff(page.test.diff)));
+  }
+  if (page.disputes.length) {
+    parts.push(h("section", null, h("h2", null, "Teste itiraz"),
+      h("p", null, "Kodlayıcı testi değiştiremez; yanlış bulduğu teste bir kez itiraz edebilir. Test yazarı onarımı görmeden yeniden bakar, değiştirdiği testi kapı yeniden sınar."),
+      page.disputes.map((dispute) => h("div", {class: "attempt"},
+        h("h3", null, DISPUTE[dispute.verdict] || dispute.verdict),
+        h("div", {class: "said"}, h("p", {class: "muted"}, "Kodlayıcının itirazı"), prose(dispute.objection || "")),
+        h("div", {class: "said"}, h("p", {class: "muted"}, "Test yazarının yanıtı"), prose(dispute.answer || "")),
+        dispute.verdict === "changed" ? h("p", {class: "small"}, "Yukarıdaki test, itirazdan sonraki halidir.") : null))));
   }
   if (page.attempts.length) {
     parts.push(h("section", null, h("h2", null, "Onarım"),

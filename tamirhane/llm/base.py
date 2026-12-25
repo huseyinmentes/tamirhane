@@ -15,7 +15,7 @@ from typing import Protocol
 from tamirhane.roles import RoleSpec
 from tamirhane.tools import ToolBox
 
-STOPS = ("submitted", "gave_up", "max_turns", "no_tool", "error")
+STOPS = ("submitted", "gave_up", "disputed", "max_turns", "no_tool", "error")
 
 OnEvent = Callable[[str, dict], None]
 
@@ -58,10 +58,11 @@ class Runner(Protocol):
 
 
 def handed_in(role: RoleSpec, toolbox: ToolBox) -> str | None:
-    """"submitted" or "gave_up" once the role has called a terminal tool, else None."""
+    """"submitted", "disputed" or "gave_up" once the role has called a terminal tool, else None."""
     if toolbox.submission is None:
         return None
-    return "submitted" if toolbox.submission["tool"] == role.submit else "gave_up"
+    tool = toolbox.submission["tool"]
+    return "submitted" if tool == role.submit else "disputed" if tool == "dispute_test" else "gave_up"
 
 
 def reminder(role: RoleSpec) -> str:
