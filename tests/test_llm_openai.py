@@ -6,6 +6,7 @@ import pytest
 
 from tamirhane.llm.openai_compat import OpenAICompatRunner
 from tamirhane.roles import ROLES
+from tamirhane.tools import LAST_CALL_TURNS
 from tests.test_tools import box
 
 
@@ -114,6 +115,38 @@ def test_turn_limit_ends_the_turn(kit):
     endpoint = Endpoint(*[reply(None, [call(f"c{i}", "list_files", {})]) for i in range(5)])
     result = kit.session(endpoint, role_changes={"max_turns": 3}).send("Plan the fix.")
     assert (result.stop, result.usage.requests, len(endpoint.bodies)) == ("max_turns", 3, 3)
+
+
+def look(n):
+    return reply(None, [call(f"c{n}", "read_file", {"path": "app/settings.txt", "lines": n})])
+
+
+def test_a_last_call_goes_on_in_the_same_conversation(kit):
+    endpoint = Endpoint(look(1), look(2), look(3), reply(None, [call("c4", "submit_plan", {"plan": "as far as I got"})]))
+    session = kit.session(endpoint, role_changes={"max_turns": 2})
+    assert session.send("Plan the fix.").stop == "max_turns"
+    kit.toolbox.closing = True
+    done = session.send("Hand in now.")
+    assert (done.stop, done.submission["args"], done.usage.requests) == ("submitted", {"plan": "as far as I got"}, 2)
+    assert [m["content"] for m in endpoint.bodies[-1]["messages"] if m["role"] == "user"] == ["Plan the fix.", "Hand in now."]
+    assert "used up" in endpoint.bodies[-1]["messages"][-1]["content"]  # what came of looking once more
+
+
+def test_a_last_call_without_a_hand_in_ends_after_a_few_turns(kit):
+    endpoint = Endpoint(*[look(n) for n in range(1, 9)])
+    session = kit.session(endpoint)
+    kit.toolbox.closing = True
+    done = session.send("Hand in now.")
+    assert (done.stop, len(endpoint.bodies)) == ("max_turns", LAST_CALL_TURNS)
+
+
+def test_a_last_call_answered_in_words_is_reminded_of_what_still_works(kit):
+    endpoint = Endpoint(reply("I am nearly there."), reply("Really."))
+    session = kit.session(endpoint)
+    kit.toolbox.closing = True
+    assert session.send("Hand in now.").stop == "no_tool"
+    said = endpoint.bodies[1]["messages"][-1]["content"]
+    assert "submit_plan" in said and "give_up" in said and "Keep working" not in said
 
 
 def test_the_model_hears_that_its_turns_are_running_out(kit):

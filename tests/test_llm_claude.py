@@ -24,7 +24,7 @@ from tamirhane.llm.base import reminder  # noqa: E402
 from tamirhane.llm.claude_sdk import PREFIX, SERVER, ClaudeSdkRunner  # noqa: E402
 from tamirhane.llm.probe import probe  # noqa: E402
 from tamirhane.roles import ROLES  # noqa: E402
-from tamirhane.tools import RESULT_CHARS  # noqa: E402
+from tamirhane.tools import LAST_CALL_TURNS, RESULT_CHARS  # noqa: E402
 from tests.test_tools import box  # noqa: E402
 
 FIXED = "greeting=hello\nfarewell=bye\ncount=3\n"
@@ -50,6 +50,7 @@ class FakeClaude:
         self.tool_results: list[tuple[str, bool, str]] = []  # what the model would read: tool, is_error, text
         self.reached: list[str] = []  # the calls that got past the hooks to the MCP server
         self.entered = self.exited = 0
+        self.stopped = False  # a hook said that the turn does not go on
         self.thread = None
         self._ids = 0
 
@@ -86,6 +87,7 @@ class FakeClaude:
                     if matcher.on_failure == "block":
                         return False, f"hook failed: {exc}"
                     continue
+                self.stopped = self.stopped or said.get("continue_") is False
                 output = said.get("hookSpecificOutput", {})
                 if output.get("permissionDecision") == "deny":
                     return False, output.get("permissionDecisionReason", "")
@@ -94,7 +96,10 @@ class FakeClaude:
     async def receive_response(self):
         steps = self.turns.pop(0)
         ending = result()
+        self.stopped = False
         for step in steps:
+            if self.stopped:  # Claude Code 2.1 ends the turn as a success then, without asking the model again
+                break
             if isinstance(step, sdk.ResultMessage):
                 ending = step
             elif "say" in step:
@@ -340,6 +345,35 @@ def test_the_model_hears_that_its_turns_are_running_out(kit):
     said = [text for _, _, text in kit.claude.tool_results]
     for first, same_answer, second, third, _ in (said[:5], said[5:]):
         assert "turn" not in first + same_answer and "2 turns left" in second and "last turn" in third
+
+
+def test_a_last_call_goes_on_in_the_same_conversation(kit):
+    look = {"tool": "read_file", "args": {"path": "app/settings.txt", "lines": 1}}
+    session = kit.session([FIX[2], result("error_max_turns", is_error=True)], [look, FIX[3]])
+    assert session.send("Fix.").stop == "max_turns"
+    kit.toolbox.closing = True
+    done = session.send("Hand in now.")
+    assert (done.stop, done.submission["args"], done.usage.requests) == ("submitted", {"summary": "fixed the greeting"}, 2)
+    assert kit.claude.prompts == ["Fix.", "Hand in now."] and kit.claude.reached == ["replace_in_file", "submit_fix"]
+    _, is_error, said = kit.claude.tool_results[1]
+    assert is_error and "used up" in said
+    assert [data["allowed"] for data in kit.events("hook")] == [True, False, True]  # the refused look is on the record
+
+
+def test_a_last_call_without_a_hand_in_is_cut_short(kit):
+    looks = [{"tool": "read_file", "args": {"path": "app/settings.txt", "lines": n}} for n in range(1, 9)]
+    session = kit.session(looks)  # Claude Code itself would let it go on: its own limit is the role's
+    kit.toolbox.closing = True
+    done = session.send("Hand in now.")
+    assert (done.stop, done.usage.requests, len(kit.claude.prompts)) == ("max_turns", LAST_CALL_TURNS, 1)
+    assert len(kit.events("hook")) == LAST_CALL_TURNS and kit.claude.reached == []
+
+
+def test_a_last_call_answered_in_words_is_reminded_of_what_still_works(kit):
+    session = kit.session([{"say": "I am nearly there."}], [{"say": "Really."}])
+    kit.toolbox.closing = True
+    assert session.send("Hand in now.").stop == "no_tool"
+    assert kit.claude.prompts[1:] == [reminder(ROLES["coder"], closing=True)] and "Keep working" not in kit.claude.prompts[1]
 
 
 def test_turn_limit_is_reported_as_such(kit):

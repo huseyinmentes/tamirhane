@@ -5,7 +5,7 @@ import pytest
 from tamirhane.envs import EnvError
 from tamirhane.policy import Policy
 from tamirhane.roles import ROLES
-from tamirhane.tools import TOOLS, ToolBox
+from tamirhane.tools import LAST_CALL_TURNS, TOOLS, ToolBox
 
 
 @pytest.fixture
@@ -195,6 +195,33 @@ def test_a_turn_with_several_calls_mentions_the_turns_left_once(ws, log):
     tools.next_turn()
     assert "5 turns left" in tools.call("list_files", {})
     assert "turns left" not in tools.call("read_file", {"path": "app/settings.txt"})
+
+
+def test_after_its_turns_a_role_can_only_end_its_part(ws, log):
+    tools = box(ws, log)
+    assert tools.limit == ROLES["coder"].max_turns
+    tools.closing = True
+    tools.begin()
+    assert tools.limit == LAST_CALL_TURNS < 5
+    for name, args in (("read_file", {"path": "app/settings.txt"}), ("run_command", {"command": "ls"}),
+                       ("write_file", {"path": "app/settings.txt", "content": "x"})):
+        tools.next_turn()
+        ok, said = tools.run(name, args)
+        assert not ok and said.startswith("denied: your turns are used up") and all(end in said for end in ("submit_fix", "give_up", "dispute_test"))
+    assert ws.tree.changed_files() == [] and [data["allowed"] for kind, data in log if kind == "hook"] == [False] * 3
+    assert tools.run("submit_fix", {"summary": "done"}) == (True, "received; your turn ends here")
+    assert tools.submission == {"tool": "submit_fix", "args": {"summary": "done"}}
+
+
+def test_the_last_call_counts_its_own_turns(ws, log):
+    tools = box(ws, log, "planner")
+    tools.closing = True
+    tools.begin()
+    said = []
+    for _ in range(LAST_CALL_TURNS):
+        tools.next_turn()
+        said.append(tools.call("list_files", {}))
+    assert "2 turns left" in said[0] and "last turn" in said[1] and "[" not in said[2]
 
 
 def test_handing_in_ends_the_turn_without_a_word_about_turns(ws, log):

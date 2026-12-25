@@ -140,6 +140,15 @@ def task_prompt(role_id: str, *, statement: str, plan: str = "", repro_tests: Se
     return "\n".join(parts)
 
 
+def last_call(role: RoleSpec) -> str:
+    """One question after a role's last turn: finished work is not lost, and unfinished work leaves its reasons."""
+    lines = [f"- If you believe that what you have now does your part, call {role.submit}."]
+    if "dispute_test" in role.tools:
+        lines.append("- If a test expects something that the bug report does not say and you have not objected yet, call dispute_test.")
+    lines.append("- Otherwise call give_up and say what you have, what is missing and what stopped you; a person reads it.")
+    return "Your turns for this part are used up. The tools you worked with do not run any more; you can only end your part now.\n\n" + "\n".join(lines)
+
+
 # --- what a role is told when its work comes back ----------------------------------------------------------
 
 _REPRO_REASONS = {

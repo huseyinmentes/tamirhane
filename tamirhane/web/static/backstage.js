@@ -11,6 +11,7 @@ const FILTERS = [
 ];
 const NOTE = {
   no_plan: "Plan çıkmadı. Plan kanıt değil öneridir; iş plansız sürüyor.",
+  last_call: "Turları bitti. Yalnızca teslim araçları açıkken bir kez daha soruldu: biten iş teslim edilsin, bitmeyenin nedeni yazılsın.",
   removed_tests_unknown: "Test değişikliğinin var olan testleri kaldırıp kaldırmadığı belirlenemedi.",
   second_look: "Kapı geçti, ama kaydın kendi örneğinde göze çarpan bir yanıt var. İş, teslimden önce bir kez daha bakılması için geri verildi.",
 };

@@ -29,7 +29,7 @@ class ScriptedSession:
         usage, text = Usage(), ""
         while self.steps:
             step = self.steps[0]
-            if "tool" in step and usage.requests >= self.role.max_turns:
+            if "tool" in step and usage.requests >= self.toolbox.limit:
                 return SessionResult("max_turns", None, text, usage)
             self.steps.pop(0)
             if "say" in step:

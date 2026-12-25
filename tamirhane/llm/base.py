@@ -68,6 +68,8 @@ def handed_in(role: RoleSpec, toolbox: ToolBox) -> str | None:
     return "submitted" if tool == role.submit else "disputed" if tool == "dispute_test" else "gave_up"
 
 
-def reminder(role: RoleSpec) -> str:
+def reminder(role: RoleSpec, closing: bool = False) -> str:
+    if closing:  # its turns are over: there is nothing left to work with
+        return f"You answered without calling a tool. Call {role.submit} or give_up now; nothing else counts any more."
     return (f"You answered without calling a tool. Keep working with the tools. When your part is done call {role.submit}; "
             "if you cannot do it, call give_up and say why.")

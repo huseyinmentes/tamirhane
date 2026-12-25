@@ -7,6 +7,7 @@ import pytest
 from tamirhane.gate import Check, Gate, GateReport
 from tamirhane.llm.scripted import ScriptedRunner
 from tamirhane.orchestrator import Limits, Orchestrator, Outcome
+from tamirhane.roles import ROLES, last_call
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import ExecResult, SandboxError
 from tamirhane.scorer import Scorer
@@ -437,6 +438,67 @@ def test_role_that_does_not_hand_in_leaves_the_job_stuck(kit, role, steps, words
     # A model that could not be reached is a broken run, not a job the team failed at; the measurement tells them apart.
     assert out.fault == ("model" if "endpoint said 500" in words else "")
     assert kit.events("outcome")[-1].data["fault"] == out.fault
+
+
+OUT_OF_TURNS = {"stop": "max_turns"}
+
+
+def stops(kit, role):
+    return [event.data["stop"] for event in kit.events("result") if event.role == role]
+
+
+def codes(kit):
+    return [event.data["code"] for event in kit.events("note")]
+
+
+@pytest.mark.parametrize("mode, role", [("team", "coder"), ("solo+gate", "solo"), ("solo", "solo")])
+def test_finished_work_is_not_lost_at_the_turn_limit(kit, mode, role):
+    steps = {"coder": [FIX, OUT_OF_TURNS, SUBMIT_FIX], "solo": [NEW_TEST, FIX, OUT_OF_TURNS, SUBMIT_FIX]}
+    out = kit.run(script(**steps), mode=mode)
+    assert out.state == "awaiting_approval" and codes(kit) == ["last_call"]
+    assert kit.prompts(role)[1:] == [last_call(ROLES[role])] and stops(kit, role) == ["max_turns", "submitted"]
+    assert kit.events("note")[0].data["role"] == role
+
+
+def test_the_reasons_of_a_role_that_did_not_finish_in_its_turns_are_kept(kit):
+    out = kit.run(script(coder=[OUT_OF_TURNS, GIVE_UP]))
+    assert out.state == "stuck" and "tur sınırı" in out.detail and out.detail.endswith("Son sözü: WHY: I cannot find it")
+    assert stops(kit, "coder") == ["max_turns", "gave_up"] and out.fault == ""
+
+
+def test_a_role_gets_one_last_call_for_a_message_and_not_a_second_one(kit):
+    out = kit.run(script(coder=[OUT_OF_TURNS, OUT_OF_TURNS, FIX, SUBMIT_FIX]))
+    assert out.state == "stuck" and out.detail == "Kodlayıcı tur sınırına (60) dayandı ve işini teslim etmedi."
+    assert codes(kit) == ["last_call"]
+
+
+def test_at_the_last_call_nothing_but_the_hand_in_works_and_work_that_comes_back_has_its_tools_again(kit):
+    out = kit.run(script(coder=[WRONG_FIX, OUT_OF_TURNS, REPAIR, SUBMIT_FIX, REPAIR, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval"
+    assert [event.data["report"]["verdict"] for event in kit.events("gate") if event.data["stage"] == "full"] == ["fail", "pass"]
+    assert [event.data["allowed"] for event in kit.events("hook") if event.role == "coder"] == [True, False, True, True, True]
+
+
+def test_an_endpoint_that_fails_at_the_last_call_makes_a_broken_run(kit):
+    out = kit.run(script(coder=[OUT_OF_TURNS, {"stop": "error", "error": "endpoint said 500"}]))
+    assert out.state == "stuck" and out.fault == "model" and "endpoint said 500" in out.detail
+
+
+def test_a_plan_that_is_handed_in_at_the_last_call_is_used(kit):
+    out = kit.run(script(planner=[OUT_OF_TURNS, PLAN]))
+    assert out.state == "awaiting_approval" and codes(kit) == ["last_call"]
+    assert PLAN["args"]["plan"] in kit.prompts("test_author")[0]
+
+
+def test_the_coder_may_object_at_the_last_call(kit):
+    out = kit.run(script(test_author=[WRONG_TEST, SUBMIT_TEST, NEW_TEST, CORRECTED], coder=[FIX, OUT_OF_TURNS, DISPUTE, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval" and stops(kit, "coder") == ["max_turns", "disputed", "submitted"]
+
+
+def test_what_the_last_call_used_is_counted(kit):
+    kit.run(script(coder=[FIX, OUT_OF_TURNS, SUBMIT_FIX]))
+    assert [event.data["usage"]["requests"] for event in kit.events("result") if event.role == "coder"] == [1, 1]
+    assert kit.events("outcome")[-1].data["usage"]["coder"]["requests"] == 2
 
 
 def test_job_goes_on_without_a_plan_when_the_planner_gives_up(kit):

@@ -23,6 +23,7 @@ LOGGED_CHARS = 4_000  # most text kept per argument or result in the event log
 RESULT_CHARS = 80_000  # most text one tool call returns to the model
 REPEATS = 3  # the same call this many times in a row is not run again: a model that loops burns its turns for nothing
 TURNS_LEFT = (10, 5, 2, 1)  # a role hears that its turns run out when this many are left; without it many a role never hands in
+LAST_CALL_TURNS = 3  # once its turns are over a role is asked to end its part, and has this many answers for that
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,7 @@ class ToolBox:
         self.log = log
         self.submission: dict | None = None  # the terminal tool the role called, with its arguments
         self.fault: str | None = None  # set when the sandbox itself failed under a call: the job stops, the run is no result
+        self.closing = False  # the role's turns are over and it is asked once more: only the tools that end its part still run
         self.turns = 0  # answers of the model since the role's last message
         self._told = 0  # the turn in which the role last heard how many are left
         self._last_call: tuple[str, int] = ("", 0)  # the latest call and how many times in a row it has come
@@ -170,6 +172,18 @@ class ToolBox:
 
     def specs(self) -> list[ToolSpec]:
         return [TOOLS[name] for name in self.policy.role.tools]
+
+    @property
+    def limit(self) -> int:
+        """How many turns the role has for the message it is working on."""
+        return LAST_CALL_TURNS if self.closing else self.policy.role.max_turns
+
+    def ruling(self, name: str, args: object) -> Decision:
+        """What the rules say to a call."""
+        if self.closing and name in self.policy.role.tools and not TOOLS[name].terminal:
+            ends = [tool for tool in self.policy.role.tools if TOOLS[tool].terminal]
+            return Decision(False, f"your turns are used up; the only tools that still work are {', '.join(ends)}")
+        return self.policy.check(name, args if isinstance(args, dict) else {})
 
     def begin(self) -> None:
         """The role gets a message: nothing is handed in yet and its turns start again."""
@@ -210,7 +224,7 @@ class ToolBox:
                 "Take the next step: change a file, try something else, or hand in your work.]\n")
 
     def _turns_left(self) -> str:
-        left = self.policy.role.max_turns - self.turns
+        left = self.limit - self.turns
         if not self.turns or left not in TURNS_LEFT or self._told == self.turns:
             return ""
         self._told = self.turns
@@ -233,7 +247,7 @@ class ToolBox:
         spec = TOOLS.get(name)
         if spec is None:
             return False, f"error: unknown tool {name!r}; the tools are: {', '.join(self.policy.role.tools)}"
-        decision = self.policy.check(name, args if isinstance(args, dict) else {})
+        decision = self.ruling(name, args)
         if decision.allowed and not spec.terminal and (stuck := self._in_a_loop(name, args)):
             decision = Decision(False, stuck)
         if decision.allowed and not spec.terminal and self.fault:

@@ -133,7 +133,7 @@ class OpenAICompatSession:
         self.toolbox.begin()
         self.messages.append({"role": "user", "content": message})
         usage, text, reminded = Usage(), "", False
-        for _ in range(self.role.max_turns):
+        for _ in range(self.toolbox.limit):
             body = {"model": self.runner.model, "messages": self.messages, "tools": self.tools, "tool_choice": "auto", **self.runner.extra_body}
             data, error = self.runner.complete(body, self.on_event)
             if data is None:
@@ -152,7 +152,7 @@ class OpenAICompatSession:
                 if reminded:
                     return SessionResult("no_tool", None, text, usage)
                 reminded = True
-                self.messages.append({"role": "user", "content": reminder(self.role)})
+                self.messages.append({"role": "user", "content": reminder(self.role, self.toolbox.closing)})
                 continue
             for call in calls:
                 self.messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": self._run(call)})

@@ -1,6 +1,6 @@
 import pytest
 
-from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, look_again_answer, look_again_prompt, repro_feedback,
+from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, last_call, look_again_answer, look_again_prompt, repro_feedback,
                              review_feedback, second_look, task_prompt)
 from tamirhane.tools import TOOLS
 
@@ -40,6 +40,15 @@ def test_each_role_knows_where_its_commands_run_and_what_is_kept(role):
 def test_the_test_author_has_stored_output_written_by_the_code_itself():
     said = ROLES["test_author"].system_prompt
     assert "stored expected output" in said and "do not type it" in said and "correct the lines" in said
+
+
+@pytest.mark.parametrize("role", list(ROLES.values()), ids=lambda r: r.id)
+def test_a_role_whose_turns_are_over_is_asked_to_end_its_part(role):
+    said = last_call(role)
+    assert role.submit in said and "give_up" in said and "used up" in said
+    assert ("dispute_test" in said) == (role.id == "coder")
+    assert "what is missing" in said and "a person reads" in said  # a stuck job is only worth something with its reasons
+    assert "gate" not in said  # an agent that works without one must not hear of it
 
 
 def test_first_message_gives_each_role_what_it_needs_and_no_more():

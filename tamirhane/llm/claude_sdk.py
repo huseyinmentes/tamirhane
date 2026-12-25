@@ -224,13 +224,18 @@ class ClaudeSdkSession:
         tool = name.removeprefix(PREFIX)
         if self.toolbox.submission is not None:
             return _decision("deny", HANDED_IN)
-        decision = self.toolbox.policy.check(tool, args if isinstance(args, dict) else {})
+        decision = self.toolbox.ruling(tool, args)
         if decision.allowed:
             return _decision("allow")
         # Refused, so nothing will run. The call still goes to the tool box, which refuses it too and
         # writes it to the record exactly like a refused call of any other runner.
         await asyncio.to_thread(self.toolbox.run, tool, args)
-        return _decision("deny", decision.reason)
+        # Claude Code knows only the role's own turn limit, so the end of a last call that brings nothing is set here.
+        end = {"continue_": False, "stopReason": "the role's turns are over"} if self._cut_off() else {}
+        return {**end, **_decision("deny", decision.reason)}
+
+    def _cut_off(self) -> bool:
+        return self.toolbox.closing and self.toolbox.turns >= self.toolbox.limit
 
     async def _turn(self, client, message: str) -> SessionResult:
         usage, text, reminded = Usage(), "", False
@@ -266,13 +271,13 @@ class ClaudeSdkSession:
                 return SessionResult(stop, self.toolbox.submission, text, usage)
             if result is None:
                 return self._failed(text, usage, "Claude Code ended the turn without a result")
-            if result.subtype == "error_max_turns":
+            if result.subtype == "error_max_turns" or self._cut_off():
                 return SessionResult("max_turns", None, text, usage)
             if result.is_error:
                 return self._failed(text, usage, _why(result, said))
             if reminded:
                 return SessionResult("no_tool", None, text, usage)
-            reminded, message = True, reminder(self.role)
+            reminded, message = True, reminder(self.role, self.toolbox.closing)
 
     def _failed(self, text: str, usage: Usage, error: str) -> SessionResult:
         self.on_event("error", {"status": "turn", "text": error})

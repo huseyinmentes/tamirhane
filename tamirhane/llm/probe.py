@@ -48,24 +48,22 @@ class ProbeResult:
     events: list[tuple[str, dict]] = field(default_factory=list)
 
 
-class _ProbeRules:
-    """The check's tools change nothing, so nothing is refused. A runner still asks before every call, as it asks a role's rules."""
-
-    def check(self, tool: str, args: dict) -> Decision:
-        return Decision(True)
-
-
 class _ProbeBox:
     """Everything of a ToolBox that a runner's session uses, with two harmless tools."""
 
+    closing, turns, limit = False, 0, PROBE_ROLE.max_turns  # there is no last call here
+
     def __init__(self, codes: dict[str, str], log):
         self.codes, self.log = codes, log  # word -> its code
-        self.policy = _ProbeRules()
         self.submission: dict | None = None
         self.fault: str | None = None
 
     def specs(self) -> list[ToolSpec]:
         return list(_SPECS)
+
+    def ruling(self, name: str, args: object) -> Decision:
+        """The check's tools change nothing, so nothing is refused. A runner still asks before every call."""
+        return Decision(True)
 
     def begin(self) -> None:
         self.submission = None

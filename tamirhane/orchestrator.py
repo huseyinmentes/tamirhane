@@ -27,8 +27,8 @@ from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
 from tamirhane.recipe import Recipe, RecipeError
-from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, look_again_answer, look_again_prompt,
-                             repro_feedback, review_feedback, second_look, task_prompt)
+from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, last_call, look_again_answer,
+                             look_again_prompt, repro_feedback, review_feedback, second_look, task_prompt)
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.store import Job, Store
@@ -164,7 +164,25 @@ class Orchestrator:
     # ------------------------------------------------------------ talking to a role
 
     def _ask(self, run: _Run, role_id: str, message: str) -> SessionResult:
-        """Give the role a message, in its running conversation if it has one, and wait until it stops."""
+        """Give the role a message, in its running conversation if it has one, and wait until it stops.
+
+        A role that is still at work when its turns run out is asked once more, with nothing but the tools that end its part."""
+        result = self._hear(run, role_id, message)
+        if result.stop != "max_turns":
+            return result
+        self.store.add(run.job.id, "system", "note", {"code": "last_call", "role": role_id})
+        box = run.toolboxes[role_id]
+        box.closing = True
+        try:
+            last = self._hear(run, role_id, last_call(ROLES[role_id]))
+        finally:
+            box.closing = False
+        if last.stop in ("submitted", "disputed", "error"):  # a model that could not be asked is a broken run and not a job that failed
+            return last
+        return replace(result, submission=last.submission)  # its turns were the limit; if it gave up, these are its reasons
+
+    def _hear(self, run: _Run, role_id: str, message: str) -> SessionResult:
+        """One message to the role and what came of it, on the record."""
         role = ROLES[role_id]
         if role_id not in run.sessions:
             def log(kind: str, data: dict) -> None:
@@ -202,7 +220,7 @@ class Orchestrator:
         if result.stop == "disputed":
             return f"{who} teste yeniden itiraz etti, oysa itiraz hakkı bir kezdir: {reason}"
         if result.stop == "max_turns":
-            return f"{who} tur sınırına ({ROLES[role_id].max_turns}) dayandı ve işini teslim etmedi."
+            return f"{who} tur sınırına ({ROLES[role_id].max_turns}) dayandı ve işini teslim etmedi." + (f" Son sözü: {reason}" if reason else "")
         if result.stop == "no_tool":
             return f"{who} araç kullanmayı bıraktı ve işini teslim etmedi."
         return f"{who} modele ulaşamadı: {result.error}"
