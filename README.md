@@ -57,7 +57,7 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; indir
 | Model | `.env` içinde | Not |
 |---|---|---|
 | Claude (Opus, Sonnet, Haiku) | `ANTHROPIC_API_KEY` | Kullandıkça ödenir. |
-| Claude, kendi planınızla | `CLAUDE_CODE_OAUTH_TOKEN` | Kendi bilgisayarınızda, kendi kullanımınız için. Belirteci `claude setup-token` komutu verir; planınızın sınırlarından harcar. |
+| Claude, kendi planınızla | `CLAUDE_CODE_OAUTH_TOKEN` | Kendi bilgisayarınızda, kendi kullanımınız için. Belirteci `claude setup-token` komutu verir; planınızın sınırlarından harcar. Sınır dolunca Tamirhane durur, hesapta açık olsa bile ücretli ek kullanımla sürdürmez. |
 | Gemini | `GEMINI_API_KEY` | Google AI Studio'nun ücretsiz katmanı yeter. Sınır dolunca Tamirhane bekler, ücretli katmana geçmez. |
 | Başka bir model | `TAMIRHANE_MODELS` | OpenAI uyumlu her uç nokta olur, bu bilgisayardaki yerel bir model de. Örnek `tamirhane/models.toml` dosyasının başında. |
 

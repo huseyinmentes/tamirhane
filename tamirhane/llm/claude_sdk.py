@@ -23,6 +23,7 @@ import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeout
+from contextlib import suppress
 from pathlib import Path
 
 from claude_agent_sdk import (
@@ -31,6 +32,7 @@ from claude_agent_sdk import (
     ClaudeSDKClient,
     HookMatcher,
     RateLimitEvent,
+    RateLimitInfo,
     ResultMessage,
     SdkMcpTool,
     TextBlock,
@@ -64,6 +66,7 @@ _INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_
 # How long Claude Code may say nothing while none of our tools is running. A model that thinks hard can be quiet for
 # minutes; a process that hangs is quiet for ever, and a job (and a whole measurement behind it) must not hang with it.
 IDLE_LIMIT = 900.0
+BILLED = "the limit of the Claude plan is used up, and going on would be billed as extra usage; the session was stopped"
 
 
 def _decision(verdict: str, reason: str = "") -> dict:
@@ -79,6 +82,11 @@ def _why(result: ResultMessage, said: str) -> str:
         return f"the model declined to answer (refusal): {result.result or said}".rstrip(": ")
     text = result.result or "; ".join(result.errors or ()) or said or result.terminal_reason or result.subtype
     return f"HTTP {result.api_error_status}: {text}" if result.api_error_status else text
+
+
+def _billed(info: RateLimitInfo) -> bool:
+    """The plan's own limit is used up and the account allows extra usage: Claude Code goes on, at API prices."""
+    return info.status == "rejected" and info.overage_status in ("allowed", "allowed_warning")
 
 
 class ClaudeSdkSession:
@@ -259,6 +267,11 @@ class ClaudeSdkSession:
                         info = item.rate_limit_info
                         self.on_event("limit", {"status": info.status, "type": info.rate_limit_type, "utilization": info.utilization,
                                                 "resets_at": info.resets_at})
+                        if _billed(info):  # the plan was put at our disposal, a bill was not
+                            self._failure = BILLED
+                            with suppress(Exception):  # without this Claude Code goes on asking the model until its process is stopped
+                                await asyncio.wait_for(client.interrupt(), 10)
+                            return self._failed(text, usage, self._failure)
                     elif isinstance(item, ResultMessage):
                         result = item
             except Exception as exc:  # the connection broke in the middle of the turn; this conversation is over

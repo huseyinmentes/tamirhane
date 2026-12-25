@@ -51,6 +51,7 @@ class FakeClaude:
         self.reached: list[str] = []  # the calls that got past the hooks to the MCP server
         self.entered = self.exited = 0
         self.stopped = False  # a hook said that the turn does not go on
+        self.interrupted = False
         self.thread = None
         self._ids = 0
 
@@ -72,6 +73,10 @@ class FakeClaude:
     async def query(self, prompt):
         assert asyncio.current_task() is self.task
         self.prompts.append(prompt)
+
+    async def interrupt(self):
+        assert not self.exited
+        self.interrupted = True
 
     def _id(self, prefix):
         self._ids += 1
@@ -465,6 +470,39 @@ def test_plan_limit_warnings_are_written_to_the_record(kit):
     kit.runner.client_factory = lambda options: Limited(options, [[FIX[3]]])
     assert session.send("Fix the bug.").stop == "submitted"
     assert kit.events("limit") == [{"status": "allowed_warning", "type": "five_hour", "utilization": 0.91, "resets_at": 1798200000}]
+
+
+def past_the_plan(overage_status):
+    """A Claude Code whose first answer says that the plan's own limit is used up."""
+    class PastThePlan(FakeClaude):
+        async def receive_response(self):
+            info = sdk.RateLimitInfo(status="rejected", resets_at=1798200000, rate_limit_type="five_hour", overage_status=overage_status)
+            yield sdk.RateLimitEvent(rate_limit_info=info, uuid="u1", session_id="s1")
+            async for message in super().receive_response():
+                yield message
+    return PastThePlan
+
+
+@pytest.mark.parametrize("overage_status", ["allowed", "allowed_warning"])
+def test_session_ends_where_the_plan_ends_and_a_bill_would_begin(kit, overage_status):
+    # An account may allow extra usage. Claude Code then goes on at API prices without a word; nobody said yes to that.
+    session, made = kit.session(), []
+    kit.runner.client_factory = lambda options: made.append(past_the_plan(overage_status)(options, [[FIX[3]]])) or made[-1]
+    done = session.send("Fix the bug.")
+    assert done.stop == "error" and "extra usage" in done.error
+    assert made[0].reached == []
+    assert made[0].interrupted  # leaving the client is not enough: Claude Code then goes on asking the model until it is stopped
+    assert kit.events("limit")[-1]["status"] == "rejected"
+    assert session.send("Again.").stop == "error"  # the conversation is over
+    session.close()
+    assert made[0].exited == 1  # and Claude Code was stopped
+
+
+@pytest.mark.parametrize("overage_status", ["rejected", None])
+def test_used_up_plan_without_extra_usage_is_left_to_claude_code(kit, overage_status):
+    session = kit.session()  # Claude Code refuses to go on by itself; what it answers then is a failed turn like any other
+    kit.runner.client_factory = lambda options: past_the_plan(overage_status)(options, [[FIX[3]]])
+    assert session.send("Fix the bug.").stop == "submitted"
 
 
 def test_close_ends_the_conversation_and_cleans_up(kit):
