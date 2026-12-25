@@ -70,10 +70,13 @@ _SPECS = (
                  "files": {"type": "array", "items": {"type": "string"}, "description": "Test files to run, relative to the repository root. Leave out to run everything."},
              })),
     ToolSpec("run_command", "Run a shell command in the sandbox (no network) at the repository root, on a copy of the current files. "
-             "Use it to try the code out. What the command changes in the repository is not kept: files change only with write_file, "
-             "replace_in_file and delete_file. What it leaves in /tmp is there for your next command.", _schema({
+             "Use it to try the code out. What the command changes in the repository is not kept, except for the files that you name in keep; "
+             "otherwise files change only with write_file, replace_in_file and delete_file. What it leaves in /tmp is there for your next command.", _schema({
                  "command": {"type": "string", "description": "Shell command line, run with sh -c."},
                  "timeout_s": {"type": "integer", "description": "Seconds before the command is stopped. Default 120, at most 300."},
+                 "keep": {"type": "array", "items": {"type": "string"}, "description": "Files that this command writes and that are to stay in the "
+                          "repository, relative to its root. Use it for content that a program has to write exactly, such as stored expected output "
+                          "or special characters. They must be files you may write, and they stay only if the command ends with exit code 0."},
              }, ("command",))),
     ToolSpec("submit_plan", "Hand in your plan. This ends your part of the job.", _schema({
         "plan": {"type": "string", "description": "The plan for your teammates, in plain text."},
@@ -194,7 +197,7 @@ class ToolBox:
         """A remark on an answer the role already had: weak models go round in circles without noticing."""
         if not ok:
             return ""
-        if TOOLS[name].writes:
+        if TOOLS[name].writes or name == "run_command" and args.get("keep"):
             self._answered.clear()
             return ""
         if name == "run_command" and _USES_TMP.search(str(args.get("command"))):

@@ -31,6 +31,15 @@ def test_each_role_has_consistent_tools(role):
 def test_each_role_knows_where_its_commands_run_and_what_is_kept(role):
     assert "/work" in role.system_prompt and "/tmp" in role.system_prompt
     assert "/tmp" in TOOLS["run_command"].description
+    if role.writes != "none":
+        assert "named in keep" in role.system_prompt  # the one way a command can leave a file behind
+    else:
+        assert "keep" not in role.system_prompt.partition("How you work:")[2]  # it may not write, so there is nothing to keep
+
+
+def test_the_test_author_has_stored_output_written_by_the_code_itself():
+    said = ROLES["test_author"].system_prompt
+    assert "stored expected output" in said and "do not type it" in said and "correct the lines" in said
 
 
 def test_first_message_gives_each_role_what_it_needs_and_no_more():

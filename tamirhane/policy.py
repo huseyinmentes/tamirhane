@@ -37,6 +37,16 @@ class Policy:
         if tool in WRITE_TOOLS:
             decision = self._check_write(args.get("path"))
             return self._check_delete(args["path"]) if decision.allowed and tool == "delete_file" else decision
+        if tool == "run_command":
+            return self._check_keep(args.get("keep"))
+        return Decision(True)
+
+    def _check_keep(self, keep: object) -> Decision:
+        """A file that a command is told to keep is written like any other. What is no list the tool box refuses as an argument."""
+        for path in keep if isinstance(keep, list) else ():
+            decision = self._check_write(path)
+            if not decision.allowed:
+                return Decision(False, f"{decision.reason}; the command was not run")
         return Decision(True)
 
     def _check_delete(self, path: str) -> Decision:

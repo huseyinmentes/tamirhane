@@ -60,6 +60,7 @@ def test_write_goes_through_when_the_rules_allow_it(ws, log):
     ("read_file", {"path": 5}, "path must be a string"),
     ("read_file", {"path": "app/settings.txt", "start": "two"}, "start must be an integer"),
     ("run_tests", {"files": "checks/test_main.txt"}, "files must be a list of strings"),
+    ("run_command", {"command": "make", "keep": "app/out.txt"}, "keep must be a list of strings"),
     ("read_file", "app/settings.txt", "arguments must be an object"),
     ("read_file", {"path": "app/missing.txt"}, "no such file"),
 ])
@@ -156,6 +157,17 @@ def test_a_command_that_may_find_something_new_in_tmp_is_not_called_a_repeat(ws,
     assert "made this exact call before" in twice("ls app")
     for command in ("python /tmp/try.py", "cd ~ && python try.py", "python $HOME/try.py"):  # another command may have written it anew
         assert "before" not in twice(command)
+
+
+def test_a_command_that_keeps_files_goes_through_the_rules_and_counts_as_a_change(ws, log):
+    seen = []
+    ws.run_command = lambda command, timeout_s=120, keep=(): seen.append(list(keep)) or "exit code 0 in 0.1 s\n"
+    tools, look = box(ws, log), ("read_file", {"path": "app/settings.txt"})
+    tools.call(*look)
+    assert tools.call("run_command", {"command": "make", "keep": ["checks/test_main.txt"]}).startswith("denied: ")
+    assert seen == [] and "made this exact call before" in tools.call(*look)
+    tools.call("run_command", {"command": "make", "keep": ["app/settings.txt"]})
+    assert seen == [["app/settings.txt"]] and "before" not in tools.call(*look)  # the file may be another one now
 
 
 def test_a_role_hears_in_time_that_its_turns_are_running_out(ws, log):

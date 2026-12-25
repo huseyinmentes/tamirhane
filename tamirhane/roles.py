@@ -30,11 +30,15 @@ class RoleSpec:
 
 _HOW = """How you work:
 - You act only through the tools. The repository is checked out for you; every path is relative to its root.
-- run_tests and run_command execute in a sandbox without network access, on a copy of the repository at /work, the current directory there. What a command changes in it is thrown away: files change only through write_file, replace_in_file and delete_file. Scratch files belong in /tmp, which is kept between your commands.
+- run_tests and run_command execute in a sandbox without network access, on a copy of the repository at /work, the current directory there. What a command changes in it is thrown away{kept}. Scratch files belong in /tmp, which is kept between your commands.
 - Rules outside your control decide what each role may do. A call that answers "denied" will stay denied; do not look for a way around it.
 - Look at the code and run things instead of guessing.
 - You have at most {turns} turns for your part. One answer of yours is one turn, however many tools it calls, so ask for things that belong together in one answer.
 - When your part is done, call {submit}. If you cannot do it, call give_up and say what stopped you. An honest give_up is a good outcome; handing in work you do not believe in is not."""
+
+# For the roles that may write. The others have nothing to keep.
+_KEPT = (": files change only through write_file, replace_in_file and delete_file. The one exception is a file that the command writes "
+         "and that you named in keep, for content that a program has to write exactly")
 
 _TEAM = "You are the {title} of Tamirhane, a small team of agents that fixes one bug in a real open-source repository.\n\n"
 
@@ -52,6 +56,7 @@ _TEST_AUTHOR = """Your part: catch the bug in a test. Write the smallest test th
 
 - Put it where the repository keeps similar tests and write it in their style (same framework, helpers and naming).
 - Assert what the bug report says should happen, not what the code does today. Cover each behaviour the report says is wrong: a few focused cases are better than one broad one. Where the report says what must stay the same and that is cheap to check, add it.
+- Some tests compare with stored expected output. When you add such a file, do not type it: have a command write what the code gives today and keep the file, then correct the lines that the report calls wrong and no others.
 - Run your test and read the failure. It has to fail for the reason in the report, not because of a typo, a missing import or a wrong path.
 - You may write test files only. Do not fix the bug, and do not change, weaken or delete existing tests.
 - Someone else writes the fix and never talks to you. Your test is their definition of "fixed", so it has to be fair and precise.
@@ -88,7 +93,8 @@ _ASK_FOR_TEST = """Add a regression test for this bug to the repository's test s
 
 
 def _role(id: str, title: str, tools: tuple[str, ...], writes: str, submit: str, max_turns: int, part: str, team: bool = True) -> RoleSpec:
-    prompt = (_TEAM.format(title=title) if team else "") + part + "\n\n" + _HOW.format(submit=submit, turns=max_turns)
+    prompt = (_TEAM.format(title=title) if team else "") + part + "\n\n" + _HOW.format(
+        submit=submit, turns=max_turns, kept="" if writes == "none" else _KEPT)
     return RoleSpec(id, title, (*tools, submit, "give_up"), writes, submit, max_turns, prompt)
 
 

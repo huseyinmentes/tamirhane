@@ -38,6 +38,15 @@ def test_command_runs_in_the_sandbox_on_a_copy(ws):
     assert ws.tree.changed_files() == [] and "def add" in ws.read_file("calc/__init__.py")
 
 
+def test_a_file_that_a_command_is_told_to_keep_stays_as_the_command_wrote_it(ws):
+    out = ws.run_command("mkdir -p tests/data && printf 'one\\014\\302\\240two\\n' > tests/data/odd.txt && ln -s /etc/passwd tests/data/link.txt && echo x > extra.txt",
+                         keep=["tests/data/odd.txt", "tests/data/link.txt"])
+    assert "[Kept in the repository: tests/data/odd.txt (1 line).]" in out
+    assert "[Not kept: tests/data/link.txt (the command left no such file).]" in out and "gone: extra.txt (new), tests/data/link.txt (new)." in out
+    assert (ws.root / "tests/data/odd.txt").read_bytes() == b"one\x0c\xc2\xa0two\n" and ws.tree.changed_files() == ["tests/data/odd.txt"]
+    assert ws.run_command("wc -c < tests/data/odd.txt").splitlines()[1].strip() == "10"  # the next command starts with it
+
+
 def test_what_a_command_leaves_in_tmp_is_there_for_the_next_one_and_only_in_the_sandbox(ws):
     assert "No such file" in ws.run_command("echo 1 > /tmp/kept.txt; true") + ws.run_command("cat /tmp/kept.txt")  # a folder of its own is needed for that
     ws.scratch = ws.tree.path.parent / "tmp-test"

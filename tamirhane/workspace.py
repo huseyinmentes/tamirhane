@@ -3,8 +3,9 @@
 Files are read and written only through the methods here, which keep every path
 inside the tree and out of `.git`. Tests and commands never run on the tree
 itself: they run in the sandbox on a copy that is thrown away, so the only way
-to change the work is a write that went through the rules (policy.py). What a
-command leaves in /tmp stays for the role's next command and goes no further.
+to change the work is a write that went through the rules (policy.py). That holds
+for the files a command is told to keep as well: they are taken over one by one.
+What a command leaves in /tmp stays for the role's next command and goes no further.
 
 Every method returns text meant for a model and raises WorkspaceError, whose
 message is also meant for the model, when it cannot do what was asked.
@@ -39,6 +40,8 @@ COMMAND_TIMEOUT_S = 300
 FAILURES_SHOWN = 25
 NAMES_SHOWN = 20  # file names offered when a search matches no line
 LOST_SHOWN = 8  # files named when a command's changes are thrown away
+KEPT_FILES = 20  # most files that one command may be told to keep
+KEPT_FILE_BYTES = 1_000_000
 
 
 class WorkspaceError(Exception):
@@ -292,11 +295,15 @@ class Workspace:
             lines.append(clip(run.log_tail, 2000))
         return "\n".join(lines) + "\n"
 
-    def run_command(self, command: str, timeout_s: int = 120) -> str:
-        """Run a shell command in the sandbox on a copy of the tree: no network, and of what it writes only /tmp is kept."""
+    def run_command(self, command: str, timeout_s: int = 120, keep: Sequence[str] = ()) -> str:
+        """Run a shell command in the sandbox on a copy of the tree, without network. Of what it writes only /tmp stays,
+        and the files named in `keep`: they are taken over into the tree when the command succeeds."""
         if not isinstance(command, str) or not command.strip():
             raise WorkspaceError("the command is empty")
         timeout = max(1, min(int(timeout_s), COMMAND_TIMEOUT_S))
+        wanted = list(dict.fromkeys(self.relative(path) for path in keep))
+        if len(wanted) > KEPT_FILES:
+            raise WorkspaceError(f"keep takes at most {KEPT_FILES} files")
         with self._copy() as copy:
             self.rt.sandbox.prepare_dir(copy.path)
             mounts = [Mount(copy.path, WORK_DIR), *self.rt.envs.mounts(self.recipe, self.base_commit)]
@@ -304,15 +311,59 @@ class Workspace:
                 self.rt.sandbox.prepare_dir(self.scratch)
                 mounts.append(Mount(self.scratch, TMP_DIR))
             result = self.rt.sandbox.run(self.recipe.image, self._after_build(command), mounts=mounts, env=self.recipe.test_env, timeout_s=timeout)
+            kept = self._keep(copy.path, wanted, ended_well=not result.timed_out and result.exit_code == 0)
             lost = self._changed_in(copy.path)
         head = f"timed out after {timeout} s" if result.timed_out else f"exit code {result.exit_code} in {result.duration_s:.1f} s"
-        answer = f"{head}\n{clip(result.output, COMMAND_OUTPUT_CHARS)}".rstrip("\n") + "\n"
+        answer = f"{head}\n{clip(result.output, COMMAND_OUTPUT_CHARS)}".rstrip("\n") + "\n" + kept
         if lost:
             more = f" and {len(lost) - LOST_SHOWN} more" if len(lost) > LOST_SHOWN else ""
             answer += (f"[The command changed files in its own copy only, and that copy is gone: {', '.join(lost[:LOST_SHOWN])}{more}. "
-                       "The next command starts without them. To change a file use write_file or replace_in_file, to remove one you added delete_file"
+                       "The next command starts without them. To change a file use write_file or replace_in_file, to remove one you added delete_file, "
+                       "and to have the command itself write it name it in keep"
                        + (f"; to keep a scratch file put it in {TMP_DIR}" if self.scratch is not None else "") + ".]\n")
         return answer
+
+    def _keep(self, copy: Path, wanted: Sequence[str], ended_well: bool) -> str:
+        """Take the wanted files over from a command's copy into the tree, and say which came over and why others did not."""
+        kept, left = [], []
+        for rel in wanted:
+            data = self._left_behind(copy, rel) if ended_well else "the command did not end with exit code 0"
+            if isinstance(data, bytes):
+                target = self.root / rel
+                try:
+                    if target.is_file() and target.read_bytes() == data:
+                        data = "the command did not change it"
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(data)
+                        lines = data.count(b"\n") + (not data.endswith(b"\n") and data != b"")
+                        kept.append(f"{rel} ({lines} line{'' if lines == 1 else 's'})")
+                        continue
+                except OSError:
+                    data = "no file can be put there"
+            left.append(f"{rel} ({data})")
+        return (f"[Kept in the repository: {', '.join(kept)}.]\n" if kept else "") + (f"[Not kept: {'; '.join(left)}.]\n" if left else "")
+
+    @staticmethod
+    def _left_behind(copy: Path, rel: str) -> bytes | str:
+        """The content of a file in a command's copy, or why it cannot be taken over.
+
+        The command decided what lies in that copy. A link there may lead to any file of this computer and a pipe may
+        never end, so only a plain file is opened, and only when no part of its path is a link.
+        """
+        source = copy.resolve() / rel
+        try:
+            if source.resolve() != source or not source.is_file():
+                return "the command left no such file"
+            if source.stat().st_size > KEPT_FILE_BYTES:
+                return f"it is larger than {KEPT_FILE_BYTES} bytes"
+            data = source.read_bytes()
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            return "it is not UTF-8 text"
+        except OSError:
+            return "it cannot be read"
+        return data if b"\0" not in data else "it is not UTF-8 text"
 
     def _after_build(self, command: str) -> str:
         """The command as it is run. What one command builds is gone for the next, so a recipe can have every command start

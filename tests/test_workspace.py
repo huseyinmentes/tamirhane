@@ -1,5 +1,6 @@
 import dataclasses
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -8,6 +9,8 @@ import pytest
 from tamirhane.sandbox import ExecResult
 from tamirhane.workspace import WorkspaceError
 from tests.fakes import NoEnvs
+
+ENDED = ExecResult(0, "", 0.1, False)
 
 
 # --- paths ---------------------------------------------------------------------------------------------
@@ -234,20 +237,20 @@ def test_run_tests_explains_a_run_that_did_not_finish(ws):
 class Shell:
     """A sandbox whose command is a Python function on the working copy."""
 
-    def __init__(self, act):
-        self.act = act
+    def __init__(self, act, ending=ENDED):
+        self.act, self.ending = act, ending
 
     def prepare_dir(self, path) -> None:
         pass
 
     def run(self, image, command, *, mounts=(), **options) -> ExecResult:
-        return ExecResult(0, self.act(next(mount.source for mount in mounts if mount.target == "/work")) or "", 0.1, False)
+        return dataclasses.replace(self.ending, output=self.act(next(mount.source for mount in mounts if mount.target == "/work")) or "")
 
 
-def after(ws, act) -> str:
+def after(ws, act, *, keep=(), ending=ENDED) -> str:
     """What run_command answers when the command does `act` to its copy of the files."""
-    ws.rt = dataclasses.replace(ws.rt, sandbox=Shell(act), envs=NoEnvs())
-    return ws.run_command("whatever")
+    ws.rt = dataclasses.replace(ws.rt, sandbox=Shell(act, ending), envs=NoEnvs())
+    return ws.run_command("whatever", keep=keep) if keep else ws.run_command("whatever")
 
 
 class Mounted(Shell):
@@ -382,3 +385,106 @@ def test_a_file_that_the_command_made_unreadable_does_not_cost_the_answer(ws, mo
 
     monkeypatch.setattr("tamirhane.workspace.filecmp.cmp", refuse)
     assert "app/settings.txt (changed)" in after(ws, act)
+
+
+# --- files that a command is told to keep --------------------------------------------------------------
+
+
+EXACT = b"- [\x0c] form feed\r\n- [\xc2\xa0] no-break space\t\n\n"  # what a model cannot be trusted to type
+
+
+def test_a_command_can_write_a_file_that_stays(ws):
+    """Expected output and exact characters are for a program to write. Everything else a command does is still thrown away."""
+    def act(work: Path):
+        (work / "checks/expected").mkdir()
+        (work / "checks/expected/out.txt").write_bytes(EXACT)
+        (work / "app/settings.txt").write_text("greeting=hello\n")
+        (work / "try.py").write_text("x")
+
+    answer = after(ws, act, keep=["checks/expected/out.txt", "/work/app/settings.txt"])
+    assert (ws.root / "checks/expected/out.txt").read_bytes() == EXACT
+    assert (ws.root / "app/settings.txt").read_text() == "greeting=hello\n"
+    assert ws.tree.changed_files() == ["app/settings.txt", "checks/expected/out.txt"]
+    kept, lost = answer.splitlines()[-2:]
+    assert kept == "[Kept in the repository: checks/expected/out.txt (3 lines), app/settings.txt (1 line).]"
+    assert "try.py (new)" in lost and "settings" not in lost and "out.txt" not in lost
+
+
+def test_a_lost_file_comes_with_the_way_to_keep_it(ws):
+    assert "keep" in after(ws, lambda work: (work / "out.txt").write_text("x") and None).splitlines()[-1]
+
+
+@pytest.mark.parametrize("act, why", [
+    (lambda work: None, "the command left no such file"),
+    (lambda work: (work / "checks/out.txt").mkdir(), "the command left no such file"),
+    (lambda work: (work / "checks/out.txt").write_bytes(b"a\x00b") and None, "it is not UTF-8 text"),
+    (lambda work: (work / "checks/out.txt").write_bytes("çay".encode("latin-1")) and None, "it is not UTF-8 text"),
+    (lambda work: (work / "checks/out.txt").write_bytes(b"x" * 1_000_001) and None, "it is larger than 1000000 bytes"),
+])
+def test_a_file_that_cannot_be_kept_is_named_with_the_reason(ws, act, why):
+    answer = after(ws, act, keep=["checks/out.txt"])
+    assert ws.tree.changed_files() == [] and not (ws.root / "checks/out.txt").exists()
+    assert f"[Not kept: checks/out.txt ({why})" in answer
+
+
+def test_a_file_that_is_as_it_was_is_not_called_kept(ws):
+    answer = after(ws, lambda work: None, keep=["app/settings.txt"])
+    assert "[Not kept: app/settings.txt (the command did not change it)" in answer
+
+
+@pytest.mark.parametrize("ending", [ExecResult(3, "", 0.1, False), ExecResult(124, "", 5.0, True)])
+def test_a_command_that_fails_keeps_nothing(ws, ending):
+    """A half-written file would look like a finished one."""
+    answer = after(ws, lambda work: (work / "checks/out.txt").write_text("half") and None, keep=["checks/out.txt"], ending=ending)
+    assert ws.tree.changed_files() == [] and "[Not kept: checks/out.txt (the command did not end with exit code 0)" in answer
+
+
+def test_a_kept_file_is_never_read_through_a_link(ws, tmp_path):
+    """The command decides what lies in its copy. A link there could name any file of this computer."""
+    (tmp_path / "secret.txt").write_text("outside")
+
+    def act(work: Path):
+        os.symlink(tmp_path / "secret.txt", work / "checks/key.txt")
+        os.symlink(tmp_path, work / "checks/folder")
+        os.mkfifo(work / "checks/pipe")  # reading it would never end
+
+    answer = after(ws, act, keep=["checks/key.txt", "checks/folder/secret.txt", "checks/pipe"])
+    assert ws.tree.changed_files() == [] and "outside" not in answer
+    assert answer.count("the command left no such file") == 3
+
+
+def test_a_folder_that_became_a_link_does_not_take_a_kept_file_out_of_the_repository(ws, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (ws.root / "checks/away").symlink_to(outside)
+    with pytest.raises(WorkspaceError, match="outside the repository"):
+        after(ws, lambda work: None, keep=["checks/away/out.txt"])
+    assert list(outside.iterdir()) == []
+
+
+@pytest.mark.parametrize("path", ["../out.txt", "/etc/out.txt", ".git/hooks/pre-commit", ""])
+def test_a_path_that_no_tool_may_touch_cannot_be_kept_and_the_command_does_not_run(ws, path):
+    ran = []
+    with pytest.raises(WorkspaceError):
+        after(ws, lambda work: ran.append(work), keep=[path])
+    assert ran == []
+
+
+def test_a_place_where_no_file_can_be_put_costs_only_that_file(ws):
+    """The command turned a folder into a file and a file into a folder; in the repository they are still what they were."""
+    def act(work: Path):
+        shutil.rmtree(work / "checks")
+        (work / "checks").write_text("a file now")
+        (work / "app/settings.txt").unlink()
+        (work / "app/settings.txt").mkdir()
+        (work / "app/settings.txt/part.txt").write_text("x")
+        (work / "app/new.txt").write_text("fine\n")
+
+    answer = after(ws, act, keep=["checks", "app/settings.txt/part.txt", "app/new.txt"])
+    assert ws.tree.changed_files() == ["app/new.txt"] and "[Kept in the repository: app/new.txt (1 line).]" in answer
+    assert answer.count("no file can be put there") == 2
+
+
+def test_only_so_many_files_are_kept_at_once(ws):
+    with pytest.raises(WorkspaceError, match="at most 20"):
+        after(ws, lambda work: None, keep=[f"checks/{i}.txt" for i in range(21)])

@@ -57,6 +57,8 @@ def test_a_role_keeps_its_scratch_files_on_the_data_volume(volume_settings, pyre
     ws = Workspace(tree, pyrepo.recipe, pyrepo.base, rt, scratch=volume_settings.home / "jobs" / "j1" / "tmp-coder")
     assert ws.run_command("echo kept > /tmp/note.txt").startswith("exit code 0")
     assert ws.run_command("cat /tmp/note.txt && rm /tmp/note.txt").splitlines()[1] == "kept"
+    assert "[Kept in the repository: tests/new.txt (1 line).]" in ws.run_command("echo new > tests/new.txt", keep=["tests/new.txt"])
+    assert tree.changed_files() == ["tests/new.txt"] and ws.run_command("cat tests/new.txt").splitlines()[1] == "new"
 
 
 def test_the_gate_runs_on_the_data_volume(volume_settings, pyrepo):

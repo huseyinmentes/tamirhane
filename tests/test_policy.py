@@ -104,3 +104,29 @@ def test_solo_agent_may_write_tests_and_source(ws):
 def test_running_things_is_allowed_where_the_role_has_the_tool(ws):
     assert policy(ws, "coder").check("run_command", {"command": "rm -rf /work"}).allowed  # it runs on a throwaway copy
     assert policy(ws, "coder").check("run_tests", {}).allowed
+
+
+@pytest.mark.parametrize("role, allowed, denied, why", [
+    ("test_author", "checks/expected.txt", "app/settings.txt", "is not a test file"),
+    ("coder", "app/generated.txt", "checks/test_main.txt", "read-only for the coder"),
+    ("coder", "app/generated.txt", "conftest.py", "is not a source file"),
+    ("solo", "notes/expected.txt", "app/.gitattributes", ".gitattributes"),
+    ("solo", "app/settings.txt", "../outside.txt", "outside the repository"),
+])
+def test_a_command_keeps_only_files_that_its_role_may_write(ws, role, allowed, denied, why):
+    """What a command writes into the repository falls under the same rules as write_file."""
+    rules = policy(ws, role)
+    assert rules.check("run_command", {"command": "make", "keep": [allowed]}).allowed
+    refused = rules.check("run_command", {"command": "make", "keep": [allowed, denied]})
+    assert not refused.allowed and why in refused.reason
+
+
+@pytest.mark.parametrize("role", ["planner", "reviewer"])
+def test_read_only_roles_keep_nothing(ws, role):
+    assert policy(ws, role).check("run_command", {"command": "make", "keep": []}).allowed
+    assert "may not change files" in policy(ws, role).check("run_command", {"command": "make", "keep": ["checks/out.txt"]}).reason
+
+
+@pytest.mark.parametrize("path", [7, None, "", ["app/settings.txt"]])
+def test_what_is_no_path_is_not_kept(ws, path):
+    assert not policy(ws, "solo").check("run_command", {"command": "make", "keep": ["app/settings.txt", path]}).allowed
