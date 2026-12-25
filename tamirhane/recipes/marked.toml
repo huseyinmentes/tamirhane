@@ -14,8 +14,9 @@ Markdown parser written in TypeScript. Source is in src/ and is bundled into lib
   called "name". Options go in front matter at the top of the .md file (for example gfm: false, renderExact: true);
   without renderExact the comparison ignores insignificant whitespace. Add a new pair for new behaviour.
 - Unit tests are in test/unit/*.test.js (node:test and node:assert); they import ../../lib/marked.esm.js.
-- In run_command, build first, then use the bundle, for example:
-  node esbuild.config.js && node -e "import('./lib/marked.esm.js').then(m => console.log(JSON.stringify(m.marked.parse('- a'))))"
+- lib/ is built from the current src/ before every command you run, so a command can use the bundle at once, for example:
+  node -e "import('./lib/marked.esm.js').then(m => console.log(JSON.stringify(m.marked.parse('- a'))))"
+  node --test test/unit/Lexer.test.js
 - Dependencies are installed in node_modules; nothing else can be installed: there is no network.
 """
 
@@ -31,6 +32,7 @@ at = "/work/node_modules"
 
 [test]
 build = ["node esbuild.config.js"]
+build_before_commands = true  # derleme yarım saniye sürmez; bir komutun derlediği lib/ öbür komuta kalmaz
 # Spec testleri tek dosyadan üretildiği için seçili koşu yoktur; her koşu bütün testleri çalıştırır (yaklaşık 15 sn).
 all = "node --test --test-reporter=junit --test-reporter-destination=/out/junit.xml test/run-spec-tests.js test/unit/*.test.js"
 timeout_s = 300

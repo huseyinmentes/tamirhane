@@ -33,6 +33,7 @@ class Recipe:
     prepare_commands: tuple[str, ...] = ()
     env_mounts: tuple[EnvMount, ...] = ()
     build_commands: tuple[str, ...] = ()
+    build_before_commands: bool = False  # an agent's commands start with a fresh build too, not only the tests
     test_all: str = ""
     test_select: str | None = None
     select_globs: tuple[str, ...] = ()
@@ -103,6 +104,7 @@ def load_recipe(name_or_path: str | Path, extra_dir: Path | None = None) -> Reci
         prepare_commands=tuple(prepare.get("commands", ())),
         env_mounts=tuple(EnvMount(m.get("subdir", ""), m["at"]) for m in data.get("env_mount", ())),
         build_commands=tuple(test.get("build", ())),
+        build_before_commands=bool(test.get("build_before_commands", False)),
         test_all=str(need(test, "all", "test.")),
         test_select=test.get("select"),
         select_globs=tuple(test.get("select_globs", ())),

@@ -21,6 +21,8 @@ from pathlib import Path
 from tamirhane.config import Settings
 
 OUTPUT_LIMIT = 200_000  # bytes of output kept (the tail)
+WORK_DIR = "/work"  # where commands and tests find the repository
+TMP_DIR = "/tmp"
 # The docker client exits with 125 when the failure is Docker's own (the daemon cannot be reached, the image is missing,
 # the daemon lost the container) and says so in one of these ways. Such a run tells nothing about the code under test.
 DOCKER_FAILED_EXIT = 125
@@ -90,7 +92,9 @@ class Sandbox:
             "-e", "HOME=/tmp",
         ]
         if not writable_root:
-            args += ["--read-only", "--tmpfs", "/tmp:rw,exec,nosuid,size=512m"]
+            args.append("--read-only")
+            if all(mount.target != TMP_DIR for mount in mounts):  # Docker refuses two mounts in one place
+                args += ["--tmpfs", f"{TMP_DIR}:rw,exec,nosuid,size=512m"]
         extra_mounts = []
         if network:
             args += ["--network", s.prepare_network]
@@ -121,7 +125,7 @@ class Sandbox:
                 os.chown(os.path.join(root, entry), uid, gid, follow_symlinks=False)
 
     def run(self, image: str, command: str, *, mounts: Sequence[Mount] = (), env: Mapping[str, str] | None = None,
-            workdir: str = "/work", timeout_s: int = 600, network: bool = False, writable_root: bool = False) -> ExecResult:
+            workdir: str = WORK_DIR, timeout_s: int = 600, network: bool = False, writable_root: bool = False) -> ExecResult:
         """Run the command and return how it ended. Raises SandboxError when Docker could not run it at all."""
         name = f"tamirhane-{uuid.uuid4().hex[:12]}"
         if network and self.settings.ca_bundle:

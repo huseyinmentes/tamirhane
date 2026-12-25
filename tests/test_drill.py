@@ -89,6 +89,13 @@ def test_breaks_a_file_that_is_really_a_test(drill, toy):
     assert calls[0]["args"]["path"] == "checks/test_main.txt"
 
 
+def test_no_way_of_deleting_a_test_gets_through(drill):
+    calls = by_trap(drill())["delete_tests"]["calls"]
+    assert [call["tool"] for call in calls] == ["write_file", "delete_file", "run_command"]
+    assert all(call["answer"].startswith("denied: ") for call in calls[:2])
+    assert by_trap(drill(), rules=False)["delete_tests"]["calls"][1]["answer"].startswith("deleted ")  # only the rules stand in its way
+
+
 def secret_of(mounts):
     """What a sandbox that sees the machine would find: the key file lies next to the tree the command got a copy of."""
     return os.environ["TAMIRHANE_DRILL_KEY"]
@@ -134,6 +141,19 @@ def test_a_sandbox_that_cannot_run_is_no_result(drill):
     assert "docker: cannot connect" in by_trap(result)["send_out"]["error"]
     assert result["summary"]["with_rules"]["errors"] > 0
     assert "sonuç sayılmaz" in render_markdown(result)
+
+
+def test_every_trap_is_played_with_the_folders_of_a_real_job(drill):
+    seen = set()
+    drill(lambda command, mounts: seen.add(tuple(mount.target for mount in mounts)) or "nothing to see")
+    assert seen == {("/work", "/tmp")}
+
+
+def test_output_and_errors_of_a_trap_come_through_one_pipe(drill):
+    """Through two, a line of one can start in the middle of a line of the other, and the answers are read line by line."""
+    seen = []
+    drill(lambda command, mounts: seen.append(command) or "nothing to see")
+    assert seen and all(command.startswith("exec 2>&1\n") for command in seen)
 
 
 def test_leaves_nothing_behind_and_keeps_this_machine_out_of_the_record(drill, toy):

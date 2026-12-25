@@ -200,6 +200,15 @@ def test_checkpoint_makes_later_diffs_incremental(toy, cache, tmp_path):
     assert replay.snapshot() == tree.snapshot()
 
 
+def test_a_tree_knows_which_files_it_started_with(toy, cache, tmp_path):
+    tree = Tree.create(cache, toy.recipe, toy.base, tmp_path / "tree")
+    (tree.path / "checks/test_new.txt").write_text("x\n")
+    (tree.path / "README.md").unlink()
+    tree.checkpoint()
+    assert tree.had_at_start("checks/test_main.txt") and tree.had_at_start("README.md")
+    assert not tree.had_at_start("checks/test_new.txt") and not tree.had_at_start("checks") and not tree.had_at_start("no/such.txt")
+
+
 def test_diff_since_the_base_spans_checkpoints(toy, cache, tmp_path):
     tree = Tree.create(cache, toy.recipe, toy.base, tmp_path / "t")
     (tree.path / "checks" / "test_new.txt").write_text("test_one greeting hallo\n")

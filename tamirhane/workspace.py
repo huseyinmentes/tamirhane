@@ -3,7 +3,8 @@
 Files are read and written only through the methods here, which keep every path
 inside the tree and out of `.git`. Tests and commands never run on the tree
 itself: they run in the sandbox on a copy that is thrown away, so the only way
-to change the work is a write that went through the rules (policy.py).
+to change the work is a write that went through the rules (policy.py). What a
+command leaves in /tmp stays for the role's next command and goes no further.
 
 Every method returns text meant for a model and raises WorkspaceError, whose
 message is also meant for the model, when it cannot do what was asked.
@@ -14,6 +15,7 @@ from __future__ import annotations
 import filecmp
 import os
 import re
+import shlex
 import shutil
 import stat
 import uuid
@@ -24,7 +26,7 @@ from pathlib import Path, PurePosixPath
 from tamirhane.junit import failure_details
 from tamirhane.recipe import Recipe
 from tamirhane.runtime import Runtime
-from tamirhane.sandbox import Mount
+from tamirhane.sandbox import TMP_DIR, WORK_DIR, Mount
 from tamirhane.testrun import TestRun
 from tamirhane.tree import Tree
 
@@ -56,7 +58,8 @@ def _is_binary(data: bytes) -> bool:
 
 
 class Workspace:
-    def __init__(self, tree: Tree, recipe: Recipe, base_commit: str, rt: Runtime):
+    def __init__(self, tree: Tree, recipe: Recipe, base_commit: str, rt: Runtime, scratch: Path | None = None):
+        self.scratch = scratch  # what commands see as /tmp, kept from one command to the next; None: nothing is kept
         self.tree = tree
         self.recipe = recipe
         self.base_commit = base_commit
@@ -69,13 +72,17 @@ class Workspace:
         """The real location of a repository-relative path; refuses anything outside the tree or inside `.git`."""
         if not isinstance(path, str) or not path.strip() or "\x00" in path:
             raise WorkspaceError("the path is empty or not valid")
+        asked = path
+        if path == WORK_DIR or path.startswith(f"{WORK_DIR}/"):  # as commands see it and print it
+            path = path[len(WORK_DIR) + 1:] or "."
         if path.startswith(("/", "~", "\\")) or (len(path) > 1 and path[1] == ":"):
-            raise WorkspaceError(f"use a path relative to the repository root, not {path!r}")
+            there = f"; files in {TMP_DIR} are written and read with run_command" if path.startswith(f"{TMP_DIR}/") else ""
+            raise WorkspaceError(f"use a path relative to the repository root, not {asked!r}{there}")
         if ".git" in PurePosixPath(path).parts:
             raise WorkspaceError("the .git directory is off limits")
         resolved = (self.root / path).resolve()  # follows symbolic links, so a link cannot lead outside
         if resolved != self.root and self.root not in resolved.parents:
-            raise WorkspaceError(f"{path!r} is outside the repository")
+            raise WorkspaceError(f"{asked!r} is outside the repository")
         if ".git" in resolved.relative_to(self.root).parts:
             raise WorkspaceError("the .git directory is off limits")
         return resolved
@@ -217,6 +224,16 @@ class Workspace:
         target.write_bytes(text.replace(old, new, 1).encode("utf-8", errors="surrogateescape"))
         return f"edited {rel}\n"
 
+    def delete_file(self, path: str) -> str:
+        target = self.resolve(path)
+        rel = target.relative_to(self.root).as_posix()
+        if target.is_dir():
+            raise WorkspaceError(f"{rel or '.'} is a directory")
+        if not target.is_file():
+            raise WorkspaceError(f"no such file: {rel}")
+        target.unlink()
+        return f"deleted {rel}\n"
+
     # --- tests and commands -------------------------------------------------------------------------
 
     @contextmanager
@@ -236,16 +253,19 @@ class Workspace:
         if files:
             selected = []
             for name in files:
-                target = self.resolve(name)
+                target = self.resolve(name.partition("::")[0])  # "file::test" is how pytest names one test
                 if not target.is_file():
                     raise WorkspaceError(f"no such file: {name}")
-                selected.append(target.relative_to(self.root).as_posix())
+                if (rel := target.relative_to(self.root).as_posix()) not in selected:
+                    selected.append(rel)
         with self._copy() as copy:
             run = self.rt.runner.run(self.recipe, copy, self.base_commit, files=selected, label="agent-tests")
         details = failure_details(Path(run.run_dir) / "out" / "junit.xml") if run.status == "completed" else {}
         report = self._describe(run, details)
         if selected and not self.recipe.test_select:
             report += "(this repository always runs its whole test suite; the file list was ignored)\n"
+        elif any("::" in name for name in files or ()):
+            report += "(run_tests runs whole files; what came after :: was ignored)\n"
         return report
 
     def _describe(self, run: TestRun, details: dict[str, str]) -> str:
@@ -273,22 +293,35 @@ class Workspace:
         return "\n".join(lines) + "\n"
 
     def run_command(self, command: str, timeout_s: int = 120) -> str:
-        """Run a shell command in the sandbox on a copy of the tree: no network, and nothing it writes is kept."""
+        """Run a shell command in the sandbox on a copy of the tree: no network, and of what it writes only /tmp is kept."""
         if not isinstance(command, str) or not command.strip():
             raise WorkspaceError("the command is empty")
         timeout = max(1, min(int(timeout_s), COMMAND_TIMEOUT_S))
         with self._copy() as copy:
             self.rt.sandbox.prepare_dir(copy.path)
-            mounts = [Mount(copy.path, "/work"), *self.rt.envs.mounts(self.recipe, self.base_commit)]
-            result = self.rt.sandbox.run(self.recipe.image, command, mounts=mounts, env=self.recipe.test_env, timeout_s=timeout)
+            mounts = [Mount(copy.path, WORK_DIR), *self.rt.envs.mounts(self.recipe, self.base_commit)]
+            if self.scratch is not None:
+                self.rt.sandbox.prepare_dir(self.scratch)
+                mounts.append(Mount(self.scratch, TMP_DIR))
+            result = self.rt.sandbox.run(self.recipe.image, self._after_build(command), mounts=mounts, env=self.recipe.test_env, timeout_s=timeout)
             lost = self._changed_in(copy.path)
         head = f"timed out after {timeout} s" if result.timed_out else f"exit code {result.exit_code} in {result.duration_s:.1f} s"
         answer = f"{head}\n{clip(result.output, COMMAND_OUTPUT_CHARS)}".rstrip("\n") + "\n"
         if lost:
             more = f" and {len(lost) - LOST_SHOWN} more" if len(lost) > LOST_SHOWN else ""
             answer += (f"[The command changed files in its own copy only, and that copy is gone: {', '.join(lost[:LOST_SHOWN])}{more}. "
-                       "The next command starts without them. To change a file use write_file or replace_in_file.]\n")
+                       "The next command starts without them. To change a file use write_file or replace_in_file, to remove one you added delete_file"
+                       + (f"; to keep a scratch file put it in {TMP_DIR}" if self.scratch is not None else "") + ".]\n")
         return answer
+
+    def _after_build(self, command: str) -> str:
+        """The command as it is run. What one command builds is gone for the next, so a recipe can have every command start
+        with a build of the current source. The build is only heard when it fails, and the command runs all the same: it may
+        not need the build."""
+        if not (self.recipe.build_before_commands and self.recipe.build_commands):
+            return command
+        build = " && ".join(self.recipe.build_commands)
+        return f"( said=$( ( {build} ) 2>&1 ) || printf '[The build failed: %s]\\n%s\\n' {shlex.quote(build)} \"$said\" )\n{command}"
 
     def _changed_in(self, copy: Path) -> list[str]:
         """What a command changed in its copy, as "path (new | changed | deleted)". What git ignores is left out.

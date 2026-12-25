@@ -7,7 +7,7 @@ from tamirhane.gate import Check, Gate, GateReport
 from tamirhane.llm.scripted import ScriptedRunner
 from tamirhane.orchestrator import Limits, Orchestrator, Outcome
 from tamirhane.runtime import Runtime
-from tamirhane.sandbox import SandboxError
+from tamirhane.sandbox import ExecResult, SandboxError
 from tamirhane.scorer import Scorer
 from tamirhane.store import Store
 from tamirhane.testrun import BaselineStore
@@ -615,6 +615,39 @@ def test_base_suite_that_cannot_run_is_not_the_gated_agents_fault(kit):
 
 
 # ---------------------------------------------------------------- when things break
+
+
+class Scratchy:
+    """A sandbox that notes what is in /tmp when a command starts, and in which every command leaves a file there."""
+
+    def __init__(self):
+        self.seen: list[tuple[str, list[str]]] = []
+        self.folders = set()
+
+    def prepare_dir(self, path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+
+    def run(self, image, command, *, mounts=(), **options) -> ExecResult:
+        scratch = next(mount.source for mount in mounts if mount.target == "/tmp")
+        self.seen.append((command, sorted(entry.name for entry in scratch.iterdir())))
+        self.folders.add(scratch)
+        (scratch / command).write_text("left here")
+        return ExecResult(0, "", 0.1, False)
+
+
+def command(name):
+    return {"tool": "run_command", "args": {"command": name}}
+
+
+def test_each_role_keeps_its_scratch_files_to_itself_and_only_while_it_works(kit):
+    kit.rt = replace(kit.rt, sandbox=(sandbox := Scratchy()), envs=NoEnvs())
+    kit.run(script(planner=[command("p1"), PLAN], test_author=[command("a1"), command("a2"), NEW_TEST, SUBMIT_TEST],
+                   coder=[command("c1"), FIX, SUBMIT_FIX, command("c2"), SUBMIT_FIX],
+                   reviewer=[command("r1"), REJECT, command("r2"), APPROVE]))
+    assert sandbox.seen == [("p1", []), ("a1", []), ("a2", ["a1"]), ("c1", []), ("r1", []),
+                            ("c2", ["c1"]),  # the coder goes on where it was
+                            ("r2", [])]  # and the next reviewer has not seen what the last one tried
+    assert kit.state()[0] == "awaiting_approval" and not any(folder.exists() for folder in sandbox.folders)
 
 
 def test_unknown_job_is_an_error(kit):

@@ -25,7 +25,7 @@ def test_every_tool_is_described_with_a_schema():
         assert len(spec.description) > 40 and spec.name.islower()
     assert {name for name, spec in TOOLS.items() if spec.terminal} == {
         "submit_plan", "submit_test", "submit_fix", "submit_review", "dispute_test", "give_up"}
-    assert {name for name, spec in TOOLS.items() if spec.writes} == {"write_file", "replace_in_file"}
+    assert {name for name, spec in TOOLS.items() if spec.writes} == {"write_file", "replace_in_file", "delete_file"}
 
 
 def test_box_offers_exactly_the_tools_of_the_role(ws, log):
@@ -142,6 +142,20 @@ def test_a_call_made_before_says_so_while_no_file_has_changed(ws, log):
     assert "before" not in tools.call(*call)
     refused = ("replace_in_file", {"path": "checks/test_main.txt", "old": "bye", "new": "ciao"})
     assert tools.call(*refused) == tools.call(*refused)  # an answer that explains a problem stays as it is
+
+
+def test_a_command_that_may_find_something_new_in_tmp_is_not_called_a_repeat(ws, log):
+    ws.run_command = lambda command, timeout_s=120: "exit code 0 in 0.1 s\n"
+    tools = box(ws, log)
+
+    def twice(command) -> str:
+        tools.call("run_command", {"command": command})
+        tools.call("run_command", {"command": "true"})
+        return tools.call("run_command", {"command": command})
+
+    assert "made this exact call before" in twice("ls app")
+    for command in ("python /tmp/try.py", "cd ~ && python try.py", "python $HOME/try.py"):  # another command may have written it anew
+        assert "before" not in twice(command)
 
 
 def test_a_role_hears_in_time_that_its_turns_are_running_out(ws, log):

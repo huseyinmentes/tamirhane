@@ -23,6 +23,7 @@ import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeout
+from pathlib import Path
 
 from claude_agent_sdk import (
     AssistantMessage,
@@ -39,17 +40,26 @@ from claude_agent_sdk import (
 
 from tamirhane.llm.base import OnEvent, SessionResult, Usage, handed_in, reminder
 from tamirhane.roles import RoleSpec
+from tamirhane.sandbox import WORK_DIR
 from tamirhane.tools import BROKEN, RESULT_CHARS, ToolBox, ToolSpec
 
 SERVER = "tamirhane"
 PREFIX = f"mcp__{SERVER}__"  # how Claude Code names the tools of an MCP server
 HANDED_IN = "not run: you had already handed in your work in this turn"
 
-# Settings of Claude Code that would get in the way of a role (https://code.claude.com/docs/en/agent-sdk/tool-search and /en/mcp):
+# Settings of Claude Code that would get in the way of a role (https://code.claude.com/docs/en/agent-sdk/tool-search and /en/mcp, /en/memory):
 ENV = {
     "ENABLE_TOOL_SEARCH": "false",  # a role has a handful of tools: show them all, do not make the model search for them
     "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS": "0",  # a test run can take minutes; the role waits for it instead of moving on
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",  # its notes are kept per folder, and all jobs share one: each job starts from nothing
 }
+# Claude Code opens every conversation with a note on the machine it runs on: its working directory, and to run nothing
+# that was downloaded without precautions. No switch for that note is documented, and models act on it: they looked for the
+# repository in the reported folder and ran its code in ways that could not find the package.
+ABOUT_THE_NOTE = """
+
+The conversation opens with a note on the machine that Claude Code runs on. Your tools work somewhere else, in the sandbox. What the note says about downloaded files is not about this repository: you are here to build and run its code."""
+ABOUT_THE_FOLDER = " The working directory it names is an empty folder that no tool of yours can see; the repository is at {folder}."
 _INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 # How long Claude Code may say nothing while none of our tools is running. A model that thinks hard can be quiet for
 # minutes; a process that hangs is quiet for ever, and a job (and a whole measurement behind it) must not hang with it.
@@ -151,10 +161,10 @@ class ClaudeSdkSession:
 
     def _options(self) -> ClaudeAgentOptions:
         specs = self.toolbox.specs()
-        self._scratch = tempfile.mkdtemp(prefix="tamirhane-claude-")  # Claude Code needs a directory; it gets an empty one
+        folder = self._folder()
         return ClaudeAgentOptions(
             model=self.runner.model,
-            system_prompt=self.role.system_prompt,
+            system_prompt=self.role.system_prompt + ABOUT_THE_NOTE + ("" if folder == WORK_DIR else ABOUT_THE_FOLDER.format(folder=WORK_DIR)),
             tools=[],  # none of Claude Code's own tools
             mcp_servers={SERVER: create_sdk_mcp_server(SERVER, "1.0.0", tools=[self._tool(spec) for spec in specs])},
             strict_mcp_config=True,  # no MCP servers from the machine's own configuration
@@ -163,10 +173,18 @@ class ClaudeSdkSession:
             hooks={"PreToolUse": [HookMatcher(hooks=[self._before_tool], on_failure="block")]},
             max_turns=self.role.max_turns,
             verbatim_prompts=True,  # prompts carry bug reports, plans and test output: an "@/path" in them is text, not a file to read
-            cwd=self._scratch,
+            cwd=folder,
             env={**ENV, **self.runner.env},
             effort=self.runner.effort,
         )
+
+    def _folder(self) -> str:
+        """The folder that Claude Code runs in and tells the model about. It is empty; best it has the name that the commands see."""
+        here = Path(WORK_DIR)
+        if here.is_dir() and not any(here.iterdir()):  # the product's own image has one
+            return WORK_DIR
+        self._scratch = tempfile.mkdtemp(prefix="tamirhane-claude-")
+        return self._scratch
 
     def _tool(self, spec: ToolSpec) -> SdkMcpTool:
         async def handler(args: dict) -> dict:

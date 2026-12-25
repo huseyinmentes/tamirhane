@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 
 from tamirhane.workspace import Workspace, WorkspaceError
 
-WRITE_TOOLS = ("write_file", "replace_in_file")
+WRITE_TOOLS = ("write_file", "replace_in_file", "delete_file")
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,14 @@ class Policy:
         if tool not in self.role.tools:
             return Decision(False, f"the {self.role.title} may not use {tool}")
         if tool in WRITE_TOOLS:
-            return self._check_write(args.get("path"))
+            decision = self._check_write(args.get("path"))
+            return self._check_delete(args["path"]) if decision.allowed and tool == "delete_file" else decision
+        return Decision(True)
+
+    def _check_delete(self, path: str) -> Decision:
+        rel = self.workspace.relative(path)
+        if self.workspace.tree.had_at_start(rel):
+            return Decision(False, f"{rel} belongs to the repository; delete_file only removes files that were added in this job")
         return Decision(True)
 
     def _check_write(self, path: object) -> Decision:

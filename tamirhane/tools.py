@@ -10,6 +10,7 @@ model that should read the problem and try something else.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -62,12 +63,15 @@ _SPECS = (
         "old": {"type": "string", "description": "Exact text to replace, including indentation and line breaks."},
         "new": {"type": "string", "description": "Text to put in its place."},
     }, ("path", "old", "new")), writes=True),
+    ToolSpec("delete_file", "Delete a file that was added in this job, such as a scratch file or a test you no longer want. "
+             "Files that belong to the repository cannot be deleted.", _schema({"path": _PATH}, ("path",)), writes=True),
     ToolSpec("run_tests", "Run the repository's tests in the sandbox on the current files and get the failures with their messages. "
              "Give test files to run only those, or nothing to run the whole suite.", _schema({
                  "files": {"type": "array", "items": {"type": "string"}, "description": "Test files to run, relative to the repository root. Leave out to run everything."},
              })),
     ToolSpec("run_command", "Run a shell command in the sandbox (no network) at the repository root, on a copy of the current files. "
-             "Use it to try the code out. Nothing the command writes is kept: change files only with write_file and replace_in_file.", _schema({
+             "Use it to try the code out. What the command changes in the repository is not kept: files change only with write_file, "
+             "replace_in_file and delete_file. What it leaves in /tmp is there for your next command.", _schema({
                  "command": {"type": "string", "description": "Shell command line, run with sh -c."},
                  "timeout_s": {"type": "integer", "description": "Seconds before the command is stopped. Default 120, at most 300."},
              }, ("command",))),
@@ -124,6 +128,9 @@ def _check_arguments(spec: ToolSpec, args: object) -> dict:
             raise WorkspaceError(f"{name} must be one of: {', '.join(properties[name]['enum'])}")
         cleaned[name] = value
     return cleaned
+
+
+_USES_TMP = re.compile(r"/tmp\b|~|\bHOME\b|\bmktemp\b")  # /tmp is the home folder of the sandbox
 
 
 def _key(name: str, args: object) -> str:
@@ -190,6 +197,8 @@ class ToolBox:
         if TOOLS[name].writes:
             self._answered.clear()
             return ""
+        if name == "run_command" and _USES_TMP.search(str(args.get("command"))):
+            return ""  # another command may have left something new there
         key = _key(name, args)
         if key not in self._answered:
             self._answered.add(key)

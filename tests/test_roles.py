@@ -3,7 +3,7 @@ import pytest
 from tamirhane.roles import ROLES, dispute_answer, dispute_prompt, gate_feedback, repro_feedback, review_feedback, task_prompt
 from tamirhane.tools import TOOLS
 
-WRITE_TOOLS = {"write_file", "replace_in_file"}
+WRITE_TOOLS = {"write_file", "replace_in_file", "delete_file"}
 
 
 def test_the_team_and_the_solo_agent_are_defined():
@@ -21,8 +21,15 @@ def test_each_role_has_consistent_tools(role):
     assert role.submit in role.tools and TOOLS[role.submit].terminal
     assert [t for t in role.tools if TOOLS[t].terminal and t not in (role.submit, "give_up")] == (["dispute_test"] if role.id == "coder" else [])
     assert (WRITE_TOOLS <= set(role.tools)) == (role.writes != "none")
+    assert role.writes == "none" or all(tool in role.system_prompt for tool in WRITE_TOOLS)
     assert role.submit in role.system_prompt and role.max_turns >= 10
     assert f"at most {role.max_turns} turns" in role.system_prompt  # a limit nobody was told about only ever comes as a surprise
+
+
+@pytest.mark.parametrize("role", list(ROLES.values()), ids=lambda r: r.id)
+def test_each_role_knows_where_its_commands_run_and_what_is_kept(role):
+    assert "/work" in role.system_prompt and "/tmp" in role.system_prompt
+    assert "/tmp" in TOOLS["run_command"].description
 
 
 def test_first_message_gives_each_role_what_it_needs_and_no_more():

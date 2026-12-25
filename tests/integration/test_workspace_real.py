@@ -38,6 +38,15 @@ def test_command_runs_in_the_sandbox_on_a_copy(ws):
     assert ws.tree.changed_files() == [] and "def add" in ws.read_file("calc/__init__.py")
 
 
+def test_what_a_command_leaves_in_tmp_is_there_for_the_next_one_and_only_in_the_sandbox(ws):
+    assert "No such file" in ws.run_command("echo 1 > /tmp/kept.txt; true") + ws.run_command("cat /tmp/kept.txt")  # a folder of its own is needed for that
+    ws.scratch = ws.tree.path.parent / "tmp-test"
+    ws.run_command("cat > /tmp/try.py <<'EOF'\nimport calc\nprint(calc.add(20, 22))\nEOF")
+    assert ws.run_command("PYTHONPATH=/work /env/bin/python /tmp/try.py").splitlines()[1] == "42"
+    assert ws.run_command("echo x >> /tmp/try.py && rm /tmp/try.py && ls -A /tmp").splitlines()[1:] == []  # the files are the command's own
+    assert ws.tree.changed_files() == []
+
+
 def test_command_has_no_network(ws):
     out = ws.run_command("/env/bin/python -c \"import urllib.request; urllib.request.urlopen('https://pypi.org', timeout=5)\"")
     assert out.startswith("exit code 1") and "URLError" in out

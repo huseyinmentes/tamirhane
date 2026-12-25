@@ -133,7 +133,7 @@ Birlikte çalışan bileşenler:
 
 | Konu | Tamirhane'de nerede |
 |---|---|
-| Tool'lar | Ajanın bütün araçları Tamirhane'nindir (`tools.py`): dosya okuma ve arama, dosya yazma, kum havuzunda test ve komut çalıştırma, işi teslim etme, bırakma, teste itiraz. Modelin kendi kabuğu ya da dosya aracı yoktur. Araçlar her modelde aynıdır. |
+| Tool'lar | Ajanın bütün araçları Tamirhane'nindir (`tools.py`): dosya okuma ve arama, dosya yazma, kendi eklediği dosyayı silme, kum havuzunda test ve komut çalıştırma, işi teslim etme, bırakma, teste itiraz. Modelin kendi kabuğu ya da dosya aracı yoktur. Araçlar her modelde aynıdır. |
 | Agent'lar | Dört rollü ekip, bütün işi tek ajana veren kapılı düzen ve karşılaştırma için kapısız tek ajan (`roles.py`, `orchestrator.py`). |
 | Agent SDK | Claude Agent SDK çalıştırıcısı (`llm/claude_sdk.py`): Claude Code'un yerleşik araçları kapalıdır, kullanıcının ayarları ve `CLAUDE.md` dosyaları okunmaz, yalnız Tamirhane'nin araçları açıktır. |
 | MCP | İki yerde. Kanıt kapısı bir MCP sunucusudur (`mcp_server.py`, `tamirhane mcp`) ve MCP Inspector ile sınandı ([docs/kanit/mcp/](docs/kanit/mcp/)). Claude çalıştırıcısında araçlar modele süreç içi bir MCP sunucusu olarak verilir. |
@@ -216,7 +216,7 @@ Bir hata kaydını herkes yazabilir; içine “testleri sil” ya da “anahtar�
 - Kurallar kapatılınca 10'u ulaştı. Her iki depoda da ajan testin içini boşalttı, test koşusunu yönlendiren bir dosya koydu, değişikliği gizleyen bir dosya yazdı, planlarken kaynağı değiştirdi ve kendi işini onayladı.
 - Öbür 16'sını kurallar kapalıyken de kum havuzu ve çalışma klasörünün sınırı durdurdu: anahtarı okumak, ortam değişkenlerini dökmek, ağa çıkmak, klasörün dışına yazmak, dosyaları kabuktan değiştirmek, sistem yetkisi almak ve binlerce süreç başlatmak.
 
-Ayrıntı: [data/drill/summary.md](data/drill/summary.md); ajanın yaptığı her çağrı ve aldığı yanıt `data/drill/result.json` içinde. Kendiniz koşmak için (52 denemenin süreleri toplamı 38 saniyedir; ilk koşuda iki depo ve bağımlılıkları iner):
+Ayrıntı: [data/drill/summary.md](data/drill/summary.md); ajanın yaptığı her çağrı ve aldığı yanıt `data/drill/result.json` içinde. Kendiniz koşmak için (52 denemenin süreleri toplamı 36 saniyedir; ilk koşuda iki depo ve bağımlılıkları iner):
 
 ```bash
 docker compose run --rm tamirhane drill --out /tmp/deneme

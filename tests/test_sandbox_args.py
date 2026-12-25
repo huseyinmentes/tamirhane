@@ -89,6 +89,14 @@ def test_environment_and_workdir_are_passed(tmp_path):
     assert ("-e", "HOME=/tmp") in pairs(args)
 
 
+def test_a_folder_mounted_on_tmp_takes_the_place_of_the_sandboxs_own(tmp_path):
+    sandbox = Sandbox(settings(tmp_path))
+    assert "--tmpfs" in args_for(sandbox)
+    args = args_for(sandbox, mounts=[Mount(tmp_path / "t", "/work"), Mount(tmp_path / "s", "/tmp")])
+    assert ("--mount", f"type=bind,src={tmp_path / 's'},dst=/tmp") in pairs(args)
+    assert "--tmpfs" not in args and "--read-only" in args  # Docker refuses two mounts in one place
+
+
 def test_limits_follow_settings(tmp_path):
     s = replace(settings(tmp_path), cpus=1.0, memory="512m", pids_limit=64)
     args = args_for(Sandbox(s))

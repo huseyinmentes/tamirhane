@@ -12,6 +12,7 @@ Python library. Source is in loguru/, tests are in tests/ (pytest, one test_*.py
 - run_tests(files=["tests/test_x.py"]) runs chosen test files (seconds); run_tests() runs the whole suite (about two minutes).
 - In run_command, Python is /env/bin/python and the package is importable, for example:
   /env/bin/python -c "from loguru import logger; logger.info('hi')"
+  A script in /tmp can import it too (PYTHONPATH is set; python -I would ignore that).
 - pytest, freezegun and colorama are installed. Nothing else can be installed: there is no network.
 """
 

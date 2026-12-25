@@ -19,6 +19,7 @@ import pytest
 sdk = pytest.importorskip("claude_agent_sdk")
 mcp = pytest.importorskip("mcp")
 
+from tamirhane.llm import claude_sdk  # noqa: E402
 from tamirhane.llm.base import reminder  # noqa: E402
 from tamirhane.llm.claude_sdk import PREFIX, SERVER, ClaudeSdkRunner  # noqa: E402
 from tamirhane.llm.probe import probe  # noqa: E402
@@ -171,10 +172,11 @@ def test_claude_gets_the_roles_tools_and_nothing_of_its_own(kit):
     assert options.tools == []  # none of Claude Code's own tools: no Bash, no Read, no Write
     assert options.strict_mcp_config is True and options.setting_sources == []  # nothing from the owner's own Claude Code setup
     assert options.allowed_tools == [PREFIX + name for name in ROLES["coder"].tools]
-    assert options.system_prompt == ROLES["coder"].system_prompt and options.model == "claude-test"
+    assert options.system_prompt.startswith(ROLES["coder"].system_prompt) and options.model == "claude-test"
     assert options.max_turns == ROLES["coder"].max_turns
     assert options.verbatim_prompts is True  # an "@/path" inside a bug report, a plan or test output is text, never a file to read
     assert options.env["ENABLE_TOOL_SEARCH"] == "false"  # eight tools: load them, do not make the model search for them
+    assert options.env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"  # no role reads what another one noted in an earlier job
     assert options.env["CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS"] == "0"  # a test run takes minutes; the role waits for it
     [matcher] = options.hooks["PreToolUse"]
     assert matcher.matcher is None and matcher.on_failure == "block"  # every tool call, and a broken hook blocks
@@ -191,6 +193,26 @@ def test_claude_gets_the_roles_tools_and_nothing_of_its_own(kit):
     for tool in tools:
         assert tool.input_schema == by_name[tool.name].parameters and tool.description == by_name[tool.name].description
         assert tool.meta["anthropic/maxResultSizeChars"] > RESULT_CHARS  # else a long file would be put aside where no tool can read it
+
+
+def test_claude_is_not_misled_about_the_folder_it_works_in(kit, tmp_path, monkeypatch):
+    """Claude Code tells the model its own working directory. Models believe it and look for the repository there."""
+    work = tmp_path / "work"
+    monkeypatch.setattr(claude_sdk, "WORK_DIR", str(work))
+    kit.session([FIX[3]]).send("Fix the bug.")  # there is no such folder on this machine: the role is told what the reported one is
+    said = kit.claude.options.system_prompt.removeprefix(ROLES["coder"].system_prompt)
+    assert "empty folder" in said and str(work) in said
+    kit.opened.close()
+
+    work.mkdir()
+    kit.session([FIX[3]]).send("Fix the bug.")  # the reported folder has the name that the commands see: nothing to put right
+    assert kit.claude.options.cwd == str(work) and "empty folder" not in kit.claude.options.system_prompt
+    kit.opened.close()
+    assert work.is_dir()  # other sessions use it too
+
+    (work / "CLAUDE.md").write_text("someone's own notes")
+    kit.session([FIX[3]]).send("Fix the bug.")
+    assert kit.claude.options.cwd != str(work)  # Claude Code gets an empty folder, whatever its name
 
 
 def test_tool_calls_go_through_the_tool_box_and_the_role_hands_in(kit):

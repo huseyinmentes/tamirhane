@@ -38,6 +38,12 @@ def test_env_mounts():
     assert [(m.subdir, m.at) for m in load_recipe("marked").env_mounts] == [("node_modules", "/work/node_modules")]
 
 
+def test_marked_is_built_before_every_command_of_an_agent():
+    marked = load_recipe("marked")
+    assert marked.build_commands and marked.build_before_commands and "before every command" in marked.notes  # the role is told so
+    assert not load_recipe("loguru").build_before_commands
+
+
 def test_unknown_recipe_names_the_known_ones():
     with pytest.raises(RecipeError, match="loguru"):
         load_recipe("no-such-recipe")
@@ -50,7 +56,7 @@ def test_recipe_from_file(tmp_path):
         'src_globs = ["src/**"]\ntest_globs = ["tests/**"]\n[test]\nall = "pytest --junitxml=/out/junit.xml"\n'
     )
     r = load_recipe(f)
-    assert r.name == "toy" and r.test_select is None and r.build_commands == () and r.timeout_s == 600
+    assert r.name == "toy" and r.test_select is None and r.build_commands == () and not r.build_before_commands and r.timeout_s == 600
     assert r.select_files(["tests/test_a.py"]) is None
 
 

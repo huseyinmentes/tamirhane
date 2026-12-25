@@ -219,8 +219,15 @@ class Tree:
         if paths is not None and not paths:
             return ""
         self._stage()
-        start = _text(_git(self.path, "rev-list", "--max-parents=0", "HEAD")).strip() if since_base else "HEAD"
-        return _text(_git(self.path, *_DIFF, "--cached", start, "--", *(paths or ())))
+        return _text(_git(self.path, *_DIFF, "--cached", self._start() if since_base else "HEAD", "--", *(paths or ())))
+
+    def _start(self) -> str:
+        """The commit that holds the repository as the tree got it, before any checkpoint."""
+        return _text(_git(self.path, "rev-list", "--max-parents=0", "HEAD")).strip()
+
+    def had_at_start(self, path: str) -> bool:
+        """Whether this file came with the repository. A file that was added later did not, checkpoints or not."""
+        return _text(_git(self.path, "cat-file", "-t", f"{self._start()}:{path}", check=False)).strip() == "blob"
 
     def changed_files(self) -> list[str]:
         self._stage()

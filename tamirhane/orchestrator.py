@@ -14,9 +14,11 @@ One agent can also do all of it: "solo+gate" puts its work to the same gate,
 
 from __future__ import annotations
 
+import shutil
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
 
 from tamirhane.envs import EnvError
 from tamirhane.example import before_and_after
@@ -76,7 +78,6 @@ class _Run:
     job: Job
     recipe: Recipe
     tree: Tree
-    workspace: Workspace
     sessions: dict[str, Session] = field(default_factory=dict)
     toolboxes: dict[str, ToolBox] = field(default_factory=dict)
     usage: dict[str, Usage] = field(default_factory=dict)
@@ -123,7 +124,7 @@ class Orchestrator:
         try:
             recipe = self.rt.recipe(job.recipe)
             tree = Tree.create(self.rt.cache, recipe, job.base_commit, self.rt.settings.home / "jobs" / job.id / "tree")
-            run = _Run(job, recipe, tree, Workspace(tree, recipe, job.base_commit, self.rt))
+            run = _Run(job, recipe, tree)
             flow(run)
             state, detail = "awaiting_approval", run.detail
         except Stuck as stop:
@@ -151,6 +152,12 @@ class Orchestrator:
         session = run.sessions.pop(role_id, None)
         if session is not None:
             session.close()
+            shutil.rmtree(self._scratch(run, role_id), ignore_errors=True)
+
+    @staticmethod
+    def _scratch(run: _Run, role_id: str) -> Path:
+        """What the role's commands see as /tmp. Each role has its own, so no role finds another's notes there."""
+        return run.tree.path.parent / f"tmp-{role_id}"
 
     # ------------------------------------------------------------ talking to a role
 
@@ -161,8 +168,9 @@ class Orchestrator:
             def log(kind: str, data: dict) -> None:
                 self.store.add(run.job.id, role_id, kind, data)
 
-            policy = Policy(run.workspace, role, protected=run.test_files if role_id == "coder" else ())
-            run.toolboxes[role_id] = ToolBox(run.workspace, policy, log)
+            workspace = Workspace(run.tree, run.recipe, run.job.base_commit, self.rt, scratch=self._scratch(run, role_id))
+            policy = Policy(workspace, role, protected=run.test_files if role_id == "coder" else ())
+            run.toolboxes[role_id] = ToolBox(workspace, policy, log)
             run.sessions[role_id] = self.runner_for(role_id).open(role, run.toolboxes[role_id], log)
         result = run.sessions[role_id].send(message)
         if fault := run.toolboxes[role_id].fault:  # whatever the role went on to say or hand in after that

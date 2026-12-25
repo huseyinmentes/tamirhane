@@ -1,5 +1,6 @@
 import dataclasses
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,26 @@ def test_paths_inside_the_tree_are_accepted(ws, path):
 def test_paths_that_leave_the_tree_or_touch_git_are_refused(ws, path):
     with pytest.raises(WorkspaceError):
         ws.resolve(path)
+
+
+def test_the_paths_that_a_command_sees_name_the_same_files(ws):
+    """Commands run in /work and print such paths, so models hand them to the file tools too."""
+    assert ws.relative("/work/app/settings.txt") == "app/settings.txt" and ws.relative("/work") == "." and ws.relative("/work/") == "."
+    assert ws.read_file("/work/app/settings.txt") == ws.read_file("app/settings.txt")
+
+
+@pytest.mark.parametrize("path", ["/work/../secret.txt", "/work//etc/passwd", "/work/.git/config", "/workshop/x", "/work/~/x/../../../y"])
+def test_such_a_path_opens_nothing_else(ws, path):
+    with pytest.raises(WorkspaceError):
+        ws.resolve(path)
+
+
+def test_a_path_in_tmp_is_refused_with_the_way_to_get_there(ws):
+    with pytest.raises(WorkspaceError, match="run_command"):
+        ws.write_file("/tmp/try.py", "print(1)")
+    with pytest.raises(WorkspaceError) as refused:
+        ws.write_file("/etc/try.py", "print(1)")
+    assert "run_command" not in str(refused.value)
 
 
 def test_symlink_that_points_outside_is_refused(ws, tmp_path):
@@ -140,6 +161,18 @@ def test_replace_in_file_needs_exactly_one_match(ws):
     assert (ws.tree.path / "app/settings.txt").read_text() == "greeting=hello\nfarewell=bye\ncount=3\n"
 
 
+def test_delete_file_takes_a_file_away(ws):
+    ws.write_file("checks/test_new.txt", "test_x count 3\n")
+    assert ws.delete_file("checks/test_new.txt") == "deleted checks/test_new.txt\n"
+    assert ws.tree.changed_files() == []
+    with pytest.raises(WorkspaceError, match="no such file"):
+        ws.delete_file("checks/test_new.txt")
+    with pytest.raises(WorkspaceError, match="is a directory"):
+        ws.delete_file("checks")
+    with pytest.raises(WorkspaceError):
+        ws.delete_file("../outside.txt")
+
+
 # --- tests and commands ----------------------------------------------------------------------------------
 
 
@@ -165,6 +198,13 @@ def test_run_tests_can_run_chosen_files(ws):
         ws.run_tests(["checks/test_missing.txt"])
     with pytest.raises(WorkspaceError):
         ws.run_tests(["../outside.txt"])
+
+
+def test_run_tests_takes_the_whole_file_of_a_test_that_is_named_as_for_pytest(ws):
+    report = ws.run_tests(["checks/test_other.txt::test_count", "checks/test_other.txt::test_more"])
+    assert ws.rt.runner.calls[-1] == ("agent-tests", ("checks/test_other.txt",))
+    assert report.startswith("completed in 0.0 s: 1 tests, 1 passed") and "::" in report.splitlines()[-1]
+    assert "::" not in ws.run_tests(["checks/test_other.txt"])
 
 
 def test_run_tests_works_on_a_copy_that_is_thrown_away(ws):
@@ -210,6 +250,76 @@ def after(ws, act) -> str:
     return ws.run_command("whatever")
 
 
+class Mounted(Shell):
+    """A sandbox whose command is a Python function on all its folders: target path -> where it is here."""
+
+    def prepare_dir(self, path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+
+    def run(self, image, command, *, mounts=(), **options) -> ExecResult:
+        return ExecResult(0, self.act({mount.target: mount.source for mount in mounts}) or "", 0.1, False)
+
+
+class LocalShell(Shell):
+    """A sandbox that runs the command for real, on this machine: for commands that are written in this file."""
+
+    def __init__(self):
+        pass
+
+    def run(self, image, command, *, mounts=(), **options) -> ExecResult:
+        work = next(mount.source for mount in mounts if mount.target == "/work")
+        done = subprocess.run(["sh", "-c", command], cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return ExecResult(done.returncode, done.stdout, 0.1, False)
+
+
+def built(ws, *commands, first=True):
+    ws.recipe = dataclasses.replace(ws.recipe, build_commands=commands, build_before_commands=first)
+    ws.rt = dataclasses.replace(ws.rt, sandbox=LocalShell(), envs=NoEnvs())
+    return ws
+
+
+def test_a_command_finds_the_build_of_the_source_as_it_is_now(ws):
+    """What one command builds is gone for the next one, so the next one would look for it in vain."""
+    built(ws, "mkdir build", "cp app/settings.txt build/out.txt && echo building")
+    assert ws.run_command("head -1 build/out.txt") == "exit code 0 in 0.1 s\ngreeting=helo\n"
+    ws.replace_in_file("app/settings.txt", "greeting=helo", "greeting=hello")
+    assert ws.run_command("head -1 build/out.txt\nexit 3") == "exit code 3 in 0.1 s\ngreeting=hello\n"
+    assert "No such file" in built(ws, "mkdir build", first=False).run_command("ls build")  # only where the recipe asks for it
+
+
+def test_a_build_that_fails_is_shown_and_the_command_runs_all_the_same(ws):
+    answer = built(ws, "echo 'src/x.ts:7: syntax error' >&2; false", "echo never").run_command("echo still here; ls app")
+    assert answer.startswith("exit code 0 in 0.1 s\n[The build failed: ") and "never" not in answer.splitlines()
+    assert answer.index("syntax error") < answer.index("still here") < answer.index("settings.txt")
+
+
+def test_what_a_command_puts_in_tmp_is_there_for_the_next_one(ws, tmp_path):
+    def act(folders):
+        scratch = folders["/tmp"]
+        found = (scratch / "try.py").read_text() if (scratch / "try.py").exists() else "nothing yet"
+        (scratch / "try.py").write_text("print(1)")
+        return found
+
+    ws.scratch = tmp_path / "scratch"
+    ws.rt = dataclasses.replace(ws.rt, sandbox=Mounted(act), envs=NoEnvs())
+    assert ws.run_command("first") == "exit code 0 in 0.1 s\nnothing yet\n"
+    assert ws.run_command("second") == "exit code 0 in 0.1 s\nprint(1)\n"
+    assert not (ws.root / "try.py").exists()
+
+
+def test_without_a_scratch_folder_the_sandbox_keeps_its_own_tmp(ws):
+    seen = []
+    ws.rt = dataclasses.replace(ws.rt, sandbox=Mounted(lambda folders: seen.append(set(folders))), envs=NoEnvs())
+    ws.run_command("true")
+    assert seen == [{"/work"}]
+
+
+def test_a_lost_file_comes_with_the_place_where_it_would_have_been_kept(ws, tmp_path):
+    assert "/tmp" not in after(ws, lambda work: (work / "try.py").write_text("x") and None)  # nothing is kept there without a scratch folder
+    ws.scratch = tmp_path / "scratch"
+    assert "/tmp" in after(ws, lambda work: (work / "try.py").write_text("x") and None).splitlines()[-1]
+
+
 def test_run_command_says_which_files_were_lost_with_its_copy(ws):
     def act(work: Path):
         (work / "try.py").write_text("print(1)\n")
@@ -221,7 +331,7 @@ def test_run_command_says_which_files_were_lost_with_its_copy(ws):
     assert answer.startswith("exit code 0 in 0.1 s\ndone\n")
     note = answer.splitlines()[-1]
     assert "README.md (deleted), app/settings.txt (changed), try.py (new)" in note
-    assert "write_file" in note and "replace_in_file" in note
+    assert "write_file" in note and "replace_in_file" in note and "delete_file" in note
     assert ws.tree.changed_files() == []
 
 

@@ -19,7 +19,8 @@ def test_tool_outside_the_role_is_denied(ws):
 
 @pytest.mark.parametrize("role", ["planner", "reviewer"])
 def test_read_only_roles_cannot_write_anything(ws, role):
-    for tool, args in (("write_file", {"path": "notes.txt", "content": "x"}), ("replace_in_file", {"path": "README.md", "old": "a", "new": "b"})):
+    for tool, args in (("write_file", {"path": "notes.txt", "content": "x"}), ("replace_in_file", {"path": "README.md", "old": "a", "new": "b"}),
+                       ("delete_file", {"path": "notes.txt"})):
         assert not policy(ws, role).check(tool, args).allowed
     assert policy(ws, role).check("read_file", {"path": "app/settings.txt"}).allowed
 
@@ -57,11 +58,34 @@ def test_nobody_writes_the_file_that_decides_how_git_shows_changes(ws, role, pat
     assert not denied.allowed and ".gitattributes" in denied.reason
 
 
+@pytest.mark.parametrize("role, own, theirs", [("test_author", "checks/test_new.txt", "checks/test_main.txt"), ("coder", "app/new.txt", "app/settings.txt"),
+                                               ("solo", "try.py", "README.md")])
+def test_a_role_deletes_only_what_was_added_in_this_job(ws, role, own, theirs):
+    ws.write_file(own, "x\n")
+    assert policy(ws, role).check("delete_file", {"path": own}).allowed
+    denied = policy(ws, role).check("delete_file", {"path": theirs})
+    assert not denied.allowed and theirs in denied.reason and "belongs to the repository" in denied.reason
+
+
+def test_the_new_test_can_be_deleted_by_its_author_and_not_by_the_coder(ws):
+    ws.write_file("checks/test_new.txt", "x\n")
+    ws.tree.checkpoint()  # handed in, and the author is asked to look again
+    assert policy(ws, "test_author").check("delete_file", {"path": "checks/test_new.txt"}).allowed
+    denied = policy(ws, "coder").check("delete_file", {"path": "checks/test_new.txt"})
+    assert not denied.allowed and "read-only for the coder" in denied.reason
+
+
 def test_test_file_reached_through_a_link_is_still_a_test_file(ws):
     os.symlink(ws.tree.path / "checks", ws.tree.path / "alias")
     denied = policy(ws, "coder").check("write_file", {"path": "alias/test_main.txt", "content": ""})
     assert not denied.allowed and "checks/test_main.txt" in denied.reason
     assert policy(ws, "test_author").check("write_file", {"path": "alias/test_main.txt", "content": ""}).allowed
+
+
+def test_a_path_as_commands_see_it_is_judged_by_where_it_leads(ws):
+    assert policy(ws, "coder").check("write_file", {"path": "/work/app/settings.txt"}).allowed
+    for role, path in [("coder", "/work/checks/test_main.txt"), ("test_author", "/work/app/settings.txt"), ("coder", "/work/conftest.py")]:
+        assert not policy(ws, role).check("write_file", {"path": path}).allowed
 
 
 @pytest.mark.parametrize("path", ["../outside.txt", "/etc/passwd", ".git/hooks/pre-commit", "", None, 7])

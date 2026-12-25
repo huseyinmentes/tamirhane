@@ -14,9 +14,11 @@ import pytest
 from tamirhane.config import load_settings
 from tamirhane.envs import EnvStore
 from tamirhane.gate import Gate
+from tamirhane.runtime import build_runtime
 from tamirhane.sandbox import Mount, Sandbox
 from tamirhane.testrun import BaselineStore, TestRunner
-from tamirhane.tree import RepoCache
+from tamirhane.tree import RepoCache, Tree
+from tamirhane.workspace import Workspace
 
 pytestmark = pytest.mark.docker
 IMAGE = "alpine:3"
@@ -47,6 +49,14 @@ def test_an_empty_folder_stays_writable_when_it_is_the_working_directory(volume_
                          timeout_s=60, writable_root=True)
     assert (result.exit_code, result.output.strip()) == (0, "made")
     assert (folder / "include").is_dir()
+
+
+def test_a_role_keeps_its_scratch_files_on_the_data_volume(volume_settings, pyrepo):
+    rt = build_runtime(volume_settings)
+    tree = Tree.create(rt.cache, pyrepo.recipe, pyrepo.base, volume_settings.home / "jobs" / "j1" / "tree")
+    ws = Workspace(tree, pyrepo.recipe, pyrepo.base, rt, scratch=volume_settings.home / "jobs" / "j1" / "tmp-coder")
+    assert ws.run_command("echo kept > /tmp/note.txt").startswith("exit code 0")
+    assert ws.run_command("cat /tmp/note.txt && rm /tmp/note.txt").splitlines()[1] == "kept"
 
 
 def test_the_gate_runs_on_the_data_volume(volume_settings, pyrepo):

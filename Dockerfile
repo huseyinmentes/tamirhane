@@ -21,6 +21,9 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     && rm -rf /src \
     && ln -s "$(python -c 'import claude_agent_sdk, pathlib; print(pathlib.Path(claude_agent_sdk.__file__).parent / "_bundled" / "claude")')" /usr/local/bin/claude
 
+# Claude Code modele hangi klasörde çalıştığını söyler; kum havuzundaki adla aynı olsun diye boş bir /work durur.
+RUN mkdir /work
+
 WORKDIR /app
 # Görevler, sınav sonuçları ve kayıtlar. compose.yaml bu klasörün üstüne depodaki data/ klasörünü bağlar.
 COPY data ./data

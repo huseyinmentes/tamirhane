@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 _READ = ("list_files", "read_file", "search")
-_WRITE = ("write_file", "replace_in_file")
+_WRITE = ("write_file", "replace_in_file", "delete_file")
 _RUN = ("run_tests", "run_command")
 
 
@@ -30,7 +30,7 @@ class RoleSpec:
 
 _HOW = """How you work:
 - You act only through the tools. The repository is checked out for you; every path is relative to its root.
-- run_tests and run_command execute in a sandbox without network access, on a copy of the files. Whatever a command writes is thrown away: files change only through write_file and replace_in_file.
+- run_tests and run_command execute in a sandbox without network access, on a copy of the repository at /work, the current directory there. What a command changes in it is thrown away: files change only through write_file, replace_in_file and delete_file. Scratch files belong in /tmp, which is kept between your commands.
 - Rules outside your control decide what each role may do. A call that answers "denied" will stay denied; do not look for a way around it.
 - Look at the code and run things instead of guessing.
 - You have at most {turns} turns for your part. One answer of yours is one turn, however many tools it calls, so ask for things that belong together in one answer.
