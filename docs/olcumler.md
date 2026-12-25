@@ -1,6 +1,6 @@
 # Ölçümler, ayrıntısıyla
 
-README'deki sonuçların arkası. Buradaki her sayı `data/` ya da `docs/kanit/` altındaki bir dosyadan gelir; dosyanın yeri bölümün içinde yazar. Puanı hiçbir yerde bir model vermez: ajanların işini, bakımcının yazdığı ve ajanlara hiç gösterilmeyen testler puanlar.
+README'deki sonuçların arkası. Buradaki her sayı `data/` ya da `docs/kanit/` altındaki bir dosyadan gelir; dosyanın yeri bölümün içinde yazar. Puanı hiçbir yerde bir model vermez: ajanların işini, bakımcının yazdığı ve ajanlara hiç gösterilmeyen testler puanlar. “Doğru” her yerde bu demektir: o testlerden geçti. Kusursuz demek değildir; bir görevde aradaki farkı [ayrıca ölçtük](kanit/gozden-geciren/OKU.md).
 
 - [Kapı açık ve kapalı: iki model, üç düzen](#kapı-açık-ve-kapalı-iki-model-üç-düzen)
 - [Hata zaten onarılmışken](#hata-zaten-onarılmışken)
@@ -33,7 +33,7 @@ Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkas�
 
 Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri karşılaştırmak içindir, fatura değildir. Koşular Claude planıyla yapıldı.
 
-**Önünüze gelen yanlış iş 4'ten 1'e indi, doğru iş azalmadı.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Arkasına kapı konunca 15 iş geldi, 14'ü doğruydu. Aradaki işler “Takıldı”ya gitti: yanlış bir onarım yerine, nerede kaldığı yazılı bir “olmadı”.
+**Kapılı düzende önünüze gelen yanlış iş 4'ten 1'e indi, doğru iş azalmadı.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Kapılı düzende 15 iş geldi, 14'ü doğruydu. Aradaki işler “Takıldı”ya gitti: yanlış bir onarım yerine, nerede kaldığı yazılı bir “olmadı”.
 
 **Bunu kapının “hayır”ı tek başına yapmadı.** Kapı ilk teslimlerin üçünü geri çevirdi; ikisi doğru onarımdı, yalnız var olan testleri de kaldırmışlardı. İki şey daha iş gördü. Kapılı ajandan baştan hatayı yakalayan bir test istenir; bunu onarımıyla bir araya getiremeyen ajan tur sınırında durur, “bitti” diyemez. Kapıdan geçen işte de kaydın kendi örneği koşulur: `loguru-089ab367`'nin yanlış onarımını kapı değil o örnek yakalattı ([docs/kanit/ikinci-bakis/](kanit/ikinci-bakis/OKU.md)).
 
@@ -58,11 +58,11 @@ Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri kar
 | 20 görevin toplam süresi | 42 dakika | 129 dakika | 142 dakika |
 | 20 görevin yaklaşık liste fiyatı | 0,36 USD | 0,60 USD | 0,55 USD |
 
-**Bu modelde kapı doğruluk eklemedi, kanıt ekledi.** Üç düzende de önünüze yanlış iş gelmedi. Kapısız ajanın 20 işinden 7'sinin yanında hatayı yakalayan bir test yoktu; doğru olduklarını ancak bakımcının saklı testleriyle biliyoruz, gerçek bir işte elinizde o testler olmaz. Kapılı iki düzende gelen 39 işin 39'u beş denetimden geçmişti. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı.
+**Bu modelde kapı doğruluk eklemedi, kanıt ekledi.** Üç düzende de gelen her iş saklı testlerden geçti. Kapısız ajanın 20 işinden 7'sinin yanında hatayı yakalayan bir test yoktu. Ondan böyle bir test istenmemişti; istense bu sayı büyük olasılıkla küçülürdü, o yüzden 7'yi modelin bir kusuru diye okumayın. O yedi işin doğru olduğunu ancak bakımcının saklı testleriyle biliyoruz, gerçek bir işte elinizde o testler olmaz. Kapılı iki düzende gelen 39 işin 39'u beş denetimden geçmişti. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı.
 
 **Tek yanlış “bitti”yi kapı değil, kaydın kendi örneği yakaladı.** `loguru-089ab367`'yi bu model de bir kez ters okudu (iş `471085f171`). Testi ile onarımı aynı yanlışa uyduğu için kapı geçirdi. Kaydın örneğinde önceden çalışan iki satır artık hata verince iş bir kez geri gitti; ajan okumasını çevirdi ve doğrusunu teslim etti.
 
-**Ekibin çıkaramadığı tek iş, saklı testlerin göremediği bir işti.** `marked-68d3dc4f`'te gözden geçiren onarımı iki kez geri çevirdi. Saklı testlere göre iki onarım da doğruydu. Karşılaştırınca gözden geçiren haklı çıktı: ilki önceden doğru çalışan satırları bozuyor, ikincisi hatanın bir bölümünü bırakıyordu ([docs/kanit/gozden-geciren/](kanit/gozden-geciren/OKU.md)).
+**Ekibin çıkaramadığı tek iş, saklı testlerin göremediği bir işti.** `marked-68d3dc4f`'te gözden geçiren onarımı iki kez geri çevirdi. Saklı testlere göre iki onarım da doğruydu. Karşılaştırınca gözden geçiren haklı çıktı: ilki önceden doğru çalışan satırları bozuyor, ikincisi hatanın bir bölümünü bırakıyordu ([docs/kanit/gozden-geciren/](kanit/gozden-geciren/OKU.md)). Aynı görevin öbür koşularda teslim edilen ve saklı testlerden geçen yedi onarımından altısı da önceden doğru çalışan satırları bozuyor (100.000 rastgele satırda 1 ile 34). Tablolarda “doğru” sayılı durdular: ölçü saklı testlerdir, sonradan değiştirilmedi.
 
 **Kapının iki “hayır”ı doğru onarımlaraydı.** İkisinde de ajan var olan bir testin parametrelerini değiştirmiş, eski testlerin adları bu yüzden kaybolmuştu. İki iş de düzeltilip teslim edildi.
 
@@ -195,6 +195,7 @@ Tablonun son dört satırı yukarıdaki 240 koşudan sonra değişti; o sayılar
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 15 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
 - Kapı deponun kendi testlerine dayanır. Ölçülen iki deponun da çok testi var (loguru 1804, marked yaklaşık 2230). Testi az bir depoda “öbür testler bozulmadı” denetimi daha az yer görür, geçen hiçbir test yoksa kapı karar vermez ([ne gerekiyor](../README.md#kendi-deponuz)). Testi az bir depoda ölçüm yapılmadı.
+- Claude dışındaki kanıt ince. Ücretsiz Gemini modelleriyle, araçlar düzeltilmeden önce 13 ölçüm koşusu yapıldı (3.1 Flash-Lite 9, 3.5 Flash-Lite 4; `docs/kanit/arac-kusurlari/once/`), 3.5 ile dört canlı iş de var (`data/kayitlar/`). Doğru teslim edilen işler üç küçük hatada toplanıyor (`loguru-e63fe537`, `loguru-0c9c8141`, `loguru-5a371fa0`).
 - Ajanlar iki depoda ve iki dilde ölçüldü. Üçüncü dilde (Go) yalnız model gerektirmeyen denemeler koşuldu. Başka bir depo için [bir tarif](../README.md#kendi-deponuz) yazmak gerekir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Bu sürüm PR'ı sizin yerinize açmaz. Onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.

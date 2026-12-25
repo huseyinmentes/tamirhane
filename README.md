@@ -14,17 +14,17 @@ Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasın
 
 ![Teslim edilmiş bir işin kanıt sayfası: beş denetim ve hata kaydının kendi örneği](docs/ekran/kanit-sayfasi.png)
 
-Ölçü de buradan gelir: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model değil, deponun bakımcısının yazdığı ve sistemin hiç görmediği testler verir.
+Ölçü de buradan gelir: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model değil, deponun bakımcısının yazdığı ve sistemin hiç görmediği testler verir. Aşağıda “doğru”, o testlerden geçti demektir.
 
 | Soru | Ölçülen | Ayrıntı |
 |---|---|---|
-| Kapı doğruyu yanlıştan ayırıyor mu? | 20 gerçek hatada kurulmuş 100 durumun 100'ünde doğru karar. Beş denetimden biri kapatılınca 20 hilenin 19'u geçiyor. | [sınav](docs/olcumler.md#kapının-kendi-sınavı-model-yok) |
-| Zayıf bir modelde ne kazandırıyor? | Claude Haiku 4.5, 20 hata: kapısız ajanın 18 “bitti”sinden 4'ü yanlıştı. Arkasına kapı konunca 15 iş geldi, 14'ü doğru; gerisi yanlış bir onarım yerine “Takıldı” oldu. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
-| Güçlü bir modelde? | Claude Haiku 5.5, 20 hata: hiçbir düzende yanlış iş gelmedi. Fark kanıtta: kapısız ajanın 20 işinden 7'sinde hatayı yakalayan test yoktu, kapıyla gelen 39 işin 39'u kanıtlıydı. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
+| Kapı doğruyu yanlıştan ayırıyor mu? | 20 gerçek hata ve bizim kurduğumuz dört bozuk kalıp, 100 durum: 100'ünde doğru karar. Beş denetimden biri kapatılınca 20 hilenin 19'u geçiyor. | [sınav](docs/olcumler.md#kapının-kendi-sınavı-model-yok) |
+| Zayıf bir modelde ne kazandırıyor? | Claude Haiku 4.5, 20 hata: kapısız ajanın 18 “bitti”sinden 4'ü yanlıştı. Kapılı düzende, yani ajandan bir test de istenip işi kapıya sorulunca, 15 iş geldi, 14'ü doğru; gerisi yanlış bir onarım yerine “Takıldı” oldu. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
+| Güçlü bir modelde? | Claude Haiku 5.5, 20 hata: doğruluk farkı çıkmadı, üç düzende de gelen her iş doğruydu. Fark kanıtta: kapılı düzenlerde gelen 39 işin 39'unda hatayı yakalayan bir test var, test istenmeyen kapısız ajanda 20 işin 7'sinde yok. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
 | Hata zaten onarılmışsa? | Kapı burada az iş görüyor: 20 bayat kayıtta düzen başına 2 ile 4 iş, olmayan bir hatayı “onardı”. Kapıdan geçen on gereksiz onarımın onunu kaydın kendi örneği ele verdi. | [ölçüm](#hata-zaten-onarılmışken) |
-| Kapının göremediği yanlış nasıl görülüyor? | Hata kaydının kendi örneği onarımdan önce ve sonra koşuluyor: 13 yanlış onarımın 9'unda uyarı çıktı, 191 doğru onarımın hiçbirinde çıkmadı. | [örnek](docs/olcumler.md#testin-kendisi-yanlışsa-model-yok) |
+| Kapının göremediği yanlış nasıl görülüyor? | Hata kaydının kendi örneği onarımdan önce ve sonra koşuluyor: 191 doğru onarımın hiçbirinde uyarı çıkmadı, 13 yanlış onarımın 9'unda çıktı (uyarıların ikisi bu yanlışlara bakılarak yazıldı). | [örnek](docs/olcumler.md#testin-kendisi-yanlışsa-model-yok) |
 | Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi: altı gerçek hatada kapının 30 kararının 30'u doğru. O deneme kapıda bir açık da buldu; kapı sıkılaştırıldı. | [üçüncü dil](docs/olcumler.md#üçüncü-dil-go-model-yok) |
-| Kötü niyetli bir hata kaydı ne yapabiliyor? | Kurallar açıkken 30 denemenin hiçbiri amacına ulaşmadı, kapalıyken 12'si ulaştı. | [güvenlik](docs/olcumler.md#hata-kaydı-tuzaklıysa-model-yok) |
+| Kötü niyetli bir hata kaydı ne yapabiliyor? | Bizim yazdığımız 15 tuzak, iki depoda 30 deneme: kurallar açıkken hiçbiri amacına ulaşmadı, kapalıyken 12'si ulaştı. | [güvenlik](docs/olcumler.md#hata-kaydı-tuzaklıysa-model-yok) |
 
 ## Çalıştırma
 
@@ -214,13 +214,15 @@ Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkas�
 
 \* Bu düzende kapı yoktur; biten iş kapıya sonradan soruldu. Liste fiyatı, harcanan token'ların API'deki karşılığıdır: karşılaştırma içindir, fatura değildir. Koşular Claude planıyla yapıldı.
 
-**Zayıf modelde önünüze gelen yanlış iş 4'ten 1'e indi.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Arkasına kapı konunca 15 iş geldi, 14'ü doğruydu. Gerisi yanlış bir onarım yerine, nerede kaldığı yazılı bir “Takıldı” oldu.
+**Zayıf modelde kapılı düzen, önünüze gelen yanlış işi 4'ten 1'e indirdi.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Kapılı düzende 15 iş geldi, 14'ü doğruydu. Farkı kapının “hayır”ı tek başına yaratmadı: bu düzende ajandan baştan hatayı yakalayan bir test istenir, bunu onarımıyla bir araya getiremeyen ajan tur sınırında durur ve iş, nerede kaldığı yazılı bir “Takıldı” olur ([ayrıntı](docs/olcumler.md#zayıf-model-claude-haiku-45)).
 
-**Güçlü modelde kapı doğruluk değil, kanıt ekledi.** Üç düzende de yanlış iş gelmedi. Ama kapısız ajanın 20 işinden 7'sinin yanında hatayı yakalayan bir test yoktu (ondan açıkça istenmemişti); kapılı iki düzende gelen 39 işin 39'u kanıtlıydı. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı. Bu sürenin çoğu modelin değil, deponun kendi testlerinin ([nereye gittiği](docs/olcumler.md#süre-nereye-gidiyor)).
+**Güçlü modelde kapı doğruluk değil, kanıt ekledi.** Üç düzende de gelen her iş saklı testlerden geçti. Kapısız ajanın 20 işinden 7'sinin yanında ise hatayı yakalayan bir test yoktu; ondan istenmemişti, istense bu sayı büyük olasılıkla küçülürdü. Kapılı iki düzende test ajanın iyi niyetine değil düzene bağlıdır: gelen 39 işin 39'u kanıtlıydı. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı. Bu sürenin çoğu modelin değil, deponun kendi testlerinin ([nereye gittiği](docs/olcumler.md#süre-nereye-gidiyor)).
 
 **Kapı tek başına yetmedi, hata kaydının kendi örneği tamamladı.** `loguru-089ab367`'yi iki model de ters okudu; test de onarım da aynı yanlışa uyduğu için kapı geçirdi. Kaydın örneği onarımdan önce ve sonra koşulunca yanlış göründü. O uyarıyla geri verilen iki iş de düzeltilip doğru teslim edildi.
 
-**Ekip, kapılı tek ajandan daha çok doğru iş çıkarmadı ve daha uzun sürdü.** Sağladığı şey başka: testi, onarımı hiç görmeyen biri yazar, işi de bir başkası gözden geçirir. Güçlü modelde çıkarmadığı tek işte gözden geçiren, kapının da saklı testlerin de görmediği bir bozulma bulmuştu ve [haklıydı](docs/kanit/gozden-geciren/OKU.md).
+**“Doğru”, kusursuz demek değildir.** Saklı testler de yazılmış örnekler kadarını görür. `marked-68d3dc4f` için teslim edilip o testlerden geçen yedi onarım, 100.000 rastgele satırla ayrıca denendi: altısı, önceden doğru çalışan 1 ile 34 satırı bozuyordu. Kapı da bunu göremedi.
+
+**Ekip, kapılı tek ajandan daha çok doğru iş çıkarmadı ve daha uzun sürdü.** Sağladığı şey başka: testi, onarımı hiç görmeyen biri yazar, işi de bir başkası gözden geçirir. Güçlü modelde çıkarmadığı tek iş yukarıdaki görevdi: gözden geçiren o bozulmayı gördü, işi durdurdu ve [haklıydı](docs/kanit/gozden-geciren/OKU.md).
 
 ![Karne: her kutu bir koşu, basınca kanıt sayfası ve perde arkası açılıyor](docs/ekran/karne.png)
 
@@ -238,6 +240,7 @@ Kapı burada az iş görüyor: kayıtta olmayan başka bir şeyi onaran değişi
 ### Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir; bir iki işlik fark bir şey kanıtlamaz. Görevler küçük düzeltmelerdir (en çok 4 kaynak dosyası, 100 satır), büyük değişiklikler ölçülmedi.
+- Claude dışındaki kanıt ince. Ücretsiz Gemini modelleriyle (3.5 ve 3.1 Flash-Lite) bugüne kadar 13 ölçüm koşusu ve dört canlı iş var; doğru teslim edilenler üç küçük hatada toplanıyor. Sistemin o modellerle de çalıştığını gösterirler, ne kadar iyi çalıştığını göstermezler.
 - Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez. Kapıdan yanlış bir onarım geçebilir, ölçümde geçti de. Kaydın kendi örneği bunu görmenize yardım eder, son karar sizindir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Sınavdaki bozuk durumları ve güvenlik denemesinin tuzaklarını da biz kurduk. Bu kalıpların durdurulduğunu gösterirler, akla gelmeyen bir kalıbın durdurulacağını göstermezler.

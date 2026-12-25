@@ -1,6 +1,6 @@
 # INTENT
 
-> Bu metin proje sahibinin notlarındaki koşullardan çıkarıldı ve 25 Aralık 2026'da onun onayıyla sabitlendi. Sonradan tek bir yeri, yine onun kararıyla değişti (26 Aralık 2026): 4. ölçütteki riskli adım “PR açmak” idi, “yamanın dışarı çıkması” oldu. Değerlendirme bu dosyaya göre yapılır.
+> Bu metin proje sahibinin notlarındaki koşullardan çıkarıldı ve 25 Aralık 2026'da onun onayıyla sabitlendi. Sonradan tek bir yeri, yine onun kararıyla değişti (aynı gün): 4. ölçütteki riskli adım “PR açmak” idi, “yamanın dışarı çıkması” oldu. Değerlendirme bu dosyaya göre yapılır.
 
 **Neden.** Kod yazan ajanlar “bitti” dediğinde elimde bunun kanıtı olmuyor. Sıradan bir yapay zekâ kullanıcısı bunu fark etmiyor: testler geçiyor görünüyor, ama o testlerin hatayı gerçekten yakalayıp yakalamadığına kimse bakmıyor. Bir yazılımcı olarak ajanı gerçek bir depoda güvenle çalıştırmak ve “bitti” sözünün arkasında kanıt görmek istiyorum.
 
