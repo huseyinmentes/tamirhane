@@ -352,7 +352,10 @@ def test_a_measured_run_that_was_picked_as_a_recording_stays_on_the_board(toy, t
         (site.data / "kayitlar").mkdir(parents=True)
         (site.data / "kayitlar" / f"{job}.json").write_text(json.dumps(other.export_job(job)), encoding="utf-8")
 
-    assert [row["title"] for row in Site(toy, tmp_path, before=before).client.get("/api/jobs").json()] == ["Örnek kayıt"]
+    client = Site(toy, tmp_path, before=before).client
+    row, = client.get("/api/jobs").json()
+    assert row["title"] == "Örnek kayıt" and row["bench"] is None  # shown as a recording, not as a part of its measurement
+    assert client.get(f"/api/jobs/{row['id']}").json()["job"]["bench"] is None
 
 
 def test_an_ordinary_job_has_no_measured_result(site):

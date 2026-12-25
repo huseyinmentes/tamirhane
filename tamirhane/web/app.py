@@ -190,8 +190,13 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
         """A finished run of a measurement: there are many of them, and their place is the report card, not the board."""
         return bool(job.config.get("bench")) and job.state in OVER and job.id not in picked
 
+    def as_shown(row: dict) -> dict:
+        """A run that was picked as a recording is shown as one, not as a part of its measurement."""
+        return {**row, "bench": None} if row["id"] in picked else row
+
     def page(job_id: str) -> dict:
-        return {**evidence(known(job_id), store.events(job_id, limit=-1)), "measured": measured(data, job_id)}
+        found = evidence(known(job_id), store.events(job_id, limit=-1))
+        return {**found, "job": as_shown(found["job"]), "measured": measured(data, job_id)}
 
     @app.get("/api/health")
     def health() -> dict:
@@ -226,7 +231,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
 
     @app.get("/api/jobs")
     def job_list() -> list[dict]:
-        return [board_row(job, store.events(job.id, limit=-1, kinds=("state", "gate", "usage", "hook", "outcome", "review")))
+        return [as_shown(board_row(job, store.events(job.id, limit=-1, kinds=("state", "gate", "usage", "hook", "outcome", "review"))))
                 for job in store.jobs() if not on_the_card(job)]
 
     @app.post("/api/jobs", status_code=201)

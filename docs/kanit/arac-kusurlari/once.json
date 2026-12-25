@@ -1,0 +1,103 @@
+{
+ "Claude Haiku 4.5": {
+  "kosu": 28,
+  "cagri": 1870,
+  "komut": 642,
+  "klasor": 43,
+  "yol": 2,
+  "tmp": 2,
+  "derleme": 80,
+  "test_adi": 6,
+  "bosa": 133,
+  "kusurlu_kosu": 27,
+  "silemeyen_kosu": 6,
+  "arama": 220,
+  "bos_arama": 50,
+  "oturum": {
+   "solo": 15,
+   "planner": 13,
+   "test_author": 13,
+   "coder": 7,
+   "reviewer": 4
+  },
+  "tur_sinirinda_biten": {
+   "solo": 3,
+   "planner": 4,
+   "test_author": 8
+  }
+ },
+ "Claude Haiku 5.5": {
+  "kosu": 40,
+  "cagri": 1162,
+  "komut": 321,
+  "klasor": 23,
+  "yol": 0,
+  "tmp": 25,
+  "derleme": 17,
+  "test_adi": 0,
+  "bosa": 65,
+  "kusurlu_kosu": 22,
+  "silemeyen_kosu": 0,
+  "arama": 157,
+  "bos_arama": 5,
+  "oturum": {
+   "planner": 20,
+   "test_author": 24,
+   "coder": 24,
+   "reviewer": 22,
+   "solo": 20
+  },
+  "tur_sinirinda_biten": {}
+ },
+ "Gemini 3.1 Flash-Lite": {
+  "kosu": 9,
+  "cagri": 432,
+  "komut": 263,
+  "klasor": 0,
+  "yol": 0,
+  "tmp": 0,
+  "derleme": 0,
+  "test_adi": 0,
+  "bosa": 0,
+  "kusurlu_kosu": 0,
+  "silemeyen_kosu": 2,
+  "arama": 39,
+  "bos_arama": 7,
+  "oturum": {
+   "solo": 5,
+   "planner": 4,
+   "test_author": 4,
+   "coder": 3,
+   "reviewer": 3
+  },
+  "tur_sinirinda_biten": {
+   "solo": 2,
+   "test_author": 1
+  }
+ },
+ "Gemini 3.5 Flash-Lite": {
+  "kosu": 4,
+  "cagri": 258,
+  "komut": 54,
+  "klasor": 0,
+  "yol": 0,
+  "tmp": 0,
+  "derleme": 4,
+  "test_adi": 0,
+  "bosa": 4,
+  "kusurlu_kosu": 1,
+  "silemeyen_kosu": 0,
+  "arama": 99,
+  "bos_arama": 29,
+  "oturum": {
+   "solo": 1,
+   "planner": 3,
+   "test_author": 5,
+   "coder": 5,
+   "reviewer": 2
+  },
+  "tur_sinirinda_biten": {
+   "solo": 1
+  }
+ }
+}
