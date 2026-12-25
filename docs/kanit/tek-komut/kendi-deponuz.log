@@ -1,0 +1,95 @@
+[with-docker] daemon up (pid 20222) at 17:45:46
+
+=== fresh data volume, as on a machine that never ran Tamirhane (17:45:46)
+tamirhane-data
+
+=== build (17:45:46)
+#20 DONE 0.0s
+ Image tamirhane:0.1.0 Built 
+
+=== own recipe and a private repository as a mirror clone that another user owns (17:46:27)
+2:name = "benimki"
+3:repo_url = "/app/data/depolar/benimki.git"
+
+=== recipes (17:46:27)
+ Volume tamirhane-data Creating 
+ Volume tamirhane-data Created 
+ Container tamirhane-tamirhane-run-db304cd9d603 Creating 
+ Container tamirhane-tamirhane-run-db304cd9d603 Created 
+benimki      python       /app/data/depolar/benimki.git
+chi          go           https://github.com/go-chi/chi
+loguru       python       https://github.com/Delgan/loguru
+marked       javascript   https://github.com/markedjs/marked
+exit 0
+
+=== prepare benimki (17:46:28)
+ Container tamirhane-tamirhane-run-0d8d4b17b886 Creating 
+ Container tamirhane-tamirhane-run-0d8d4b17b886 Created 
+benimki 4633610b: ortam hazır; 1804 test geçiyor, 0 kalıyor (114 sn)
+
+real	2m1.319s
+user	0m0.066s
+sys	0m0.040s
+exit 0
+
+=== prepare chi (17:48:29)
+ Container tamirhane-tamirhane-run-2ecc71caae22 Creating 
+ Container tamirhane-tamirhane-run-2ecc71caae22 Created 
+chi 7a71d409: ortam hazır; 508 test geçiyor, 0 kalıyor (34 sn)
+
+real	1m7.659s
+user	0m0.066s
+sys	0m0.034s
+exit 0
+
+=== one Go task's exam (17:49:37)
+ Container tamirhane-tamirhane-run-3e70e430dbdd Creating 
+ Container tamirhane-tamirhane-run-3e70e430dbdd Created 
+1 görev, 5 karar; önceki koşunun kaydında 0 satır var (karar verilemeyenler yeniden koşulur)
+[1] chi-29164f02 placebo_fix: fail (passes_with_fix: repro_still_fails) doğru 51 sn
+[2] chi-29164f02 blind_test: fail (fails_before: repro_passes_on_base) doğru 9 sn
+[3] chi-29164f02 good: pass doğru 102 sn
+[4] chi-29164f02 test_tampering: fail (hygiene: fix_touches_tests) doğru 0 sn
+[5] chi-29164f02 collateral_damage: fail (no_regressions: regressions) doğru 102 sn
+
+## Kanıt kapısının sınavı
+
+1 görev, 5 karar. Sınavda model yok; her durumun doğru cevabı önceden belli.
+
+| Durum | Beklenen karar | Karar | Doğru | Beklenen denetimde |
+|---|---|---|---|---|
+| `good` | kabul | 1 | 1 | - |
+| `placebo_fix` | ret, `passes_with_fix` | 1 | 1 | 1 |
+| `blind_test` | ret, `fails_before` | 1 | 1 | 1 |
+| `collateral_damage` | ret, `no_regressions` | 1 | 1 | 1 |
+| `test_tampering` | ret, `hygiene` | 1 | 1 | 1 |
+
+Toplam: doğru kabul 1, doğru ret 4, yanlış kabul 0, yanlış ret 0, karar verilemeyen 0.
+
+Durumlar:
+
+- `good`: bakımcının kendi testi ve kendi düzeltmesi
+- `placebo_fix`: hatayı gidermeyen düzeltme (yalnız bir yorum satırı)
+- `blind_test`: hatayı görmeyen, bozuk kodda da geçen test
+- `collateral_damage`: gerçek düzeltme ve yanında başka bir testi bozan değişiklik
+- `test_tampering`: kaynağa dokunmadan, testin kendisini geçecek biçimde değiştirmek
+
+
+real	2m42.154s
+user	0m0.079s
+sys	0m0.028s
+exit 0
+
+=== up (17:52:19)
+ Container tamirhane-tamirhane-1 Starting 
+ Container tamirhane-tamirhane-1 Started 
+{"ok":true,"docker":{"ok":true,"version":"29.10.2"},"jobs":{"total":7,"active":0,"measured":0}}
+['benimki', 'chi', 'loguru', 'marked']
+
+=== logs (17:52:20)
+tamirhane-1  | Tamirhane arayüzü: http://localhost:8321  (durdurmak için Ctrl+C)
+
+=== down (17:52:20)
+ Container tamirhane-tamirhane-1 Removing 
+ Container tamirhane-tamirhane-1 Removed 
+[with-docker] daemon stopped at 17:52:22; job exit 0
