@@ -23,6 +23,7 @@ class Settings:
     ca_bundle: Path | None  # extra root certificates for the prepare step (corporate proxies)
     proxy_env: dict[str, str]  # passed to the prepare step only
     recipes_dir: Path | None = None  # the user's own recipes, next to the built-in ones
+    models_file: Path | None = None  # the user's own models, on top of the built-in ones
 
 
 def _clean(env: Mapping[str, str], key: str) -> str | None:
@@ -52,4 +53,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         ca_bundle=Path(ca_bundle) if ca_bundle else None,
         proxy_env={k: env[k] for k in _PROXY_KEYS if _clean(env, k)},
         recipes_dir=Path(recipes) if (recipes := _clean(env, "TAMIRHANE_RECIPES")) else None,
+        models_file=Path(models) if (models := _clean(env, "TAMIRHANE_MODELS")) else None,
     )

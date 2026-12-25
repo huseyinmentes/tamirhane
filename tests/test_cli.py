@@ -55,3 +55,47 @@ def test_unknown_recipe_is_a_clean_error(toy_cli, capsys):
 def test_unknown_task_is_a_clean_error(toy_cli, tmp_path, capsys):
     assert main(["gate", "--task", "toy-123", "--data", str(tmp_path / "data")]) == 2
     assert "toy-123" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- models
+
+OWN_MODELS = '''
+[dead-end]
+label = "Kapalı uç nokta"
+runner = "openai"
+model = "nothing"
+base_url = "http://127.0.0.1:9/v1"
+'''
+
+
+@pytest.fixture
+def own_models(tmp_path, monkeypatch):
+    path = tmp_path / "models.toml"
+    path.write_text(OWN_MODELS, encoding="utf-8")
+    monkeypatch.setenv("TAMIRHANE_MODELS", str(path))
+    return path
+
+
+def test_models_lists_builtin_and_own_models(own_models, capsys):
+    assert main(["models"]) == 0
+    out = capsys.readouterr().out
+    for word in ("gemini-flash-lite", "claude-opus", "Claude Opus 5.6", "dead-end", "Kapalı uç nokta", "http://127.0.0.1:9/v1"):
+        assert word in out
+
+
+def test_model_check_of_an_unknown_model_is_a_clean_error(own_models, capsys):
+    assert main(["model-check", "no-such-model"]) == 2
+    err = capsys.readouterr().err
+    assert "no-such-model" in err and "dead-end" in err and "gemini-flash-lite" in err
+
+
+def test_model_check_says_when_the_endpoint_cannot_be_used(own_models, capsys):
+    assert main(["model-check", "dead-end", "--retries", "0"]) == 1
+    out = capsys.readouterr().out
+    assert "dead-end" in out and "çalışmadı" in out and "ConnectError" in out
+
+
+def test_broken_model_file_is_a_clean_error(own_models, capsys):
+    own_models.write_text("[x]\nlabel = 'X'\n", encoding="utf-8")
+    assert main(["models"]) == 2
+    assert "runner" in capsys.readouterr().err

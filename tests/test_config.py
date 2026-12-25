@@ -12,6 +12,7 @@ def test_defaults_need_no_environment():
     assert s.prepare_network == "bridge"
     assert s.ca_bundle is None
     assert s.proxy_env == {}
+    assert s.models_file is None
 
 
 def test_environment_overrides(tmp_path):
@@ -27,9 +28,11 @@ def test_environment_overrides(tmp_path):
             "TAMIRHANE_SANDBOX_USER": "1234:1234",
             "HTTPS_PROXY": "http://127.0.0.1:9",
             "no_proxy": "localhost",
+            "TAMIRHANE_MODELS": "/etc/tamirhane/models.toml",
             "UNRELATED": "x",
         }
     )
+    assert s.models_file == Path("/etc/tamirhane/models.toml")
     assert s.home == (tmp_path / "data").resolve()
     assert s.volume == "th_data"
     assert (s.cpus, s.memory, s.pids_limit) == (1.5, "1g", 64)

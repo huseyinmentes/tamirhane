@@ -21,7 +21,7 @@ build-backend = "setuptools.build_meta"
 include = ["tamirhane*"]
 
 [tool.setuptools.package-data]
-tamirhane = ["recipes/*.toml"]
+tamirhane = ["recipes/*.toml", "models.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

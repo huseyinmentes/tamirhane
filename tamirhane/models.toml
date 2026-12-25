@@ -1,0 +1,44 @@
+# Tamirhane'nin hazır tanıdığı modeller.
+#
+# Kendi modelinizi eklemek için ayrı bir dosya yazın ve TAMIRHANE_MODELS ile yolunu verin;
+# oradaki kayıtlar buradakilerin üstüne yazılır. OpenAI uyumlu her uç nokta olur, örneğin:
+#
+#   [yerel-qwen]
+#   label = "Qwen (yerel, Ollama)"
+#   runner = "openai"
+#   model = "qwen3-coder"
+#   base_url = "http://localhost:11434/v1"
+#
+# api_key_env anahtarın kendisi değil, anahtarı taşıyan ortam değişkeninin adıdır (.env).
+# min_interval_s iki istek arasında bırakılacak en az süredir; ücretsiz katmanların dakikalık sınırı içindir.
+
+[gemini-flash-lite]
+label = "Gemini 3.5 Flash-Lite"
+runner = "openai"
+model = "gemini-3.5-flash-lite"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+min_interval_s = 4.0
+
+[gemini-flash]
+label = "Gemini 3.8 Flash"
+runner = "openai"
+model = "gemini-3.8-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+min_interval_s = 6.0
+
+[claude-opus]
+label = "Claude Opus 5.6"
+runner = "claude"
+model = "claude-opus-5-6"
+
+[claude-sonnet]
+label = "Claude Sonnet 5.6"
+runner = "claude"
+model = "claude-sonnet-5-6"
+
+[claude-haiku]
+label = "Claude Haiku 5.5"
+runner = "claude"
+model = "claude-haiku-5-5"

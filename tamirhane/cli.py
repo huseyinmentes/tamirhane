@@ -13,7 +13,10 @@ from pathlib import Path
 from tamirhane.envs import EnvError
 from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
 from tamirhane.gate import CHECK_IDS
+from tamirhane.config import load_settings
+from tamirhane.llm.probe import probe
 from tamirhane.miner import mine, validate
+from tamirhane.models import ModelError, ModelSpec, build_runner, load_models
 from tamirhane.recipe import RecipeError
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
@@ -205,6 +208,33 @@ def cmd_exam(args: argparse.Namespace) -> int:
     return 0
 
 
+def _model(model_id: str) -> ModelSpec:
+    models = load_models(load_settings().models_file)
+    if model_id not in models:
+        raise CliError(f"model bulunamadı: {model_id}; tanınan modeller: {', '.join(sorted(models))}")
+    return models[model_id]
+
+
+def cmd_models(args: argparse.Namespace) -> int:
+    for spec in load_models(load_settings().models_file).values():
+        where = spec.base_url if spec.runner == "openai" else "Claude Agent SDK"
+        _say(f"{spec.id:<20} {spec.label:<28} {spec.model:<26} {where}")
+    return 0
+
+
+def cmd_model_check(args: argparse.Namespace) -> int:
+    spec = _model(args.model)
+    options = {"max_retries": args.retries} if spec.runner == "openai" else {}
+    result = probe(build_runner(spec, **options))
+    used = f"{result.usage.requests} istek, {result.usage.input_tokens} giriş + {result.usage.output_tokens} çıkış token, {result.seconds:.1f} sn"
+    if result.ok:
+        _say(f"{spec.id} ({spec.model}): araç çağrısı gidip geldi ve iş teslim edildi. {used}")
+        return 0
+    _say(f"{spec.id} ({spec.model}): çalışmadı. {result.error}")
+    _say(f"  {used}")
+    return 1
+
+
 # ---------------------------------------------------------------- argument parsing
 
 
@@ -263,6 +293,11 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="data/exam", help="sonuç klasörü (varsayılan: data/exam)")
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşunun kararlarını yeniden üretme")
     data(p)
+
+    add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")
+    p = add("model-check", cmd_model_check, "Bir modelin araç çağırıp sonucu okuyabildiğini kısa bir çağrıyla dener.")
+    p.add_argument("model", help="model adı (`tamirhane models` listeler)")
+    p.add_argument("--retries", type=int, default=2, help="uç nokta yanıt vermezse kaç kez yeniden denensin (varsayılan: 2)")
     return parser
 
 
@@ -270,6 +305,6 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return args.run(args)
-    except (CliError, RecipeError, GitError, ExamError, SandboxError, EnvError) as exc:
+    except (CliError, RecipeError, GitError, ExamError, SandboxError, EnvError, ModelError) as exc:
         print(f"tamirhane: hata: {exc}", file=sys.stderr)
         return 2

@@ -1,0 +1,69 @@
+"""What every model runner offers: a session per role that works until the role hands in.
+
+A runner opens one Session for one role on one ToolBox. `send` gives the role a
+message and lets the model work with the tools until it calls a terminal tool
+(its submit tool or give_up) or stops for another reason. Later `send` calls go
+on in the same conversation, which is how a role gets its work back.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from tamirhane.roles import RoleSpec
+from tamirhane.tools import ToolBox
+
+STOPS = ("submitted", "gave_up", "max_turns", "no_tool", "error")
+
+OnEvent = Callable[[str, dict], None]
+
+
+@dataclass
+class Usage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float | None = None  # None: the runner does not know a price
+    requests: int = 0
+
+    def add(self, other: Usage) -> None:
+        self.input_tokens += other.input_tokens
+        self.output_tokens += other.output_tokens
+        self.requests += other.requests
+        if other.cost_usd is not None:
+            self.cost_usd = (self.cost_usd or 0.0) + other.cost_usd
+
+
+@dataclass
+class SessionResult:
+    stop: str  # one of STOPS
+    submission: dict | None  # {"tool": name, "args": {...}} of the terminal tool the role called
+    text: str  # the last thing the model said in words
+    usage: Usage = field(default_factory=Usage)  # of this `send` only
+    error: str = ""
+
+
+class Session(Protocol):
+    def send(self, message: str) -> SessionResult: ...
+
+    def close(self) -> None: ...
+
+
+class Runner(Protocol):
+    name: str
+    model: str
+
+    def open(self, role: RoleSpec, toolbox: ToolBox, on_event: OnEvent) -> Session: ...
+
+
+def handed_in(role: RoleSpec, toolbox: ToolBox) -> str | None:
+    """"submitted" or "gave_up" once the role has called a terminal tool, else None."""
+    if toolbox.submission is None:
+        return None
+    return "submitted" if toolbox.submission["tool"] == role.submit else "gave_up"
+
+
+def reminder(role: RoleSpec) -> str:
+    return (f"You answered without calling a tool. Keep working with the tools. When your part is done call {role.submit}; "
+            "if you cannot do it, call give_up and say why.")
