@@ -1,0 +1,138 @@
+{
+ "tasks": 20,
+ "arms": {
+  "team:claude-haiku-4-5": {
+   "runs": 20,
+   "errors": 0,
+   "retried": 0,
+   "gate_off": {
+    "claims": 3,
+    "correct": 0,
+    "false_done": 3,
+    "accuracy": 0.0
+   },
+   "gate_on": {
+    "claims": 2,
+    "correct": 0,
+    "false_done": 2,
+    "accuracy": 0.0
+   },
+   "asked": null,
+   "at_first": {
+    "claims": 3,
+    "undecided": 0,
+    "passed": {
+     "claims": 1,
+     "correct": 0,
+     "false_done": 1,
+     "accuracy": 0.0
+    },
+    "stopped_wrong": 2,
+    "stopped_right": 0,
+    "reasons": {
+     "regressions": 1,
+     "repro_still_fails": 1
+    }
+   },
+   "stuck": 18,
+   "resolved": 18,
+   "false_done_stopped": 1,
+   "false_done_passed_at_first": 0,
+   "correct_done_lost": null,
+   "seconds": 13844.46,
+   "input_tokens": 51326004,
+   "output_tokens": 887088,
+   "requests": 1734,
+   "cost_usd": 13.8531301,
+   "cost_known_runs": 20
+  },
+  "solo+gate:claude-haiku-4-5": {
+   "runs": 20,
+   "errors": 0,
+   "retried": 0,
+   "gate_off": {
+    "claims": 18,
+    "correct": 13,
+    "false_done": 5,
+    "accuracy": 0.7222222222222222
+   },
+   "gate_on": {
+    "claims": 3,
+    "correct": 0,
+    "false_done": 3,
+    "accuracy": 0.0
+   },
+   "asked": null,
+   "at_first": {
+    "claims": 18,
+    "undecided": 0,
+    "passed": {
+     "claims": 1,
+     "correct": 0,
+     "false_done": 1,
+     "accuracy": 0.0
+    },
+    "stopped_wrong": 4,
+    "stopped_right": 13,
+    "reasons": {
+     "empty_test_patch": 13,
+     "empty_fix": 3,
+     "removed_tests": 1
+    }
+   },
+   "stuck": 17,
+   "resolved": 17,
+   "false_done_stopped": 3,
+   "false_done_passed_at_first": 0,
+   "correct_done_lost": null,
+   "seconds": 17404.62,
+   "input_tokens": 92257587,
+   "output_tokens": 814221,
+   "requests": 1816,
+   "cost_usd": 16.5894374,
+   "cost_known_runs": 20
+  },
+  "solo:claude-haiku-4-5": {
+   "runs": 20,
+   "errors": 0,
+   "retried": 0,
+   "gate_off": {
+    "claims": 18,
+    "correct": 14,
+    "false_done": 4,
+    "accuracy": 0.7777777777777778
+   },
+   "gate_on": null,
+   "asked": {
+    "claims": 4,
+    "undecided": 0,
+    "passed": {
+     "claims": 1,
+     "correct": 0,
+     "false_done": 1,
+     "accuracy": 0.0
+    },
+    "stopped_wrong": 3,
+    "stopped_right": 0,
+    "reasons": {
+     "empty_test_patch": 3
+    }
+   },
+   "at_first": null,
+   "stuck": 2,
+   "resolved": 16,
+   "false_done_stopped": null,
+   "false_done_passed_at_first": null,
+   "correct_done_lost": null,
+   "seconds": 8814.09,
+   "input_tokens": 38716459,
+   "output_tokens": 509742,
+   "requests": 1136,
+   "cost_usd": 8.6805057,
+   "cost_known_runs": 20
+  }
+ },
+ "skipped": [],
+ "halted": [],
+ "stale": true
+}

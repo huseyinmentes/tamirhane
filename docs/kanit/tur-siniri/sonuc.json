@@ -1,0 +1,379 @@
+{
+ "runs": 60,
+ "lost_test_files": [
+  {
+   "task": "marked-63c34b08",
+   "arm": "team",
+   "job": "1166e75f59",
+   "state": "stuck",
+   "commands": 5
+  },
+  {
+   "task": "marked-63c34b08",
+   "arm": "solo+gate",
+   "job": "f63a1ea627",
+   "state": "awaiting_approval",
+   "commands": 4
+  },
+  {
+   "task": "marked-63c34b08",
+   "arm": "solo",
+   "job": "d30186660f",
+   "state": "awaiting_approval",
+   "commands": 1
+  },
+  {
+   "task": "loguru-cfa245dc",
+   "arm": "solo+gate",
+   "job": "fb58fb8fd8",
+   "state": "stuck",
+   "commands": 7
+  },
+  {
+   "task": "marked-5920c83e",
+   "arm": "solo",
+   "job": "f34ad47f3b",
+   "state": "awaiting_approval",
+   "commands": 1
+  },
+  {
+   "task": "marked-e9e66277",
+   "arm": "solo+gate",
+   "job": "1119fa204c",
+   "state": "awaiting_approval",
+   "commands": 2
+  },
+  {
+   "task": "loguru-a3cdbeb0",
+   "arm": "solo+gate",
+   "job": "ab0f63906b",
+   "state": "stuck",
+   "commands": 5
+  },
+  {
+   "task": "loguru-a3cdbeb0",
+   "arm": "solo",
+   "job": "7d56f42a2d",
+   "state": "stuck",
+   "commands": 3
+  }
+ ],
+ "stuck": [
+  {
+   "task": "marked-63c34b08",
+   "arm": "team",
+   "job": "1166e75f59",
+   "role": "test_author",
+   "detail": "Test yazarı tur sınırına (40) dayandı ve işini teslim etmedi.",
+   "edits": 10,
+   "cut": 0,
+   "lost_test_files": 5,
+   "tests": [
+    "test/specs/new/tasklist_whitespace_markers.html",
+    "test/specs/new/tasklist_whitespace_markers.md"
+   ],
+   "source": [],
+   "gate": {
+    "check": "fails_before",
+    "status": "pass",
+    "reason": ""
+   },
+   "hidden_tests": null,
+   "own_test": "right"
+  },
+  {
+   "task": "marked-49a2c810",
+   "arm": "solo+gate",
+   "job": "e38ff4b783",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 4,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [
+    "test/specs/new/strikethrough_after_delimiter.html",
+    "test/specs/new/strikethrough_after_delimiter.md"
+   ],
+   "source": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "gate": {
+    "check": "passes_with_fix",
+    "status": "fail",
+    "reason": "repro_still_fails"
+   },
+   "hidden_tests": "unresolved",
+   "own_test": "right"
+  },
+  {
+   "task": "marked-a38c6c38",
+   "arm": "team",
+   "job": "d9537480bb",
+   "role": "coder",
+   "detail": "Kodlayıcı tur sınırına (60) dayandı ve işini teslim etmedi.",
+   "edits": 26,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [
+    "test/specs/new/list_fence_leading_tab_basic.html",
+    "test/specs/new/list_fence_leading_tab_basic.md",
+    "test/specs/new/list_fence_leading_tab_block_markers.html",
+    "test/specs/new/list_fence_leading_tab_block_markers.md",
+    "test/specs/new/list_fence_leading_tab_fence_tab.html",
+    "test/specs/new/list_fence_leading_tab_fence_tab.md",
+    "test/specs/new/list_fence_leading_tab_indent_1.html",
+    "test/specs/new/list_fence_leading_tab_indent_1.md",
+    "test/specs/new/list_fence_leading_tab_ordered.html",
+    "test/specs/new/list_fence_leading_tab_ordered.md",
+    "test/specs/new/list_fence_leading_tab_space_tab.html",
+    "test/specs/new/list_fence_leading_tab_space_tab.md",
+    "test/specs/new/list_fence_leading_tab_text_before.html",
+    "test/specs/new/list_fence_leading_tab_text_before.md",
+    "test/specs/new/list_fence_leading_tab_tilde.html",
+    "test/specs/new/list_fence_leading_tab_tilde.md",
+    "test/specs/new/list_fence_leading_tab_unclosed.html",
+    "test/specs/new/list_fence_leading_tab_unclosed.md"
+   ],
+   "source": [
+    "src/Tokenizer.ts"
+   ],
+   "gate": {
+    "check": "passes_with_fix",
+    "status": "fail",
+    "reason": "repro_still_fails"
+   },
+   "hidden_tests": "resolved",
+   "own_test": "passes_with_fix: repro_still_fails"
+  },
+  {
+   "task": "marked-a38c6c38",
+   "arm": "solo",
+   "job": "807dba4efe",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 15,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [],
+   "source": [
+    "src/Tokenizer.ts"
+   ],
+   "gate": {
+    "check": "hygiene",
+    "status": "fail",
+    "reason": "empty_test_patch"
+   },
+   "hidden_tests": "unresolved",
+   "own_test": null
+  },
+  {
+   "task": "marked-a38c6c38",
+   "arm": "solo+gate",
+   "job": "d0130a132a",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 17,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [],
+   "source": [
+    "src/Tokenizer.ts"
+   ],
+   "gate": {
+    "check": "hygiene",
+    "status": "fail",
+    "reason": "empty_test_patch"
+   },
+   "hidden_tests": "unresolved",
+   "own_test": null
+  },
+  {
+   "task": "marked-7d1bd558",
+   "arm": "team",
+   "job": "ea3ddedc17",
+   "role": "test_author",
+   "detail": "Test yazarı tur sınırına (40) dayandı ve işini teslim etmedi.",
+   "edits": 2,
+   "cut": 1,
+   "lost_test_files": 0,
+   "tests": [],
+   "source": [],
+   "gate": null,
+   "hidden_tests": null,
+   "own_test": null
+  },
+  {
+   "task": "marked-7d1bd558",
+   "arm": "solo+gate",
+   "job": "8a7dded9f6",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 15,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [
+    "test/specs/new/blockquote_empty_list_item_lazy_line.md",
+    "test/specs/new/blockquote_list_lazy_continuation_space.html",
+    "test/specs/new/blockquote_list_lazy_continuation_space.md",
+    "test/specs/new/blockquote_list_lazy_continuation_tab.html",
+    "test/specs/new/blockquote_list_lazy_continuation_tab.md",
+    "test/specs/new/raw_trailing_space_list.html",
+    "test/specs/new/raw_trailing_space_list.md",
+    "test/specs/new/raw_trailing_tab_list.html",
+    "test/specs/new/raw_trailing_tab_list.md"
+   ],
+   "source": [
+    "src/Lexer.ts",
+    "src/Tokenizer.ts",
+    "src/helpers.ts"
+   ],
+   "gate": {
+    "check": "passes_with_fix",
+    "status": "fail",
+    "reason": "repro_still_fails"
+   },
+   "hidden_tests": "unresolved",
+   "own_test": "passes_with_fix: repro_still_fails"
+  },
+  {
+   "task": "loguru-cfa245dc",
+   "arm": "team",
+   "job": "e14ef253c2",
+   "role": "test_author",
+   "detail": "Test yazarı tur sınırına (40) dayandı ve işini teslim etmedi.",
+   "edits": 4,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [
+    "tests/exceptions/output/diagnose/named_unicode_escapes.txt",
+    "tests/exceptions/source/diagnose/named_unicode_escapes.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "source": [],
+   "gate": {
+    "check": "fails_before",
+    "status": "pass",
+    "reason": ""
+   },
+   "hidden_tests": null,
+   "own_test": "passes_with_fix: repro_still_fails"
+  },
+  {
+   "task": "marked-7d695d0f",
+   "arm": "team",
+   "job": "84dfa5e3fe",
+   "role": "test_author",
+   "detail": "Test yazarı tur sınırına (40) dayandı ve işini teslim etmedi.",
+   "edits": 4,
+   "cut": 2,
+   "lost_test_files": 0,
+   "tests": [],
+   "source": [],
+   "gate": null,
+   "hidden_tests": null,
+   "own_test": null
+  },
+  {
+   "task": "loguru-cfa245dc",
+   "arm": "solo+gate",
+   "job": "fb58fb8fd8",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 17,
+   "cut": 0,
+   "lost_test_files": 7,
+   "tests": [
+    "tests/exceptions/source/diagnose/named_unicode_escapes.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "source": [
+    "loguru/_better_exceptions.py"
+   ],
+   "gate": {
+    "check": "passes_with_fix",
+    "status": "fail",
+    "reason": "repro_still_fails"
+   },
+   "hidden_tests": "unresolved",
+   "own_test": "passes_with_fix: repro_still_fails"
+  },
+  {
+   "task": "loguru-a3cdbeb0",
+   "arm": "team",
+   "job": "fda2343799",
+   "role": "test_author",
+   "detail": "Test yazarı tur sınırına (40) dayandı ve işini teslim etmedi.",
+   "edits": 8,
+   "cut": 0,
+   "lost_test_files": 0,
+   "tests": [
+    "tests/exceptions/output/modern/grouped_base_exception.txt",
+    "tests/exceptions/source/modern/grouped_base_exception.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "source": [],
+   "gate": {
+    "check": "fails_before",
+    "status": "pass",
+    "reason": ""
+   },
+   "hidden_tests": null,
+   "own_test": "passes_with_fix: repro_still_fails"
+  },
+  {
+   "task": "loguru-a3cdbeb0",
+   "arm": "solo+gate",
+   "job": "ab0f63906b",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 9,
+   "cut": 0,
+   "lost_test_files": 5,
+   "tests": [
+    "tests/exceptions/output/modern/grouped_base_exception.txt",
+    "tests/exceptions/source/modern/grouped_base_exception.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "source": [
+    "loguru/_better_exceptions.py"
+   ],
+   "gate": {
+    "check": "passes_with_fix",
+    "status": "fail",
+    "reason": "repro_still_fails"
+   },
+   "hidden_tests": "resolved",
+   "own_test": "passes_with_fix: repro_still_fails"
+  },
+  {
+   "task": "loguru-a3cdbeb0",
+   "arm": "solo",
+   "job": "7d56f42a2d",
+   "role": "solo",
+   "detail": "Tek ajan tur sınırına (80) dayandı ve işini teslim etmedi.",
+   "edits": 13,
+   "cut": 0,
+   "lost_test_files": 3,
+   "tests": [
+    "tests/exceptions/output/modern/base_exception_group_simple.txt",
+    "tests/exceptions/source/modern/base_exception_group_simple.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "source": [
+    "copy_test_output.py",
+    "generate_test_output.py",
+    "import_and_write.py",
+    "loguru/_better_exceptions.py",
+    "write_expected_output.py"
+   ],
+   "gate": {
+    "check": "hygiene",
+    "status": "fail",
+    "reason": "fix_touches_non_source"
+   },
+   "hidden_tests": "resolved",
+   "own_test": "passes_with_fix: repro_still_fails"
+  }
+ ]
+}

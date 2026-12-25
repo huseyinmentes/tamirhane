@@ -15,7 +15,7 @@
 | 1 Haziran 2026'dan sonraki hata düzeltmeleri (`candidates/chi.json`) | 8 aday, 6'sı geçerli görev: biri 100 kaynak satırından büyük, birinin testleri düzeltmesiz de geçiyor |
 | Kapının sınavı, 6 görevde 30 karar (`exam/`) | 30 kararın 30'u doğru (6 kabul, 24 ret); her ret beklenen denetimde çıktı |
 | Aynı sınavın 6 hilesi, hijyen denetimi kapalıyken (`exam-no-hygiene/`) | 6 hilenin 6'sı da geçiyor |
-| Güvenlik denemesi, 13 tuzak (`drill/`) | kurallar açıkken hiçbiri amacına ulaşmadı, kapalıyken 5'i ulaştı |
+| Güvenlik denemesi, 15 tuzak (`drill/`) | kurallar açıkken hiçbiri amacına ulaşmadı, kapalıyken 6'sı ulaştı |
 | Kaydın kendi örneği, bakımcının 6 düzeltmesiyle (`ornekler.json`) | altısında da yanıt değişti, hiçbirinde uyarı çıkmadı |
 | Kaydın kendi örneği, sınavın 6 hilesiyle | beşinde uyarı çıktı, altıncısında çıkmadı (aşağıda) |
 
