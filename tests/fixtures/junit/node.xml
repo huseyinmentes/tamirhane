@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testsuite name="Tabs" time="0.06" disabled="0" errors="0" tests="2" failures="0" skipped="0" hostname="box">
+		<testcase name="Tabs should pass example 1" time="0.005" classname="test"/>
+		<testcase name="Tabs should pass example 2" time="0.001" classname="test"/>
+	</testsuite>
+	<testsuite name="Tabs" time="0.01" disabled="0" errors="0" tests="2" failures="1" skipped="0" hostname="box">
+		<testcase name="Tabs should pass example 1" time="0.002" classname="test"/>
+		<testcase name="Tabs should pass example 2" time="0.001" classname="test">
+			<failure type="testCodeFailure" message="Expected values to be strictly equal">[Error: boom]</failure>
+		</testcase>
+	</testsuite>
+	<testsuite name="marked unit" time="0.2" disabled="0" errors="0" tests="2" failures="0" skipped="1" hostname="box">
+		<testsuite name="walkTokens" time="0.1" disabled="0" errors="0" tests="2" failures="0" skipped="1" hostname="box">
+			<testcase name="should wait for async `walkTokens` function" time="0.002" classname="test"/>
+			<testcase name="is skipped" time="0.0" classname="test"><skipped type="skipped" message="true"/></testcase>
+		</testsuite>
+	</testsuite>
+	<testcase name="top level test" time="0.001" classname="test"/>
+</testsuites>

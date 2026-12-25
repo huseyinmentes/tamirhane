@@ -8,9 +8,12 @@ the future fix out of `git log`, and `git apply` can never touch an outer repo.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import tempfile
-from collections.abc import Sequence
+import uuid
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,7 +52,8 @@ def _git(cwd: Path, *args: str, stdin: str | None = None, isolated: bool = True,
         env["GIT_CEILING_DIRECTORIES"] = str(cwd.parent)
     env.update(extra_env or {})
     done = subprocess.run(
-        ["git", "-C", str(cwd), "-c", "core.quotePath=false", *args],
+        # safe.directory: trees are handed to the sandbox user, so their owner differs from ours.
+        ["git", "-C", str(cwd), "-c", "core.quotePath=false", "-c", "safe.directory=*", *args],
         input=stdin.encode() if stdin is not None else None,
         capture_output=True,
         env=env,
@@ -175,3 +179,13 @@ class Tree:
         """A hash of the current content; equal snapshots mean identical trees."""
         self._stage()
         return _text(_git(self.path, "write-tree")).strip()
+
+
+@contextmanager
+def temp_tree(cache: RepoCache, recipe: Recipe, commit: str, settings: Settings) -> Iterator[Tree]:
+    """A fresh tree of `commit` under <home>/trees that disappears afterwards."""
+    dest = settings.home / "trees" / uuid.uuid4().hex[:12]
+    try:
+        yield Tree.create(cache, recipe, commit, dest)
+    finally:
+        shutil.rmtree(dest, ignore_errors=True)

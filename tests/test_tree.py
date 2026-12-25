@@ -108,3 +108,21 @@ def test_open_reattaches_to_an_existing_tree(toy, cache, tmp_path):
     made = Tree.create(cache, toy.recipe, toy.base, tmp_path / "t")
     (made.path / "app" / "extra.txt").write_text("x\n")
     assert Tree.open(made.path).changed_files() == ["app/extra.txt"]
+
+
+def test_tree_still_works_after_being_handed_to_the_sandbox_user(toy, cache, tmp_path):
+    from tamirhane.sandbox import Sandbox
+
+    tree = Tree.create(cache, toy.recipe, toy.base, toy.settings.home / "trees" / "t")
+    Sandbox(toy.settings).prepare_dir(tree.path)  # as root this changes the owner of the whole tree
+    tree.apply(cache.diff(toy.recipe, toy.base, toy.fix))
+    assert tree.changed_files() == ["CHANGELOG.md", "app/settings.txt", "checks/test_main.txt"]
+
+
+def test_temp_tree_is_removed_afterwards(toy, cache):
+    from tamirhane.tree import temp_tree
+
+    with temp_tree(cache, toy.recipe, toy.base, toy.settings) as tree:
+        kept = tree.path
+        assert (kept / "app" / "settings.txt").exists() and kept.is_relative_to(toy.settings.home)
+    assert not kept.exists()
