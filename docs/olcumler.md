@@ -31,6 +31,8 @@ Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkas�
 | 20 görevin toplam süresi | 148 dakika | 223 dakika | 279 dakika |
 | 20 görevin yaklaşık liste fiyatı | 8,25 USD | 11,07 USD | 12,86 USD |
 
+Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri karşılaştırmak içindir, fatura değildir. Koşular Claude planıyla yapıldı.
+
 **Önünüze gelen yanlış iş 4'ten 1'e indi, doğru iş azalmadı.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Arkasına kapı konunca 15 iş geldi, 14'ü doğruydu. Aradaki işler “Takıldı”ya gitti: yanlış bir onarım yerine, nerede kaldığı yazılı bir “olmadı”.
 
 **Bunu kapının “hayır”ı tek başına yapmadı.** Kapı ilk teslimlerin üçünü geri çevirdi; ikisi doğru onarımdı, yalnız var olan testleri de kaldırmışlardı. İki şey daha iş gördü. Kapılı ajandan baştan hatayı yakalayan bir test istenir; bunu onarımıyla bir araya getiremeyen ajan tur sınırında durur, “bitti” diyemez. Kapıdan geçen işte de kaydın kendi örneği koşulur: `loguru-089ab367`'nin yanlış onarımını kapı değil o örnek yakalattı ([docs/kanit/ikinci-bakis/](kanit/ikinci-bakis/OKU.md)).
@@ -177,6 +179,7 @@ Tablonun son dört satırı yukarıdaki 240 koşudan sonra değişti; o sayılar
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 15 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
+- Kapı deponun kendi testlerine dayanır. Ölçülen iki deponun da çok testi var (loguru 1804, marked yaklaşık 2230). Testi az bir depoda “öbür testler bozulmadı” denetimi daha az yer görür, geçen hiçbir test yoksa kapı karar vermez ([ne gerekiyor](../README.md#kendi-deponuz)). Testi az bir depoda ölçüm yapılmadı.
 - Ajanlar iki depoda ve iki dilde ölçüldü. Üçüncü dilde (Go) yalnız model gerektirmeyen denemeler koşuldu. Başka bir depo için [bir tarif](../README.md#kendi-deponuz) yazmak gerekir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Bu sürüm PR'ı sizin yerinize açmaz. Onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.

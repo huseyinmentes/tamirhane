@@ -65,6 +65,12 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; indir
 
 Bir depoyu Tamirhane'ye bir **tarif** tanıtır: tek bir TOML dosyası, kod yazmak gerekmez. Python (`loguru.toml`), TypeScript (`marked.toml`) ve Go (`chi.toml`) için yazılmış üç örnek `tamirhane/recipes/` içinde.
 
+**Depoda otomatik test olması gerekir.** Birim testi olmaları şart değil; tek komutla koşmaları ve sonucu JUnit raporu olarak yazabilmeleri yeter. Testler Docker içinde ve ağ olmadan koşar, bu yüzden bir veritabanı sunucusu ya da şirket servisi isteyen testler bu haliyle çalışmaz.
+
+- Test azsa Tamirhane yine çalışır, çünkü düzeltilen hatanın testini ajan yazar. Ama “deponun öbür testleri bozulmamış” sözü zayıflar: kapı yalnız o testlerin baktığı yeri görür.
+- Geçen hiçbir test yoksa kapı karar vermez ve iş kanıtlanmış sayılmaz. Önce birkaç temel test yazılmalıdır; Tamirhane bunu sizin yerinize yapmaz.
+- Hatanın bir testle gösterilebilmesi gerekir. “Ekran güzel durmuyor” gibi bir kayıt uygun değildir.
+
 1. Dilinize en yakın örneği `data/tarifler/<ad>.toml` olarak kopyalayın. Değişecek yerler: `name`, `repo_url`, testlerin koştuğu Docker imajı (`image`), hangi yolların kaynak (`src_globs`), hangilerinin test (`test_globs`) sayıldığı, bağımlılıkları kuran komutlar (`[prepare]`) ve JUnit raporu yazan test komutu (`[test]`). `[exam]` bölümü yalnız kapının sınavı içindir; silebilirsiniz.
 2. `.env` dosyasına `TAMIRHANE_RECIPES=/app/data/tarifler` yazın.
 3. Tarifi deneyin. Komut depoyu indirir, ortamı kurar ve bütün testleri bir kez koşar; testler koşamazsa nedenini çıktının sonuyla gösterir:
@@ -206,7 +212,7 @@ Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkas�
 | **Haiku 5.5**, tek ajan + kapı | 19/20 | 20/20 | 20/20 | 0 | 4 dk 26 sn | 0,60 USD |
 | **Haiku 5.5**, ekip + kapı | 20/20 | 19/19 | 19/19 | 1 | 5 dk 45 sn | 0,55 USD |
 
-\* Bu düzende kapı yoktur; biten iş kapıya sonradan soruldu.
+\* Bu düzende kapı yoktur; biten iş kapıya sonradan soruldu. Liste fiyatı, harcanan token'ların API'deki karşılığıdır: karşılaştırma içindir, fatura değildir. Koşular Claude planıyla yapıldı.
 
 **Zayıf modelde önünüze gelen yanlış iş 4'ten 1'e indi.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Arkasına kapı konunca 15 iş geldi, 14'ü doğruydu. Gerisi yanlış bir onarım yerine, nerede kaldığı yazılı bir “Takıldı” oldu.
 
@@ -235,6 +241,7 @@ Kapı burada az iş görüyor: kayıtta olmayan başka bir şeyi onaran değişi
 - Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez. Kapıdan yanlış bir onarım geçebilir, ölçümde geçti de. Kaydın kendi örneği bunu görmenize yardım eder, son karar sizindir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Sınavdaki bozuk durumları ve güvenlik denemesinin tuzaklarını da biz kurduk. Bu kalıpların durdurulduğunu gösterirler, akla gelmeyen bir kalıbın durdurulacağını göstermezler.
+- Otomatik testi olmayan bir depoda işe yaramaz; testi az olan bir depoda ise yalnız düzeltilen hata kanıtlanır, gerisi için söz zayıflar ([ne gerekiyor](#kendi-deponuz)).
 - Bu sürüm PR'ı sizin yerinize açmaz: onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar, yamayı depoya siz uygularsınız.
 
 Geri kalanı, komutları ve kaynak dosyalarıyla [docs/olcumler.md](docs/olcumler.md) içinde: kapının sınavı, Go denemesi, güvenlik denemesi, kaydın kendi örneği, ölçümün değiştirdikleri ve sınırların tamamı.
