@@ -132,6 +132,29 @@ function gateNotes(arms, stale, models) {
     h("ul", null, answered.map(line)));
 }
 
+function cell(task, r, first) {
+  const place = first ? "cell first" : "cell";
+  if (!r || r.error) {
+    const why = `${task}: ${r ? "koşulamadı" : "koşulmadı"}`;
+    return h("td", {class: place, title: why}, h("span", {class: "muted", role: "img", "aria-label": why}, "–"));
+  }
+  const solo = r.mode === "solo", passed = r.proof && r.proof.verdict === "pass";
+  const score = (one) => (one == null ? "yok" : one.resolved ? "doğru" : "yanlış");
+  const label = `${task}: ilk “bitti” ${score(r.first)}; ${solo ? (r.proof ? askedAfterwards(r.proof) : "kapı yok") : `teslim ${score(r.final)}`}`;
+  const marks = h("span", {class: "claim", role: "img", "aria-label": label},
+    mark(r.first, "round"), solo && !r.proof ? null : mark(solo ? (passed ? r.first : null) : r.final, "square"));
+  return h("td", {class: place, title: label}, r.recorded ? h("a", {href: `#/is/${r.job}`, "aria-label": `${label}. Koşuyu açın`}, marks) : marks);
+}
+
+// One row for each way of working, one column for each task: what the ways made of the same bug stands one above the other.
+function matrix(arms, tasks, byKey, models) {
+  const repos = [...Map.groupBy(tasks, (task) => task.slice(0, task.lastIndexOf("-")))];
+  return h("table", {class: "matrix"},
+    h("thead", null, h("tr", null, h("td", null), repos.map(([repo, own]) => h("th", {scope: "colgroup", colspan: own.length}, repo)))),
+    h("tbody", null, arms.map(([arm, s]) => h("tr", null, h("th", {scope: "row"}, armName(arm, s, models)),
+      repos.map(([, own]) => own.map((task, i) => cell(task, byKey.get(`${task}|${arm}`), i === 0)))))));
+}
+
 function run(one, models) {
   const stale = Boolean(one.summary.stale);
   const arms = Object.entries(one.summary.arms || {});
@@ -162,24 +185,11 @@ function run(one, models) {
         h("td", null, tokens(s.input_tokens + s.output_tokens),
           s.cost_usd != null ? h("span", {class: "sub"}, `yaklaşık ${s.cost_usd.toFixed(2)} USD`) : null)))))),
     gateNotes(arms, stale, models),
-    tasks.length ? h("div", {class: "matrix-wrap"}, h("table", {class: "matrix"},
-      h("thead", null, h("tr", null, h("th", {scope: "col"}, "Görev"), arms.map(([arm, s]) => h("th", {scope: "col"}, armName(arm, s, models))))),
-      h("tbody", null, tasks.map((task) => h("tr", null,
-        h("th", {scope: "row", class: "mono"}, task),
-        arms.map(([arm]) => {
-          const r = byKey.get(`${task}|${arm}`);
-          if (!r) return h("td", {class: "cell muted"}, "koşulmadı");
-          if (r.error) return h("td", {class: "cell muted", title: r.error}, "koşulamadı");
-          const solo = r.mode === "solo", passed = r.proof && r.proof.verdict === "pass";
-          const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; ${solo ? (r.proof ? askedAfterwards(r.proof) : "kapı yok") : `teslim: ${r.final == null ? "yok" : r.final.resolved ? "doğru" : "yanlış"}`}`;
-          const marks = h("span", {class: "claim", role: "img", "aria-label": label},
-            mark(r.first, "round"), solo && !r.proof ? null : [h("span", {class: "gap"}), mark(solo ? (passed ? r.first : null) : r.final, "square")]);
-          return h("td", {class: "cell", title: label}, r.recorded ? h("a", {href: `#/is/${r.job}`, "aria-label": `${label}. Koşuyu açın`}, marks) : marks);
-        })))))) : null);
+    tasks.length ? h("div", {class: "matrix-wrap"}, matrix(arms, tasks, byKey, models)) : null);
 }
 
 const canBeOpened = (runs) => (runs.some((one) => one.rows.some((r) => r.recorded))
-  ? h("span", null, "Bir kutuya basınca o koşu açılır: ajanların her adımı, değişiklik ve kapının kararı.") : null);
+  ? h("span", null, "Her sütun bir görev; üstünde durunca adı yazar. Basınca o koşu açılır: ajanların her adımı, değişiklik ve kapının kararı.") : null);
 
 export async function karnePage(main, ctx) {
   document.title = "Karne · Tamirhane";

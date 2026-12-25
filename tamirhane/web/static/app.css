@@ -383,19 +383,21 @@ details[open] summary { margin-bottom: 8px; }
 .matrix-wrap { overflow-x: auto; margin-top: 20px; }
 .matrix-wrap > table.arms { margin-top: 0; min-width: 820px; }
 .matrix { border-collapse: collapse; background: var(--paper); border: 1px solid var(--line); }
-.matrix th, .matrix td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; white-space: nowrap; }
-.matrix thead th { font-stretch: 80%; font-weight: 640; border-bottom: 2px solid var(--ink); }
-.matrix td.cell { text-align: center; border-left: 1px solid var(--line); }
-.matrix td.cell a { display: block; margin: -6px -12px; padding: 6px 12px; }
+.matrix th, .matrix td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; white-space: nowrap; }
+.matrix thead th, .matrix thead td { border-bottom: 2px solid var(--ink); }
+.matrix thead th { font-stretch: 80%; font-weight: 640; }
+.matrix thead th, .matrix td.first { border-left: 1px solid var(--line); }
+.matrix td.cell { padding: 0; text-align: center; }
+.matrix td.cell > * { display: flex; justify-content: center; min-width: 32px; padding: 8px 0; }
+.matrix td.cell a > .claim { padding: 0; }
+.matrix td.cell .claim { flex-direction: column; }
 .matrix td.cell a:hover { background: var(--line); }
-.matrix thead th + th { text-align: center; border-left: 1px solid var(--line); }
 .matrix .sub { display: block; font-weight: 400; font-stretch: 100%; color: var(--muted); font-size: var(--step--1); }
 .claim { display: inline-flex; gap: 4px; align-items: center; }
 .claim i { width: 14px; height: 14px; display: inline-block; border: 2px solid var(--rail); }
 .claim i.right { background: var(--pass); border-color: var(--pass); }
 .claim i.wrong { background: var(--fail); border-color: var(--fail); }
 .claim i.round { border-radius: 50%; }
-.claim .gap { width: 6px; }
 .legend { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; font-size: var(--step--1); color: var(--muted); }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
 .exam-grid { display: grid; gap: 4px 4px; align-items: center; margin-top: 22px; width: fit-content; max-width: 100%; overflow-x: auto; }
