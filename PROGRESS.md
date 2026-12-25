@@ -67,7 +67,7 @@ Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına
 | `be99840fd4` | `loguru-e63fe537` | gemini-flash-lite | Teslim edildi (tek komutla kurulumun içinde, temiz bir veri biriminde): kapı beş denetimi geçirdi, gözden geçirici onayladı; kodlayıcının ilk “bitti”si bakımcının saklı testlerini de geçti | 21 | 114 bin | 7 dk 28 sn |
 | `54951c0aeb` | `loguru-e63fe537` | claude-haiku | Teslim edildi (proje sahibinin bilgisayarında): kapı beş denetimi ilk denemede geçirdi, gözden geçirici onayladı; ilk “bitti” de teslim edilen onarım da bakımcının saklı testlerini geçti | 17 | 102 bin | 6 dk 6 sn |
 
-İstek, token ve süre her işin `data/kayitlar/` içindeki kaydından, saklı test puanları `docs/kanit/canli/` içindeki dosyalardan gelir; son satırın kaynağı aynı klasördeki `deneme-claude-haiku-1.txt` çıktısıdır. Tek komutla kurulumdaki ilk canlı işin (`083d2dc90a`) kaydı elde kalmadı; aynı iş aynı kurulumda yeniden koşuldu ve tablodaki son satır bu ikinci koşudur.
+İstek, token ve süre her işin `data/kayitlar/` içindeki kaydından, saklı test puanları `docs/kanit/canli/` içindeki dosyalardan gelir; son satırın kaynağı aynı klasördeki `deneme-claude-haiku-1.txt` çıktısıdır. Tek komutla kurulumdaki ilk canlı işin (`083d2dc90a`) kaydı elde kalmadı; aynı iş aynı kurulumda yeniden koşuldu ve tablodaki dördüncü satır bu ikinci koşudur.
 
 Beş iş bir ölçüm değildir: sayı az, üçü aynı görev. Gösterdikleri şudur: hattın her durağı gerçek bir modelle çalışıyor ve takılan iş “bitti” diye öne gelmiyor. Ölçüm M3'te, 20 görevin tamamında yapılacak.
 
