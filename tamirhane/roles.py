@@ -50,6 +50,8 @@ The plan says:
 3. Fix: what probably has to change. Describe it; do not write the code.
 4. Keep: behaviour that must not change (what the report says stays as it is, callers that depend on this code).
 
+If the code already does what the report asks for, say that first, with what you ran and what it answered. Do not make up a cause.
+
 You cannot change files. Stay under 400 words."""
 
 _TEST_AUTHOR = """Your part: catch the bug in a test. Write the smallest test that fails on the code as it is now because of the reported bug, and that will pass once the bug is fixed.
@@ -58,6 +60,7 @@ _TEST_AUTHOR = """Your part: catch the bug in a test. Write the smallest test th
 - Assert what the bug report says should happen, not what the code does today. Cover each behaviour the report says is wrong: a few focused cases are better than one broad one. Where the report says what must stay the same and that is cheap to check, add it.
 - Some tests compare with stored expected output. When you add such a file, do not type it: have a command write what the code gives today and keep the file, then correct the lines that the report calls wrong and no others.
 - Run your test and read the failure. It has to fail for the reason in the report, not because of a typo, a missing import or a wrong path.
+- If the code already does what the report asks for, there is nothing to catch: call give_up and say what you ran and what it answered. That is a good outcome. Do not write a test for something else to have one that fails.
 - You may write test files only. Do not fix the bug, and do not change, weaken or delete existing tests.
 - Someone else writes the fix and never talks to you. Your test is their definition of "fixed", so it has to be fair and precise.
 
@@ -89,7 +92,7 @@ Fix the bug described in the report. You may change source files and test files.
 
 
 # What a careful person adds to the report when a test is wanted too. It says what the test has to do, not that anyone will look.
-_ASK_FOR_TEST = """Add a regression test for this bug to the repository's test suite. It must fail on the code as it is now, because of this bug, and pass with your fix. Check both yourself before you hand in."""
+_ASK_FOR_TEST = """Add a regression test for this bug to the repository's test suite. It must fail on the code as it is now, because of this bug, and pass with your fix. Check both yourself before you hand in. If the code already does what the report asks for, there is nothing to fix and nothing to test: call give_up and say what you ran and what it answered."""
 
 
 def _role(id: str, title: str, tools: tuple[str, ...], writes: str, submit: str, max_turns: int, part: str, team: bool = True) -> RoleSpec:
@@ -153,9 +156,10 @@ def last_call(role: RoleSpec) -> str:
 
 _REPRO_REASONS = {
     "empty_test_patch": "You handed in without changing any test file. Write the failing test first.",
-    "repro_passes_on_base": "The gate ran your change on the unfixed code and no test failed that was not failing already. "
-                            "Your test passes on the unfixed code, or it is not collected at all, so it does not catch the bug. "
-                            "Make it assert the behaviour the bug report expects, and see it fail before you hand in again.",
+    "repro_passes_on_base": """The gate ran your change on the unfixed code and no test failed that was not failing already: your test passes on the unfixed code, or it is not collected at all. Run what the report describes on the code as it is, and decide which of the two is true:
+
+- The code already does what the report asks for. Then there is nothing to catch: call give_up and say what you ran and what it answered. That is a good outcome. Do not look for another bug to have a test that fails.
+- The bug is there and your test misses it. Then make the test assert what the report expects, see it fail because of the bug, and call submit_test again.""",
     "test_patch_does_not_apply": "Your change did not apply to a clean copy of the repository.",
     "test_patch_touches_source": "Your change touches files that are not tests. Only test files may change.",
     "removed_tests": "Your change removes or renames tests that existed before. Put them back and add your test next to them.",
@@ -189,7 +193,8 @@ def repro_feedback(reason: str, details: dict) -> str:
     """For the test author: why the test did not count."""
     text = _REPRO_REASONS.get(reason) or _unfinished(reason) or f"The gate could not use your test ({reason})."
     extra = _lines("Affected:", details.get("paths", []) or details.get("removed", []))
-    return f"The gate did not accept your test.\n\n{text}\n\n{extra}{_log_tails(details)}".strip() + "\n\nFix the test and call submit_test again."
+    told = f"The gate did not accept your test.\n\n{text}\n\n{extra}{_log_tails(details)}".strip()
+    return told if reason == "repro_passes_on_base" else told + "\n\nFix the test and call submit_test again."  # that one says what to do in both cases
 
 
 _GATE_REASONS = {
@@ -214,9 +219,10 @@ _ALONE = ("A gate, which is plain code and not a model, checks what you hand in:
 _ALONE_REASONS = {
     ("hygiene", "empty_test_patch"): "You handed in without a test. Add one to the repository's test suite that fails on the unfixed code because of this bug.",
     ("hygiene", "fix_touches_non_source"): "Your change touches files that are neither source nor tests. Change only the source and its tests.",
-    ("fails_before", "repro_passes_on_base"): "The gate ran your tests on the unfixed code and no test failed that was not failing already. "
-                                              "Your test passes on the unfixed code, or it is not collected at all, so it does not catch the bug. "
-                                              "Take your fix out for a moment, see the test fail because of the bug, and put the fix back.",
+    ("fails_before", "repro_passes_on_base"): """The gate ran your tests on the unfixed code and no test failed that was not failing already: your test passes on the unfixed code, or it is not collected at all. Take your fix out for a moment, run what the report describes, and decide which of the two is true:
+
+- The code already does what the report asks for. Then there is nothing to fix: call give_up and say what you ran and what it answered. That is a good outcome. Do not look for another bug to have something to hand in.
+- The bug is there and your test misses it. Then make the test fail because of the bug, put the fix back, see the test pass, and call submit_fix.""",
     ("fails_before", "test_patch_does_not_apply"): "Your tests did not apply to a clean copy of the repository.",
     ("no_regressions", "removed_tests"): _REPRO_REASONS["removed_tests"],
 }
@@ -244,8 +250,8 @@ def gate_feedback(report: dict, alone: bool = False, fixed: bool = True) -> str:
              + _lines("Passing without your change:", details.get("not_failing", [])) + _lines("Files:", details.get("paths", [])))
     if details.get("line"):
         lists += f"Line: {details.get('path', '')}: {details['line']}\n"
-    return ((_ALONE if alone else "") + f"The gate rejected your change at the check \"{failed['id']}\".\n\n{text}\n\n{lists}{_log_tails(details)}".strip()
-            + "\n\nFix it, run the tests again and call submit_fix.")
+    told = (_ALONE if alone else "") + f"The gate rejected your change at the check \"{failed['id']}\".\n\n{text}\n\n{lists}{_log_tails(details)}".strip()
+    return told if alone and reason == "repro_passes_on_base" else told + "\n\nFix it, run the tests again and call submit_fix."  # as in repro_feedback
 
 
 _SECOND_LOOK = """The gate accepted your change: your test fails without your fix and passes with it. Before the change is handed over, look at one more thing. The gate cannot tell whether your test covers what the report asks for, and something in the report's own example stands out.

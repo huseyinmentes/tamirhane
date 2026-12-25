@@ -131,6 +131,24 @@ def test_agent_that_changed_no_source_hears_that_right_code_needs_no_fix():
     assert "give_up" not in told("empty_fix")  # the coder: its teammate's tests have shown that the bug is there
 
 
+def test_a_test_that_passes_on_the_unfixed_code_may_mean_that_the_bug_is_not_there():
+    blind = {"verdict": "fail", "checks": [{"id": "fails_before", "status": "fail", "reason": "repro_passes_on_base", "details": {}}]}
+    for told, submit in ((repro_feedback("repro_passes_on_base", {}), "submit_test"), (gate_feedback(blind, alone=True), "submit_fix")):
+        leave, = (line for line in told.splitlines() if "call give_up" in line)
+        assert "already does what the report asks for" in leave and "another bug" in leave
+        stay, = (line for line in told.splitlines() if f"call {submit}" in line)
+        assert "fail" in stay  # the other way out: the bug is there and the test misses it
+        assert not told.rstrip().splitlines()[-1].startswith("Fix ")  # nothing asks for a failing test as a matter of course
+
+
+def test_whoever_is_asked_for_a_failing_test_hears_at_once_that_the_bug_may_be_gone():
+    asked, plain = (task_prompt("solo", statement="BUG: 5 PM", ask_for_test=ask) for ask in (True, False))
+    for told in (ROLES["test_author"].system_prompt, asked):
+        assert any("already does what the report asks for" in line and "call give_up" in line for line in told.splitlines())
+    assert any("already does what the report asks for" in line and "say that first" in line for line in ROLES["planner"].system_prompt.splitlines())
+    assert "already does" not in plain + ROLES["solo"].system_prompt  # the arm without a gate stays as it was measured
+
+
 def test_answers_that_were_right_all_along_are_no_reason_to_hand_a_change_over():
     answers = "parse('5 PM')\nbefore: 17\nafter:  the same"
     for told in (second_look(answers),  # the agent that works alone, and the test author of the team
