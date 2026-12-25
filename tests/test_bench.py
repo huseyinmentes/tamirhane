@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from tamirhane.bench import Arm, parse_arm, render_markdown, run_bench, summarize
+from tamirhane.bench import Arm, parse_arm, render_markdown, run_bench, stale_score, stale_task, summarize
 from tamirhane.llm.base import Usage
 from tamirhane.orchestrator import Outcome
 from tamirhane.scorer import Score
@@ -42,6 +42,9 @@ class Kit:
 
     def bench(self, arms=(TEAM,), **kwargs):
         return run_bench(self.tasks, list(arms), run_job=self.run_job, score=score, out=self.out, **kwargs)
+
+    def bench_elsewhere(self):
+        return run_bench(self.tasks, [TEAM], run_job=self.run_job, score=score, out=self.out.with_name("ordinary"))
 
     def rows(self):
         return [json.loads(line) for line in (self.out / "results.jsonl").read_text().splitlines()]
@@ -260,3 +263,59 @@ def test_by_default_three_unanswered_runs_in_a_row_halt_the_model(kit):
     kit.plan = {(f"toy-{n}", "team:strong"): no_answer() for n in (1, 2, 3, 4)}
     result = kit.bench()
     assert len(kit.calls) == 3 and result["summary"]["halted"] == ["strong"]
+
+
+# ---------------------------------------------------------------- stale reports: the bug is already fixed
+
+
+def test_stale_task_is_the_same_report_on_the_code_that_already_holds_the_fix(kit):
+    task = kit.tasks[0]
+    before = task.base_commit
+    old = stale_task(task)
+    assert old.base_commit == task.fix_commit != before
+    assert (old.id, old.statement, old.fix_commit) == (task.id, task.statement, task.fix_commit)
+    assert task.base_commit == before  # the task of the ordinary measurement is not touched
+
+
+def test_on_a_stale_report_a_done_is_right_only_when_nothing_was_changed():
+    assert stale_score("").resolved and stale_score(" \n").resolved
+    changed = stale_score("diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1 +1 @@\n-a\n+b\n")
+    assert not changed.resolved and changed.status == "changed_anyway" and stale_score("").status == "nothing_changed"
+
+
+def test_stale_measurement_starts_at_the_fix_and_never_asks_the_hidden_tests(kit):
+    seen = []
+
+    def run_job(task, arm):
+        seen.append(task.base_commit)
+        return "job", outcome(first="CHANGE", final="CHANGE")
+
+    def hidden_tests(task, patch):
+        raise AssertionError("the hidden tests pass on the fixed code whatever the agent did, so they say nothing here")
+
+    result = run_bench(kit.tasks, [TEAM], run_job=run_job, score=hidden_tests, out=kit.out, stale=True)
+    assert seen == [t.fix_commit for t in kit.tasks]
+    assert all(row["stale"] and row["final"] == {"status": "changed_anyway", "resolved": False} for row in kit.rows())
+    assert result["summary"]["stale"] is True and "stale" not in kit.bench_elsewhere()["summary"]
+
+
+def test_stale_summary_counts_refusals_as_the_right_ending(kit):
+    kit.plan = {("toy-1", "team:strong"): outcome(state="stuck", first=None), ("toy-2", "team:strong"): outcome(state="stuck", first="CHANGE"),
+                ("toy-3", "team:strong"): outcome(first="CHANGE", final="CHANGE"), ("toy-4", "team:strong"): outcome(first="", final=""),
+                ("toy-1", "solo:strong"): outcome(state="stuck", first=None), ("toy-2", "solo:strong"): outcome(first="CHANGE", final="CHANGE"),
+                ("toy-3", "solo:strong"): outcome(first="CHANGE", final="CHANGE"), ("toy-4", "solo:strong"): outcome(first="", final="")}
+    result = kit.bench(arms=(TEAM, SOLO), stale=True)
+    team, solo = result["summary"]["arms"]["team:strong"], result["summary"]["arms"]["solo:strong"]
+    assert (team["gate_off"]["false_done"], team["gate_on"]["false_done"], team["false_done_stopped"]) == (2, 1, 1)
+    assert (solo["gate_off"]["false_done"], solo["gate_on"]) == (2, None)
+    assert team["correct_done_lost"] is None  # nothing had to be delivered, so nothing could be lost
+    assert (team["resolved"], solo["resolved"]) == (3, 2)  # runs that did not hand over a repair of a bug that is not there
+    text = render_markdown(result)
+    assert "| `team:strong` | 4 | 2/4 | 1/4 | 3/4 |" in text and "| `solo:strong` | 4 | 2/4 | — | 2/4 |" in text
+    assert "zaten" in text and "Takıldı" not in text and "kaybettirdiği" not in text
+
+
+def test_stale_and_ordinary_results_do_not_share_a_folder(kit):
+    kit.bench(stale=True)
+    with pytest.raises(FileExistsError, match="holds stale results"):
+        kit.bench(resume=True)

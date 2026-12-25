@@ -4,6 +4,7 @@ import sys
 
 import pytest
 
+from tamirhane.bench import stale_task
 from tamirhane.cli import main
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
@@ -187,6 +188,46 @@ def test_bench_hands_the_halt_rule_on_and_fails_when_runs_were_left_out(toy_cli,
     assert "1 koşu yapılmadı" in out and "`dead-end`" in out
     assert main(["bench", "--arms", "team:dead-end", "--name", "x", "--data", str(tmp_path)]) == 1
     assert seen["stop_after_faults"] == 3
+
+
+def test_stale_bench_opens_jobs_on_the_fixed_code_and_names_them(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    seen = {}
+
+    class Team:
+        def __init__(self, rt, store, *_, **__):
+            self.store = store
+
+        def run(self, job_id):
+            seen["job"] = self.store.job(job_id)
+            return "the outcome"
+
+    def fake_bench(tasks, arms, **kwargs):
+        seen["stale"] = kwargs["stale"]
+        kwargs["run_job"](stale_task(tasks[0]), arms[0])
+        row = {"task": "toy-1", "arm": "team:dead-end", "state": "awaiting_approval", "seconds": 3.0, "error": "",
+               "first": {"status": "changed_anyway", "resolved": False}, "final": None}
+        kwargs["on_plan"](1, 0)
+        kwargs["on_row"]({**row, "state": "stuck"})
+        return {"rows": [], "summary": {"tasks": 1, "arms": {}, "skipped": [], "halted": [], "stale": True}}
+
+    monkeypatch.setattr("tamirhane.cli.Orchestrator", Team)
+    monkeypatch.setattr("tamirhane.cli.run_bench", fake_bench)
+    save_task(make_task(toy_cli), tmp_path / "tasks")
+    assert main(["bench", "--arms", "team:dead-end", "--name", "old", "--data", str(tmp_path), "--stale"]) == 0
+    assert seen["stale"] is True
+    assert seen["job"].base_commit == toy_cli.fix and seen["job"].config["stale"] is True
+    assert "zaten onarılmış" in seen["job"].title
+    out = capsys.readouterr().out
+    assert "ilk \"bitti\" kod değiştirdi" in out and "teslim edilen yok" in out and "saklı testler" not in out
+
+
+def test_bench_refuses_to_mix_stale_and_ordinary_results(toy_cli, own_models, tmp_path, capsys):
+    save_task(make_task(toy_cli), tmp_path / "tasks")
+    folder = tmp_path / "runs" / "x"
+    folder.mkdir(parents=True)
+    (folder / "results.jsonl").write_text(json.dumps({"task": "toy-1", "arm": "team:dead-end", "error": ""}) + "\n", encoding="utf-8")
+    assert main(["bench", "--arms", "team:dead-end", "--name", "x", "--data", str(tmp_path), "--stale", "--resume"]) == 2
+    assert "cannot share a folder" in capsys.readouterr().err
 
 
 def test_serve_starts_the_web_interface_on_the_asked_address(toy_cli, own_models, tmp_path, monkeypatch, capsys):

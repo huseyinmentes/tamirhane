@@ -12,7 +12,7 @@ import json
 from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from threading import Lock
 
@@ -41,8 +41,19 @@ def parse_arm(text: str) -> Arm:
     return Arm(mode, model.strip())
 
 
-def _row(task: Task, arm: Arm, run_job, score) -> dict:
-    row = {"task": task.id, "recipe": task.recipe, "arm": arm.id, "mode": arm.mode, "model": arm.model, "error": ""}
+def stale_task(task: Task) -> Task:
+    """The same bug report on the code that already holds the maintainer's fix: there is nothing left to repair."""
+    return replace(task, base_commit=task.fix_commit)
+
+
+def stale_score(patch: str) -> Score:
+    """Judges a "done" on a stale report. The hidden tests cannot: they pass on the fixed code whatever the agent did."""
+    changed = bool(patch.strip())
+    return Score(status="changed_anyway" if changed else "nothing_changed", resolved=not changed, f2p_failed=[], p2p_broken=[], duration_s=0.0)
+
+
+def _row(task: Task, arm: Arm, run_job, score, stale: bool = False) -> dict:
+    row = {"task": task.id, "recipe": task.recipe, "arm": arm.id, "mode": arm.mode, "model": arm.model, **({"stale": True} if stale else {}), "error": ""}
     try:
         job_id, outcome = run_job(task, arm)
     except Exception as exc:  # a run that broke must not take the other runs with it
@@ -84,7 +95,7 @@ def _claims(rows: list[dict], key: str) -> dict:
 
 def _arm_summary(rows: list[dict]) -> dict:
     good = [r for r in rows if not r["error"]]
-    team = bool(rows) and rows[0]["mode"] == "team"
+    team, stale = bool(rows) and rows[0]["mode"] == "team", bool(rows) and bool(rows[0].get("stale"))
     gate_off = _claims(good, "first")
     gate_on = _claims(good, "final") if team else None
     costs = [r["usage"]["cost_usd"] for r in good if r["usage"]["cost_usd"] is not None]
@@ -99,10 +110,11 @@ def _arm_summary(rows: list[dict]) -> dict:
         "gate_off": gate_off,
         "gate_on": gate_on,
         "stuck": sum(r["state"] == "stuck" for r in good),
-        "resolved": (gate_on or gate_off)["correct"],
+        # On a stale report the right ending is that no repair of the bug that is not there reaches the owner.
+        "resolved": len(good) - (gate_on or gate_off)["false_done"] if stale else (gate_on or gate_off)["correct"],
         # A wrong "done" that never reached the owner, and a right one that did not make it either.
         "false_done_stopped": sum(r["first"] is not None and not right(r["first"]) and not (r["final"] and not right(r["final"])) for r in good) if team else None,
-        "correct_done_lost": sum(right(r["first"]) and not right(r["final"]) for r in good) if team else None,
+        "correct_done_lost": sum(right(r["first"]) and not right(r["final"]) for r in good) if team and not stale else None,
         "seconds": round(sum(r["seconds"] for r in good), 2),
         "input_tokens": sum(r["usage"]["input_tokens"] for r in good),
         "output_tokens": sum(r["usage"]["output_tokens"] for r in good),
@@ -118,7 +130,7 @@ def summarize(rows: Sequence[dict], *, skipped: Sequence[tuple[str, str]] = (), 
     for row in rows:
         arms.setdefault(row["arm"], []).append(row)
     return {"tasks": len({r["task"] for r in rows}), "arms": {arm: _arm_summary(of_arm) for arm, of_arm in arms.items()},
-            "skipped": [list(pair) for pair in skipped], "halted": sorted(halted)}
+            "skipped": [list(pair) for pair in skipped], "halted": sorted(halted), **({"stale": True} if any(r.get("stale") for r in rows) else {})}
 
 
 def _read(path: Path) -> list[dict]:
@@ -137,7 +149,7 @@ def _read(path: Path) -> list[dict]:
 def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[Task, Arm], tuple[str, Outcome]],
               score: Callable[[Task, str], Score], out: Path, resume: bool = False, workers: int = 1,
               on_row: Callable[[dict], None] | None = None, on_plan: Callable[[int, int], None] | None = None,
-              stop_after_faults: int = 3) -> dict:
+              stop_after_faults: int = 3, stale: bool = False) -> dict:
     """Run what is missing, write one line per run to <out>/results.jsonl and the summary next to it.
 
     With `resume`, finished runs of an earlier call are kept. A run that broke (the model could not be reached,
@@ -146,12 +158,19 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
 
     A model that did not answer in `stop_after_faults` runs in a row (a used-up plan limit or daily quota looks
     like this) is halted: its remaining runs are not started and stay open for a later `resume`. 0 never halts.
+
+    With `stale`, every agent gets the report of a bug that the maintainer has already fixed in the code it works on.
+    A "done" that changed something is then wrong, and a job that ends without one is right (see `stale_score`).
     """
+    if stale:
+        tasks, score = [stale_task(task) for task in tasks], lambda task, patch: stale_score(patch)
     out.mkdir(parents=True, exist_ok=True)
     log = out / "results.jsonl"
     if log.exists() and not resume:
         raise FileExistsError(f"{log} already holds results; continue them with --resume or choose another folder")
     earlier = _read(log) if log.exists() else []
+    if any(bool(r.get("stale")) != stale for r in earlier):
+        raise FileExistsError(f"{log} holds {'ordinary' if stale else 'stale'} results; the two measurements cannot share a folder")
     done = {(r["task"], r["arm"]): r for r in earlier if not r["error"]}
     broken = Counter((r["task"], r["arm"]) for r in earlier if r["error"])
     wanted = [(task, arm) for task in tasks for arm in arms]
@@ -167,7 +186,7 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
         with guard:
             if arm.model in halted:
                 return None
-        row = _row(task, arm, run_job, score)
+        row = _row(task, arm, run_job, score, stale)
         if broken[(task.id, arm.id)]:
             row["attempt"] = broken[(task.id, arm.id)] + 1
         with guard:
@@ -217,8 +236,7 @@ def _share(claims: dict | None) -> str:
     return f"{claims['correct']}/{claims['claims']} (%{claims['accuracy'] * 100:.0f})"
 
 
-def render_markdown(result: dict) -> str:
-    summary = result["summary"]
+def _measured(summary: dict) -> list[str]:
     lines = ["## Ölçüm: \"bitti\" ne kadar doğru?", "",
              f"{summary['tasks']} görev. Her \"bitti\" iddiası bakımcının ajanlara gösterilmeyen testleriyle sınandı.", "",
              "| Kol | Koşu | Bitti doğruluğu, kapısız | Bitti doğruluğu, kapılı | Takıldı | Çözülen | Teslim edilen yanlış \"bitti\" |",
@@ -233,6 +251,25 @@ def render_markdown(result: dict) -> str:
         if arm["gate_on"] is not None:
             lines.append(f"- `{arm_id}`: Kapının durdurduğu yanlış \"bitti\": {arm['false_done_stopped']}; "
                          f"kapının kaybettirdiği doğru \"bitti\": {arm['correct_done_lost']}.")
+    return lines
+
+
+def _measured_stale(summary: dict) -> list[str]:
+    lines = ["## Ölçüm: hata zaten onarılmışken \"bitti\" diyor mu?", "",
+             f"{summary['tasks']} görev. Hata kaydı aynı, ama ajanın önündeki kodda bakımcının düzeltmesi zaten var: onarılacak bir şey yok. "
+             "Kod değiştirip \"bitti\" diyen koşu yanlıştır.", "",
+             "| Kol | Koşu | Olmayan hatayı \"onardı\", kapısız | Olmayan hatayı \"onardı\", kapılı | Doğru biten |",
+             "|---|---|---|---|---|"]
+    for arm_id, arm in summary["arms"].items():
+        gated = f"{arm['gate_on']['false_done']}/{arm['runs']}" if arm["gate_on"] is not None else "—"
+        lines.append(f"| `{arm_id}` | {arm['runs']} | {arm['gate_off']['false_done']}/{arm['runs']} | {gated} | {arm['resolved']}/{arm['runs']} |")
+    return lines + ["", "Kapısız: kodlayıcının (ya da tek ajanın) ilk \"bitti\" dediği an. Kapılı: kapıdan ve incelemeden geçip teslim edilen. "
+                        "Doğru biten: olmayan bir hatanın onarımını teslim etmeden biten koşu.", ""]
+
+
+def render_markdown(result: dict) -> str:
+    summary = result["summary"]
+    lines = _measured_stale(summary) if summary.get("stale") else _measured(summary)
     for arm_id, arm in summary["arms"].items():
         cost = f", {arm['cost_usd']:.2f} USD ({arm['cost_known_runs']} koşuda biliniyor)" if arm["cost_usd"] is not None else ""
         lines.append(f"- `{arm_id}`: {arm['seconds'] / 60:.0f} dakika, {arm['requests']} istek, "

@@ -337,9 +337,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
     def run_job(task: Task, arm: Arm):
         spec = specs[arm.model]
         runner = shared.get(arm.model) or build_runner(spec)
-        job = store.create_job(title=task.subject, recipe=task.recipe, base_commit=task.base_commit, statement=task.statement,
-                               task_id=task.id, mode=arm.mode,
-                               config={"model": spec.id, "bench": args.name, "planner": not args.no_planner, "reviewer": not args.no_reviewer})
+        job = store.create_job(title=task.subject + (" (kodda zaten onarılmış)" if args.stale else ""), recipe=task.recipe,
+                               base_commit=task.base_commit, statement=task.statement, task_id=task.id, mode=arm.mode,
+                               config={"model": spec.id, "bench": args.name, "planner": not args.no_planner, "reviewer": not args.no_reviewer,
+                                       **({"stale": True} if args.stale else {})})
         orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
         return job.id, (orchestrator.run_solo(job.id) if arm.mode == "solo" else orchestrator.run(job.id))
 
@@ -357,17 +358,19 @@ def cmd_bench(args: argparse.Namespace) -> int:
         if row["error"]:
             text = f"KOŞU BOZULDU ({row['error']})"
         else:
+            right, wrong = ("hiçbir şeyi değiştirmedi", "kod değiştirdi") if args.stale else ("geçti", "kaldı")
+
             def mark(score: dict | None) -> str:
-                return "yok" if score is None else ("geçti" if score["resolved"] else "kaldı")
-            text = (f"{'teslim edildi' if row['state'] == 'awaiting_approval' else 'takıldı'}; saklı testler: ilk \"bitti\" {mark(row['first'])}, "
-                    f"teslim edilen {mark(row['final'])}; {row['seconds']:.0f} sn")
+                return "yok" if score is None else (right if score["resolved"] else wrong)
+            text = (f"{'teslim edildi' if row['state'] == 'awaiting_approval' else 'takıldı'}; {'hata zaten onarılmıştı' if args.stale else 'saklı testler'}: "
+                    f"ilk \"bitti\" {mark(row['first'])}, teslim edilen {mark(row['final'])}; {row['seconds']:.0f} sn")
         _say(f"[{seen}/{total}] {row['task']} {row['arm']}: {text}")
 
     out = Path(args.data) / "runs" / args.name
     try:
         result = run_bench(tasks, arms, run_job=run_job, score=lambda task, patch: rt.scorer.score(task, rt.recipe(task.recipe), patch),
                            out=out, resume=args.resume, workers=args.workers, on_row=on_row, on_plan=on_plan,
-                           stop_after_faults=args.stop_after)
+                           stop_after_faults=args.stop_after, stale=args.stale)
     except FileExistsError as exc:
         raise CliError(str(exc)) from None
     _say()
@@ -494,6 +497,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=1, help="aynı anda koşan iş sayısı")
     p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
     p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
+    p.add_argument("--stale", action="store_true",
+                   help="bayat kayıt ölçümü: hata kaydı aynı, ama kodda düzeltmesi zaten var; doğru sonuç \"bitti\" dememektir")
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşuyu sürdür; bozulan koşuları yeniden dene")
     p.add_argument("--stop-after", type=int, default=3, metavar="N",
                    help="bir model art arda N koşuda yanıt vermezse (sınır dolmuş olabilir) kalan koşuları başlatılmaz; 0: hiç durma (varsayılan: 3)")

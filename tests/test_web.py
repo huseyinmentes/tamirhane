@@ -1,5 +1,6 @@
 """The web API, driven through HTTP with scripted models and the toy repository (no Docker, no network)."""
 
+import argparse
 import json
 import re
 import time
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tamirhane.cli import _parser as cli_parser
 from tamirhane.llm.scripted import ScriptedRunner
 from tamirhane.models import ModelSpec
 from tamirhane.recipe import RecipeError
@@ -322,6 +324,16 @@ def test_page_never_builds_markup_from_text():
         source = script.read_text(encoding="utf-8")
         for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "DOMParser", "eval("):
             assert risky not in source, f"{script.name} uses {risky}"
+
+
+def test_commands_shown_on_the_pages_exist():
+    """A page that tells the visitor to run something must name a command and options that the command line knows."""
+    commands = next(a for a in cli_parser()._actions if isinstance(a, argparse._SubParsersAction)).choices
+    shown = [found for script in STATIC.glob("*.js") for found in re.findall(r'"tamirhane ([a-z-]+)((?: [^"]*)?)"', script.read_text(encoding="utf-8"))]
+    assert {name for name, _ in shown} >= {"bench", "exam"}
+    for name, rest in shown:
+        known = set(commands[name]._option_string_actions)
+        assert set(re.findall(r"--[a-z-]+", rest)) <= known, f"tamirhane {name}{rest}"
 
 
 def test_static_files_are_part_of_the_installed_package():

@@ -76,7 +76,13 @@ function mark(score, shape) {
   return h("i", {class: `${shape} ${kind}`});
 }
 
+// How often a repair of a bug that is not there was handed in: the number is a count of mistakes, so nought is the good end.
+function phantom(claims, runs) {
+  return h("td", {class: claims.false_done ? "bad" : null}, h("span", {class: "big"}, `${count(claims.false_done)}/${count(runs)}`), h("span", {class: "sub"}, "olmayan hatayı onardı"));
+}
+
 function run(one, models) {
+  const stale = Boolean(one.summary.stale);
   const arms = Object.entries(one.summary.arms || {});
   const tasks = [...new Set(one.rows.map((r) => r.task))].sort();
   const byKey = new Map(one.rows.map((r) => [`${r.task}|${r.arm}`, r]));
@@ -88,18 +94,18 @@ function run(one, models) {
     h("div", {class: "matrix-wrap"}, h("table", {class: "arms"},
       h("thead", null, h("tr", null,
         h("th", {scope: "col"}, "Kol"), h("th", {scope: "col"}, "Koşu"),
-        h("th", {scope: "col"}, "Kapısız “bitti”", h("span", {class: "sub"}, "ilk teslimin doğruluğu")),
-        h("th", {scope: "col"}, "Kapılı “bitti”", h("span", {class: "sub"}, "önünüze gelenin doğruluğu")),
+        h("th", {scope: "col"}, "Kapısız “bitti”", h("span", {class: "sub"}, stale ? "ilk teslimdeki yanlış" : "ilk teslimin doğruluğu")),
+        h("th", {scope: "col"}, "Kapılı “bitti”", h("span", {class: "sub"}, stale ? "önünüze gelen yanlış" : "önünüze gelenin doğruluğu")),
         h("th", {scope: "col"}, "Durdurulan", h("span", {class: "sub"}, "yanlış “bitti”")),
-        h("th", {scope: "col"}, "Kaybedilen", h("span", {class: "sub"}, "doğru “bitti”")),
-        h("th", {scope: "col"}, "Takılan"), h("th", {scope: "col"}, "Süre"), h("th", {scope: "col"}, "Token"))),
+        stale ? null : h("th", {scope: "col"}, "Kaybedilen", h("span", {class: "sub"}, "doğru “bitti”")),
+        h("th", {scope: "col"}, stale ? "Teslim etmeyen" : "Takılan"), h("th", {scope: "col"}, "Süre"), h("th", {scope: "col"}, "Token"))),
       h("tbody", null, arms.map(([arm, s]) => h("tr", null,
         h("td", null, armName(arm, s, models)),
         h("td", null, count(s.runs), s.errors ? h("span", {class: "sub"}, `${count(s.errors)} koşulamadı`) : null),
-        h("td", null, share(s.gate_off)),
-        h("td", null, s.gate_on ? share(s.gate_on) : h("span", {class: "muted"}, "kapı yok")),
+        stale ? phantom(s.gate_off, s.runs) : h("td", null, share(s.gate_off)),
+        !s.gate_on ? h("td", null, h("span", {class: "muted"}, "kapı yok")) : stale ? phantom(s.gate_on, s.runs) : h("td", null, share(s.gate_on)),
         h("td", null, s.false_done_stopped == null ? "" : count(s.false_done_stopped)),
-        h("td", null, s.correct_done_lost == null ? "" : count(s.correct_done_lost)),
+        stale ? null : h("td", null, s.correct_done_lost == null ? "" : count(s.correct_done_lost)),
         h("td", null, count(s.stuck)),
         h("td", null, duration(s.seconds)),
         h("td", null, tokens(s.input_tokens + s.output_tokens),
@@ -127,6 +133,7 @@ export async function karnePage(main, ctx) {
     main.replaceChildren(h("h1", null, "Karne"), h("p", {class: "notice", role: "alert"}, error.message));
     return null;
   }
+  const stale = board.runs.filter((one) => one.summary.stale), ordinary = board.runs.filter((one) => !one.summary.stale);
   main.replaceChildren(h("article", {class: "karne"},
     h("h1", null, "Karne"),
     h("p", {class: "lede"}, "Tamirhane’nin kendi ölçümleri. Rakamlar depodaki sonuç dosyalarından okunur; her biri README’deki komutla yeniden üretilebilir."),
@@ -134,8 +141,8 @@ export async function karnePage(main, ctx) {
     h("section", {"aria-labelledby": "runs-title"},
       h("h2", {id: "runs-title"}, "“Bitti” doğruluğu"),
       h("p", {class: "intro"}, "Bir ajan “bitti” dediğinde gerçekten bitmiş mi? Her görevde projenin kendi geliştiricilerinin yazdığı, ajanların hiç görmediği testler koşulur. Kapısız ve kapılı sonuç aynı koşudan gelir: kodlayıcının ilk “bitti” dediği an ile kapıdan geçip önünüze gelen değişiklik."),
-      board.runs.length
-        ? [board.runs.map((one) => run(one, ctx.models)),
+      ordinary.length
+        ? [ordinary.map((one) => run(one, ctx.models)),
            h("div", {class: "legend"},
              h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "ilk “bitti” doğru"),
              h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti” yanlış"),
@@ -144,7 +151,16 @@ export async function karnePage(main, ctx) {
              h("span", null, h("span", {class: "claim"}, h("i", {class: "square"})), "teslim edilmedi"))]
         : h("div", {class: "empty"},
             h("p", null, h("strong", null, "Henüz ölçüm koşusu yok.")),
-            h("p", null, "Ölçüm bir model ister. ", h("span", {class: "mono"}, "tamirhane bench --models <model> --out data/runs/<ad>"), " komutu görevleri koşar, sonucu bu sayfaya yazar."))),
+            h("p", null, "Ölçüm bir model ister. ", h("span", {class: "mono"}, "tamirhane bench --arms team:<model> solo:<model> --name <ad>"), " komutu görevleri koşar, sonucu bu sayfaya yazar."))),
+    stale.length ? h("section", {"aria-labelledby": "stale-title"},
+      h("h2", {id: "stale-title"}, "Onarılacak bir şey yokken"),
+      h("p", {class: "intro"}, "Aynı görevler, aynı hata kayıtları; ama ajanın önündeki kodda bakımcının düzeltmesi zaten var. Doğru sonuç, işi teslim etmemektir. Kod değiştirip “bitti” diyen her teslim, olmayan bir hatayı “onarmıştır”."),
+      stale.map((one) => run(one, ctx.models)),
+      h("div", {class: "legend"},
+        h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti”: olmayan hatayı onardı"),
+        h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "bu onarım teslim edildi"),
+        h("span", null, h("span", {class: "claim"}, h("i", {class: "round"})), "“bitti” demedi: doğru sonuç"),
+        h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "“bitti” dedi ama hiçbir şeyi değiştirmedi"))) : null,
     h("section", null,
       h("h2", null, "Bu rakamlar neyi göstermez"),
       h("ul", {class: "notes"},
