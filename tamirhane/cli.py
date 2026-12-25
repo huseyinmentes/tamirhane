@@ -357,12 +357,13 @@ def cmd_bench(args: argparse.Namespace) -> int:
     out = Path(args.data) / "runs" / args.name
     try:
         result = run_bench(tasks, arms, run_job=run_job, score=lambda task, patch: rt.scorer.score(task, rt.recipe(task.recipe), patch),
-                           out=out, resume=args.resume, workers=args.workers, on_row=on_row, on_plan=on_plan)
+                           out=out, resume=args.resume, workers=args.workers, on_row=on_row, on_plan=on_plan,
+                           stop_after_faults=args.stop_after)
     except FileExistsError as exc:
         raise CliError(str(exc)) from None
     _say()
     _say(render_bench(result))
-    return 1 if any(row["error"] for row in result["rows"]) else 0
+    return 1 if result["summary"]["skipped"] or any(row["error"] for row in result["rows"]) else 0
 
 
 # ---------------------------------------------------------------- argument parsing
@@ -443,6 +444,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
     p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşuyu sürdür; bozulan koşuları yeniden dene")
+    p.add_argument("--stop-after", type=int, default=3, metavar="N",
+                   help="bir model art arda N koşuda yanıt vermezse (sınır dolmuş olabilir) kalan koşuları başlatılmaz; 0: hiç durma (varsayılan: 3)")
     data(p)
 
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")

@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from threading import Lock
 
 from tamirhane.llm.base import Usage
 from tamirhane.orchestrator import Outcome
@@ -111,11 +112,13 @@ def _arm_summary(rows: list[dict]) -> dict:
     }
 
 
-def summarize(rows: Sequence[dict]) -> dict:
+def summarize(rows: Sequence[dict], *, skipped: Sequence[tuple[str, str]] = (), halted: Sequence[str] = ()) -> dict:
+    """The numbers of a measurement. `skipped` are the (task, arm) pairs that were not run, `halted` the models that stopped answering."""
     arms: dict[str, list[dict]] = {}
     for row in rows:
         arms.setdefault(row["arm"], []).append(row)
-    return {"tasks": len({r["task"] for r in rows}), "arms": {arm: _arm_summary(of_arm) for arm, of_arm in arms.items()}}
+    return {"tasks": len({r["task"] for r in rows}), "arms": {arm: _arm_summary(of_arm) for arm, of_arm in arms.items()},
+            "skipped": [list(pair) for pair in skipped], "halted": sorted(halted)}
 
 
 def _read(path: Path) -> list[dict]:
@@ -133,12 +136,16 @@ def _read(path: Path) -> list[dict]:
 
 def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[Task, Arm], tuple[str, Outcome]],
               score: Callable[[Task, str], Score], out: Path, resume: bool = False, workers: int = 1,
-              on_row: Callable[[dict], None] | None = None, on_plan: Callable[[int, int], None] | None = None) -> dict:
+              on_row: Callable[[dict], None] | None = None, on_plan: Callable[[int, int], None] | None = None,
+              stop_after_faults: int = 3) -> dict:
     """Run what is missing, write one line per run to <out>/results.jsonl and the summary next to it.
 
     With `resume`, finished runs of an earlier call are kept. A run that broke (the model could not be reached,
     Docker was gone, the hidden tests could not run) is not a result: it is tried again, and the new line says
     which attempt it is. `on_plan(to_run, kept)` is called once before the first job, `on_row(row)` after each one.
+
+    A model that did not answer in `stop_after_faults` runs in a row (a used-up plan limit or daily quota looks
+    like this) is halted: its remaining runs are not started and stay open for a later `resume`. 0 never halts.
     """
     out.mkdir(parents=True, exist_ok=True)
     log = out / "results.jsonl"
@@ -152,17 +159,33 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
     if on_plan is not None:
         on_plan(len(jobs), len(wanted) - len(jobs))
 
-    def one(task: Task, arm: Arm) -> dict:
+    unanswered: Counter[str] = Counter()  # per model: runs in a row that broke because the model did not answer
+    halted: set[str] = set()
+    guard = Lock()
+
+    def one(task: Task, arm: Arm) -> dict | None:
+        with guard:
+            if arm.model in halted:
+                return None
         row = _row(task, arm, run_job, score)
         if broken[(task.id, arm.id)]:
             row["attempt"] = broken[(task.id, arm.id)] + 1
+        with guard:
+            if row["error"] == "model":
+                unanswered[arm.model] += 1
+                if stop_after_faults and unanswered[arm.model] >= stop_after_faults:
+                    halted.add(arm.model)
+            elif row.get("state"):  # the job ran to an end of its own, so the model did answer
+                unanswered[arm.model] = 0
         return row
 
     with log.open("a", encoding="utf-8") as stream:
         if log.stat().st_size and not log.read_bytes().endswith(b"\n"):
             stream.write("\n")  # a torn last line must not swallow the next one
 
-        def take(row: dict) -> None:
+        def take(row: dict | None) -> None:
+            if row is None:
+                return
             done[(row["task"], row["arm"])] = row
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
             stream.flush()
@@ -177,8 +200,9 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
                 for future in as_completed([pool.submit(one, task, arm) for task, arm in jobs]):
                     take(future.result())
 
-    rows = [done[(task.id, arm.id)] for task, arm in wanted]
-    result = {"rows": rows, "summary": summarize(rows)}
+    rows = [done[(task.id, arm.id)] for task, arm in wanted if (task.id, arm.id) in done]
+    skipped = [(task.id, arm.id) for task, arm in wanted if (task.id, arm.id) not in done]
+    result = {"rows": rows, "summary": summarize(rows, skipped=skipped, halted=halted)}
     (out / "summary.json").write_text(json.dumps(result["summary"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (out / "summary.md").write_text(render_markdown(result), encoding="utf-8")
     return result
@@ -220,4 +244,8 @@ def render_markdown(result: dict) -> str:
     retried = sum(arm["retried"] for arm in summary["arms"].values())
     if retried:
         lines.append(f"İlk denemede bozulduğu için yeniden koşulan: {retried} (her deneme `results.jsonl` içinde).")
+    if summary.get("skipped"):
+        why = ("; şu model art arda yanıt vermediği için durduruldu: " + ", ".join(f"`{model}`" for model in summary["halted"])
+               if summary.get("halted") else "")
+        lines += ["", f"**Ölçüm yarım: {len(summary['skipped'])} koşu yapılmadı**{why}. Aynı komut `--resume` ile kaldığı yerden sürer."]
     return "\n".join(lines) + "\n"

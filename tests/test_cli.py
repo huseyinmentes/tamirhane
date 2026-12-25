@@ -1,6 +1,8 @@
 import pytest
 
 from tamirhane.cli import main
+from tamirhane.tasks import save_task
+from tests.test_miner import make_task
 
 TOY_TOML = '''
 name = "toy"
@@ -106,3 +108,20 @@ def test_bench_refuses_an_arm_it_cannot_read(own_models, tmp_path, capsys):
     assert "team:MODEL" in capsys.readouterr().err
     assert main(["bench", "--arms", "team:no-such-model", "--name", "x", "--data", str(tmp_path)]) == 2
     assert "no-such-model" in capsys.readouterr().err
+
+
+def test_bench_hands_the_halt_rule_on_and_fails_when_runs_were_left_out(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    seen = {}
+
+    def fake_bench(tasks, arms, **kwargs):
+        seen.update(kwargs)
+        return {"rows": [], "summary": {"tasks": 0, "arms": {}, "skipped": [["toy-1", "team:dead-end"]], "halted": ["dead-end"]}}
+
+    monkeypatch.setattr("tamirhane.cli.run_bench", fake_bench)
+    save_task(make_task(toy_cli), tmp_path / "tasks")
+    assert main(["bench", "--arms", "team:dead-end", "--name", "x", "--data", str(tmp_path), "--stop-after", "5"]) == 1
+    assert seen["stop_after_faults"] == 5
+    out = capsys.readouterr().out
+    assert "1 koşu yapılmadı" in out and "`dead-end`" in out
+    assert main(["bench", "--arms", "team:dead-end", "--name", "x", "--data", str(tmp_path)]) == 1
+    assert seen["stop_after_faults"] == 3

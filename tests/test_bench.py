@@ -198,3 +198,65 @@ def test_markdown_report_has_one_row_per_arm(kit):
     assert "| `team:strong` | 4 | 2/4 (%50) | 3/3 (%100) | 1 | 3 | 0 |" in text
     assert "| `solo:strong` | 4 | 4/4 (%100) | — | 0 | 4 | 0 |" in text
     assert "Kapının durdurduğu yanlış \"bitti\": 2" in text and "kaybettirdiği doğru \"bitti\": 0" in text
+
+
+CHEAP = Arm("team", "cheap")
+
+
+def no_answer():
+    return outcome(state="stuck", first=None, fault="model")
+
+
+def test_model_that_stops_answering_ends_its_runs_and_spares_the_other_tasks(kit):
+    kit.plan = {("toy-1", "team:strong"): no_answer(), ("toy-2", "team:strong"): no_answer()}
+    result = kit.bench(arms=(TEAM, CHEAP), stop_after_faults=2)
+    assert [c for c in kit.calls if c[1] == "team:strong"] == [("toy-1", "team:strong"), ("toy-2", "team:strong")]  # toy-3 and toy-4 were not started
+    assert [c[0] for c in kit.calls if c[1] == "team:cheap"] == ["toy-1", "toy-2", "toy-3", "toy-4"]  # the other model goes on
+    assert len(kit.rows()) == 6 and len(result["rows"]) == 6
+    assert result["summary"]["halted"] == ["strong"]
+    assert result["summary"]["skipped"] == [["toy-3", "team:strong"], ["toy-4", "team:strong"]]
+    assert result["summary"]["arms"]["team:strong"]["errors"] == 2 and result["summary"]["arms"]["team:cheap"]["runs"] == 4
+    text = (kit.out / "summary.md").read_text()
+    assert "2 koşu yapılmadı" in text and "`strong`" in text and "--resume" in text
+
+
+def test_every_arm_of_the_halted_model_stops(kit):
+    kit.plan = {("toy-1", "team:strong"): no_answer(), ("toy-1", "solo:strong"): no_answer()}
+    result = kit.bench(arms=(TEAM, SOLO), stop_after_faults=2)
+    assert kit.calls == [("toy-1", "team:strong"), ("toy-1", "solo:strong")]
+    assert len(result["summary"]["skipped"]) == 6
+
+
+def test_one_answer_in_between_means_the_model_is_alive(kit):
+    kit.plan = {("toy-1", "team:strong"): no_answer(), ("toy-3", "team:strong"): no_answer()}
+    result = kit.bench(stop_after_faults=2)
+    assert len(kit.calls) == 4 and result["summary"]["halted"] == [] and result["summary"]["skipped"] == []
+
+
+def test_trouble_that_is_not_the_models_does_not_halt_it(kit):
+    kit.plan = {("toy-1", "team:strong"): RuntimeError("docker is gone"), ("toy-2", "team:strong"): outcome(state="stuck", first=None, fault="infra"),
+                ("toy-3", "team:strong"): outcome(first="BROKEN", final="BROKEN")}
+    result = kit.bench(stop_after_faults=2)
+    assert len(kit.calls) == 4 and result["summary"]["halted"] == []
+
+
+def test_halted_measurement_is_finished_by_resume(kit):
+    kit.plan = {("toy-1", "team:strong"): no_answer(), ("toy-2", "team:strong"): no_answer()}
+    kit.bench(stop_after_faults=2)
+    kit.plan, kit.calls = {}, []
+    result = kit.bench(resume=True, stop_after_faults=2)
+    assert sorted(kit.calls) == [(f"toy-{n}", "team:strong") for n in (1, 2, 3, 4)]
+    assert result["summary"]["skipped"] == [] and result["summary"]["arms"]["team:strong"]["runs"] == 4
+    assert "koşu yapılmadı" not in (kit.out / "summary.md").read_text()
+
+
+def test_halting_can_be_switched_off(kit):
+    kit.plan = {(f"toy-{n}", "team:strong"): no_answer() for n in (1, 2, 3, 4)}
+    result = kit.bench(stop_after_faults=0)
+    assert len(kit.calls) == 4 and result["summary"]["halted"] == []
+
+
+def test_by_default_three_unanswered_runs_in_a_row_halt_the_model(kit):
+    kit.plan = {(f"toy-{n}", "team:strong"): no_answer() for n in (1, 2, 3, 4)}
+    result = kit.bench()
+    assert len(kit.calls) == 3 and result["summary"]["halted"] == ["strong"]
