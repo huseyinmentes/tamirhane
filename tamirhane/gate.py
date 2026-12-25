@@ -9,6 +9,9 @@ sandbox and compares per-test results. It never calls a model.
     passes_with_fix      the same test passes with the fix, in two separate clean runs
     fails_when_reverted  with the fix taken out again the test fails again
     no_regressions       every test that passed before the fix still passes
+
+A test that the test patch itself removed or renamed is not a regression of the
+fix: it is listed in the report (removed_by_test_patch) for the human to see.
 """
 
 from __future__ import annotations
@@ -125,7 +128,7 @@ class Gate:
         if not repro:
             return out("fail", "repro_passes_on_base", **_run_info(run))
         check = Check("fails_before", "pass", details={"repro_tests": repro[:LIST_LIMIT], **_run_info(run)})
-        return check, repro, {"files": files, "baseline": baseline}
+        return check, repro, {"files": files, "baseline": baseline, "before": run}
 
     def _passes_with_fix(self, recipe: Recipe, base: str, test_patch: str, fix_patch: str, repro: list[str], ctx: dict) -> Check:
         runs = []
@@ -186,6 +189,7 @@ class Gate:
             return Check("no_regressions", "error", f"run_{run.status}", _run_info(run))
         suspects = sorted(t for t in baseline.passed if run.results.get(t) != "pass")
         flaky: list[str] = []
+        removed: list[str] = []
         if suspects:
             # One more clean run: a test that fails once and passes once is noise, not a regression.
             retry = full_run()
@@ -195,12 +199,30 @@ class Gate:
                 return Check("no_regressions", "error", f"run_{retry.status}", _run_info(retry))
             regressions = [t for t in suspects if retry.results.get(t) != "pass"]
             flaky = [t for t in suspects if t not in regressions]
+            gone = [t for t in regressions if t not in run.results and t not in retry.results]
+            if gone:
+                # A test that no longer exists was either removed (or renamed) by the test patch, or made to
+                # disappear by the fix. The code with only the test patch applied tells which.
+                tests_only = self._tests_only_run(recipe, base, test_patch, ctx)
+                if tests_only.status != "completed":
+                    return Check("no_regressions", "error", f"run_{tests_only.status}", _run_info(tests_only))
+                removed = [t for t in gone if t not in tests_only.results]
+                regressions = [t for t in regressions if t not in removed]
             if regressions:
                 return Check("no_regressions", "fail", "regressions", {
                     "regressions": regressions[:LIST_LIMIT], "regression_count": len(regressions),
-                    "flaky": flaky[:LIST_LIMIT], **_run_info(retry)})
+                    "flaky": flaky[:LIST_LIMIT], "removed_by_test_patch": removed[:LIST_LIMIT], **_run_info(retry)})
         return Check("no_regressions", "pass", details={
-            "passed_before": len(baseline.passed), "flaky": flaky[:LIST_LIMIT], **_run_info(run)})
+            "passed_before": len(baseline.passed), "flaky": flaky[:LIST_LIMIT],
+            "removed_by_test_patch": removed[:LIST_LIMIT], **_run_info(run)})
+
+    def _tests_only_run(self, recipe: Recipe, base: str, test_patch: str, ctx: dict) -> TestRun:
+        """Every test on the base with only the test patch applied."""
+        if ctx["files"] is None:
+            return ctx["before"]  # the fails_before run already ran everything
+        with temp_tree(self.cache, recipe, base, self.settings) as tree:
+            tree.apply(test_patch)
+            return self.runner.run(recipe, tree, base, label="tests-only")
 
     # ------------------------------------------------------------------ public entry points
 

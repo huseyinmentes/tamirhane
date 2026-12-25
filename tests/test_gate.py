@@ -250,3 +250,51 @@ def test_report_serialises(kit):
     assert data["verdict"] == "pass" and data["repro_tests"] == [GREETING]
     assert [c["id"] for c in data["checks"]] == list(CHECK_IDS)
     assert all({"id", "status", "reason", "details"} <= set(c) for c in data["checks"])
+
+
+# ---------------------------------------------------------------- tests that the test patch itself removed
+
+RENAMED = "test_goodbye farewell bye\ntest_greeting greeting hello\n"  # test_farewell is gone, test_goodbye replaces it
+
+
+def test_test_removed_by_the_test_patch_is_not_blamed_on_the_fix(kit):
+    report = kit.evaluate(test_patch=kit.patch({"checks/test_main.txt": RENAMED}))
+    assert report.verdict == "pass", report.to_json()
+    assert check(report, "no_regressions").details["removed_by_test_patch"] == [FAREWELL]
+    # One extra run of the base with only the test patch tells who made the test disappear.
+    assert kit.runner.labels()[-3:] == ["full", "full", "tests-only"]
+
+
+def test_test_that_disappears_because_of_the_fix_is_still_a_regression(kit):
+    kit.runner.script[COUNT] = ["pass", "missing", "missing"]  # baseline, then gone in both full runs with the fix
+    report = kit.evaluate()
+    failed = check(report, "no_regressions")
+    assert (report.verdict, failed.reason, failed.details["regressions"]) == ("fail", "regressions", [COUNT])
+    assert failed.details["removed_by_test_patch"] == []
+    assert kit.runner.labels()[-1] == "tests-only"
+
+
+def test_test_that_the_test_patch_broke_without_removing_it_is_still_a_regression(kit):
+    # Present and failing in every run after the baseline: the delivered state has a test that used to pass and now fails.
+    kit.runner.script[COUNT] = ["pass", "fail", "fail", "fail"]
+    report = kit.evaluate()
+    failed = check(report, "no_regressions")
+    assert (report.verdict, failed.reason, failed.details["regressions"]) == ("fail", "regressions", [COUNT])
+    assert "tests-only" not in kit.runner.labels()  # nothing is missing, so there is nothing to ask
+
+
+def test_removed_tests_need_no_extra_run_when_the_first_run_was_already_complete(kit):
+    import dataclasses
+
+    recipe = dataclasses.replace(kit.toy.recipe, test_select=None)  # like a repository whose tests cannot be run by file
+    report = kit.gate.evaluate(recipe, kit.toy.base, kit.patch({"checks/test_main.txt": RENAMED}), kit.fix_patch)
+    assert report.verdict == "pass", report.to_json()
+    assert check(report, "no_regressions").details["removed_by_test_patch"] == [FAREWELL]
+    assert "tests-only" not in kit.runner.labels()
+
+
+def test_run_that_checks_for_removed_tests_must_complete(kit):
+    kit.runner.run_status["tests-only"] = ["timeout"]
+    report = kit.evaluate(test_patch=kit.patch({"checks/test_main.txt": RENAMED}))
+    failed = check(report, "no_regressions")
+    assert (report.verdict, failed.status, failed.reason) == ("fail", "error", "run_timeout")
