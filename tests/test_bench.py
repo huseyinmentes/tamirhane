@@ -186,6 +186,15 @@ def test_resume_keeps_finished_runs_and_survives_a_torn_last_line(kit):
     assert kit.calls == []  # the torn line did not swallow the row written after it
 
 
+def test_resume_reads_a_row_with_a_strange_character_in_it(kit):
+    kit.bench()
+    log = kit.out / "results.jsonl"
+    log.write_text(log.read_text(encoding="utf-8").replace('"detail": "', '"detail": "a\u2028b'), encoding="utf-8")
+    kit.calls = []
+    kit.bench(resume=True)
+    assert kit.calls == []
+
+
 def test_without_resume_an_old_result_file_is_not_silently_mixed_in(kit):
     kit.bench()
     with pytest.raises(FileExistsError, match="--resume"):

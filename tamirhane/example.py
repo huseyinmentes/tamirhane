@@ -23,6 +23,7 @@ from tamirhane.recipe import Recipe
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import ExecResult, Mount
 from tamirhane.testrun import BUILD_FAILED_EXIT
+from tamirhane.text import lines_of
 from tamirhane.tree import Tree, temp_tree
 from tamirhane.workspace import clip
 
@@ -70,7 +71,7 @@ def _parts(recipe: Recipe, statement: str) -> list[str]:
 def read_steps(output: str) -> list[dict]:
     """The players' answers: one statement and what it said per line."""
     steps = []
-    for line in output.splitlines():
+    for line in lines_of(output):
         if line.startswith(MARK):
             try:
                 steps.append(json.loads(line.removeprefix(MARK)))

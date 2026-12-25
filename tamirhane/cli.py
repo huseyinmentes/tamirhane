@@ -34,6 +34,7 @@ from tamirhane.records import ARCHIVE, as_record, keep_run
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.tasks import Task, load_tasks, save_task
+from tamirhane.text import lines_of
 from tamirhane.tree import GitError, PatchError, canonical_patches
 
 
@@ -223,7 +224,7 @@ def cmd_exam(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     log = out / "decisions.jsonl"
-    previous = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()] if args.resume and log.exists() else []
+    previous = [json.loads(line) for line in lines_of(log.read_text(encoding="utf-8")) if line.strip()] if args.resume and log.exists() else []
     total = len(tasks) * len(kinds)
     seen = 0
     with log.open("a" if previous else "w", encoding="utf-8") as stream:

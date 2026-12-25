@@ -28,6 +28,7 @@ from tamirhane.llm.base import Usage
 from tamirhane.orchestrator import MODES, Outcome
 from tamirhane.scorer import Score
 from tamirhane.tasks import Task
+from tamirhane.text import lines_of
 
 
 @dataclass(frozen=True)
@@ -178,7 +179,7 @@ def summarize(rows: Sequence[dict], *, skipped: Sequence[tuple[str, str]] = (), 
 def _read(path: Path) -> list[dict]:
     """The rows of an earlier run. A line that is not whole (the process died while writing it) is not a row."""
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in lines_of(path.read_text(encoding="utf-8")):
         try:
             row = json.loads(line)
         except ValueError:
@@ -192,7 +193,7 @@ def last_rows(path: Path) -> list[dict]:
     """Per task and arm the last line that is a result; a pair that only ever broke keeps its last broken line."""
     chosen: dict[tuple[str, str], dict] = {}
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = lines_of(path.read_text(encoding="utf-8"))
     except OSError:
         return []
     for line in lines:

@@ -29,6 +29,7 @@ from tamirhane.recipe import Recipe
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import TMP_DIR, WORK_DIR, Mount
 from tamirhane.testrun import TestRun
+from tamirhane.text import lines_of
 from tamirhane.tree import Tree
 
 SKIP_DIRS = frozenset({".git", "node_modules", "__pycache__", ".pytest_cache", ".venv", ".tox", ".mypy_cache", ".ruff_cache"})
@@ -58,6 +59,10 @@ def clip(text: str, limit: int) -> str:
 
 def _is_binary(data: bytes) -> bool:
     return b"\x00" in data[:8192]
+
+
+def _lines(data: bytes) -> list[str]:
+    return [line.removesuffix("\r") for line in lines_of(data.decode("utf-8", errors="replace"))]
 
 
 class Workspace:
@@ -111,7 +116,7 @@ class Workspace:
         rel, _, data = self._text_file(path)
         if _is_binary(data):
             return f"{rel} is a binary file ({len(data)} bytes)\n"
-        all_lines = data.decode("utf-8", errors="replace").splitlines()
+        all_lines = _lines(data)
         start = max(1, int(start))
         count = max(1, min(int(lines), 2000))
         if start > len(all_lines):
@@ -179,7 +184,7 @@ class Workspace:
             if _is_binary(data):
                 continue
             rel = file.relative_to(self.root).as_posix()
-            for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
+            for number, line in enumerate(_lines(data), 1):
                 if regex.search(line):
                     if len(found) >= limit:
                         return "\n".join(found) + "\n... more matches; narrow the pattern or the path\n"

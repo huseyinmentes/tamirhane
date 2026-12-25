@@ -111,6 +111,12 @@ def test_search_finds_lines_by_regex(ws):
         ws.search("(")
 
 
+def test_lines_are_counted_as_git_and_editors_count_them(ws):
+    (ws.root / "app/odd.txt").write_bytes("one\x0cstill one\r\ntwo\u2028still two\r\nthree\n".encode())
+    assert ws.read_file("app/odd.txt") == "app/odd.txt (lines 1-3 of 3)\n     1\tone\x0cstill one\n     2\ttwo\u2028still two\n     3\tthree\n"
+    assert ws.search("still two", "app") == "app/odd.txt:2: two\u2028still two\n"
+
+
 def test_search_that_matches_no_line_names_the_files_with_such_a_name(ws):
     # A plain "no matches" sent a model that was after a file name on a long search for a file that was there.
     assert ws.search("test_main") == "no line matches, but these file names do:\nchecks/test_main.txt\n"

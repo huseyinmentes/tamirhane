@@ -233,6 +233,7 @@ def test_a_role_gets_the_beginning_and_the_end_of_a_long_answer():
 
 def test_only_the_players_own_lines_are_read():
     assert read_steps('noise\nTAMIRHANE-STEP {"code": "a", "said": "b"}\nTAMIRHANE-STEP {torn') == [{"code": "a", "said": "b"}]
+    assert read_steps('TAMIRHANE-STEP {"code": "a", "said": "b\u2028c"}\n') == [{"code": "a", "said": "b\u2028c"}]  # Node writes it as it is
 
 
 # --- before the fix and after it --------------------------------------------------------------------------
