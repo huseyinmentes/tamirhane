@@ -457,8 +457,10 @@ def cmd_serve(args: argparse.Namespace) -> int:
     from tamirhane.web.app import create_app
 
     rt: Runtime = build_runtime()
-    app = create_app(rt=rt, store=Store(rt.settings.home / "events.db"), data=Path(args.data), workers=args.workers)
-    shown = "localhost" if args.host in ("0.0.0.0", "127.0.0.1") else args.host
+    everywhere = args.host in ("", "0.0.0.0", "::")
+    app = create_app(rt=rt, store=Store(rt.settings.home / "events.db"), data=Path(args.data), workers=args.workers,
+                     hosts=() if everywhere else (args.host,))
+    shown = "localhost" if everywhere or args.host == "127.0.0.1" else args.host
     _say(f"Tamirhane arayüzü: http://{shown}:{args.port}  (durdurmak için Ctrl+C)")
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0

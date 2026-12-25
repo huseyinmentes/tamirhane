@@ -24,6 +24,7 @@ class Settings:
     proxy_env: dict[str, str]  # passed to the prepare step only
     recipes_dir: Path | None = None  # the user's own recipes, next to the built-in ones
     models_file: Path | None = None  # the user's own models, on top of the built-in ones
+    hosts: tuple[str, ...] = ()  # names the page may be opened under, besides this computer's own
 
 
 def _clean(env: Mapping[str, str], key: str) -> str | None:
@@ -54,4 +55,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         proxy_env={k: env[k] for k in _PROXY_KEYS if _clean(env, k)},
         recipes_dir=Path(recipes) if (recipes := _clean(env, "TAMIRHANE_RECIPES")) else None,
         models_file=Path(models) if (models := _clean(env, "TAMIRHANE_MODELS")) else None,
+        hosts=tuple(name.strip() for name in env.get("TAMIRHANE_HOSTS", "").split(",") if name.strip()),
     )

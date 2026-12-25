@@ -30,7 +30,7 @@ TERMINAL = ("awaiting_approval", "stuck", "approved")
 
 
 class Site:
-    def __init__(self, toy, tmp_path, *, before=None):
+    def __init__(self, toy, tmp_path, *, before=None, hosts=()):
         kit = Kit(toy, tmp_path)
 
         class SiteRuntime(type(kit.rt)):
@@ -51,8 +51,8 @@ class Site:
         if before:
             before(self)
         self.app = create_app(rt=self.rt, store=self.store, data=self.data, models=MODELS, runner_factory=self.runner_for,
-                              docker_check=lambda: {"ok": True, "version": "29.0-test"}, poll_s=0.02)
-        self.client = TestClient(self.app)
+                              docker_check=lambda: {"ok": True, "version": "29.0-test"}, poll_s=0.02, hosts=hosts)
+        self.client = TestClient(self.app, base_url="http://localhost:8321")
 
     def runner_for(self, spec):
         self.built.append(spec.id)
@@ -179,6 +179,35 @@ def test_owner_sends_a_job_back_with_a_note(site):
     assert page["job"]["state"] == "stuck" and "Renk ayarı da düzelsin." in page["job"]["detail"]
     assert (page["decision"]["action"], page["decision"]["note"]) == ("return", "Renk ayarı da düzelsin.")
     assert page["job"]["stuck_at"] == "awaiting_approval"
+
+
+def test_a_page_of_another_site_can_neither_read_the_jobs_nor_approve_one(site):
+    """There is no login, so the browser is the door: every page open in it can knock at localhost."""
+    job = site.open()
+    site.wait(job)
+    rebound = site.client.get("/api/jobs", headers={"Host": "kotu.example:8321"})  # a domain pointed at this computer: the browser would show it the answers
+    assert rebound.status_code == 403 and "kotu.example" in rebound.json()["detail"]
+    assert site.client.get("/", headers={"Host": "kotu.example"}).status_code == 403
+    for origin in ("https://kotu.example", "http://localhost:3000", "null"):  # a plain cross-site POST: unreadable for it, but the approval would count
+        assert site.client.post(f"/api/jobs/{job}/approve", headers={"Origin": origin}).status_code == 403, origin
+    assert site.client.get(f"/api/jobs/{job}").json()["job"]["state"] == "awaiting_approval"
+    assert site.client.post(f"/api/jobs/{job}/approve", headers={"Origin": "http://localhost:8321"}).status_code == 200  # our own page
+
+
+@pytest.mark.parametrize("host", ["localhost:8321", "LOCALHOST", "127.0.0.1:9000", "[::1]:8321"])
+def test_this_computers_own_names_are_let_in(site, host):
+    assert site.client.get("/api/health", headers={"Host": host}).status_code == 200
+
+
+def test_a_name_that_was_allowed_is_let_in_too(toy, tmp_path):
+    """Reached through a tunnel or a forwarded port, the page has another name."""
+    site = Site(toy, tmp_path, hosts=("Kutu.ornek",))
+    job = site.open()
+    site.wait(job)
+    assert site.client.get("/api/health", headers={"Host": "kutu.ornek"}).status_code == 200
+    assert site.client.get("/api/health", headers={"Host": "alt.kutu.ornek"}).status_code == 403
+    forwarded = {"Host": "localhost:8321", "Origin": "https://kutu.ornek"}  # the forwarder may put its own name into only one of the two
+    assert site.client.post(f"/api/jobs/{job}/approve", headers=forwarded).status_code == 200
 
 
 def test_only_a_delivered_job_can_be_decided(site):

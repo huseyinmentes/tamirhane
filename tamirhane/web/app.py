@@ -15,7 +15,7 @@ import queue
 import subprocess
 import threading
 import time
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
 from dataclasses import asdict
 from pathlib import Path
 
@@ -34,6 +34,7 @@ from tamirhane.runtime import Runtime
 from tamirhane.store import ACTIVE, OVER, Event, Job, Store
 from tamirhane.tasks import load_tasks
 from tamirhane.tree import GitError
+from tamirhane.web.door import OnlyThisComputer
 from tamirhane.web.note import evidence_note
 from tamirhane.web.views import board_row, evidence, measured, scoreboard
 
@@ -163,7 +164,7 @@ def _wire(event: Event) -> dict:
 
 def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, ModelSpec] | None = None,
                runner_factory: Callable[[ModelSpec], Runner] = build_runner, docker_check: Callable[[], dict] | None = None,
-               workers: int = 1, poll_s: float = 0.4) -> FastAPI:
+               workers: int = 1, poll_s: float = 0.4, hosts: Iterable[str] = ()) -> FastAPI:
     models = models if models is not None else load_models(rt.settings.models_file)
     docker_check = docker_check or _docker_check(rt.settings.docker_bin, bool(rt.settings.volume))
     store.interrupt_running()  # nobody is working on what an earlier server left half done
@@ -171,6 +172,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     picked = {path.stem for path in (data / "kayitlar").glob("*.json")}
     jobs = JobQueue(rt, store, models, runner_factory, workers)
     app = FastAPI(title="Tamirhane", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(OnlyThisComputer, hosts=(*rt.settings.hosts, *hosts))
 
     @app.exception_handler(RequestValidationError)
     async def bad_request(request: Request, exc: RequestValidationError) -> JSONResponse:

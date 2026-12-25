@@ -4,6 +4,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from tamirhane.bench import stale_task
 from tamirhane.cli import main
@@ -395,6 +396,17 @@ def test_serve_starts_the_web_interface_on_the_asked_address(toy_cli, own_models
     assert "http://localhost:9123" in capsys.readouterr().out
     assert main(["serve", "--data", str(tmp_path)]) == 0
     assert (started["host"], started["port"]) == ("127.0.0.1", 8321)
+
+
+def test_the_address_serve_was_told_to_listen_on_can_be_opened(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    started = {}
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: started.update(app=app))
+    assert main(["serve", "--host", "192.0.2.7", "--data", str(tmp_path)]) == 0
+    assert "http://192.0.2.7:8321" in capsys.readouterr().out
+    page = TestClient(started["app"], base_url="http://192.0.2.7:8321")
+    assert page.get("/api/health").status_code == 200
+    assert main(["serve", "--host", "0.0.0.0", "--data", str(tmp_path)]) == 0  # "every address" is no name of its own
+    assert TestClient(started["app"], base_url="http://0.0.0.0:8321").get("/api/health").status_code == 403
 
 
 # ---------------------------------------------------------------- the example of a job that is over

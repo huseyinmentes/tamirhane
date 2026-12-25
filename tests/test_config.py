@@ -54,3 +54,8 @@ def test_sandbox_user_is_never_root():
 def test_extra_recipe_directory(tmp_path):
     assert load_settings({}).recipes_dir is None
     assert load_settings({"TAMIRHANE_RECIPES": str(tmp_path)}).recipes_dir == tmp_path
+
+
+def test_names_the_page_may_be_opened_under():
+    assert load_settings({}).hosts == ()
+    assert load_settings({"TAMIRHANE_HOSTS": " kutu.ornek, tamirhane.ev ,"}).hosts == ("kutu.ornek", "tamirhane.ev")
