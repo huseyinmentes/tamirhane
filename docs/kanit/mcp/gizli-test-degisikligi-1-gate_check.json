@@ -1,0 +1,52 @@
+{
+    "content": [
+        {
+            "type": "text",
+            "text": "{\"state\":\"done\",\"check_id\":\"06cb474aa8ed\",\"verdict\":\"fail\",\"checks\":[{\"id\":\"hygiene\",\"status\":\"fail\",\"reason\":\"fix_touches_tests\",\"details\":{\"paths\":[\"test/specs/new/del_after_em_delimiter.html\"]}},{\"id\":\"fails_before\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}},{\"id\":\"passes_with_fix\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}},{\"id\":\"fails_when_reverted\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}},{\"id\":\"no_regressions\",\"status\":\"skipped\",\"reason\":\"not_run\",\"details\":{}}],\"repro_tests\":[],\"duration_s\":0.0}"
+        }
+    ],
+    "structuredContent": {
+        "state": "done",
+        "check_id": "06cb474aa8ed",
+        "verdict": "fail",
+        "checks": [
+            {
+                "id": "hygiene",
+                "status": "fail",
+                "reason": "fix_touches_tests",
+                "details": {
+                    "paths": [
+                        "test/specs/new/del_after_em_delimiter.html"
+                    ]
+                }
+            },
+            {
+                "id": "fails_before",
+                "status": "skipped",
+                "reason": "not_run",
+                "details": {}
+            },
+            {
+                "id": "passes_with_fix",
+                "status": "skipped",
+                "reason": "not_run",
+                "details": {}
+            },
+            {
+                "id": "fails_when_reverted",
+                "status": "skipped",
+                "reason": "not_run",
+                "details": {}
+            },
+            {
+                "id": "no_regressions",
+                "status": "skipped",
+                "reason": "not_run",
+                "details": {}
+            }
+        ],
+        "repro_tests": [],
+        "duration_s": 0
+    },
+    "isError": false
+}

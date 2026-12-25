@@ -41,12 +41,104 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 | Gemini | `GEMINI_API_KEY` | Google AI Studio'nun ücretsiz katmanı yeter. Sınır dolunca Tamirhane bekler, ücretli katmana geçmez. |
 | Başka bir model | `TAMIRHANE_MODELS` | OpenAI uyumlu her uç nokta olur, bu bilgisayardaki yerel bir model de. Örnek `tamirhane/models.toml` dosyasının başında. |
 
+### Kapıyı kendi ajanınıza bağlamak (MCP)
+
+Kanıt kapısı tek başına bir MCP sunucusu olarak da açılır. MCP konuşan her ajan, hangi modelle çalışırsa çalışsın, “bitti” demeden önce kapıya sorabilir. Üç araç vardır:
+
+- `list_recipes`: kapının tanıdığı depolar ve hangi yolların test, hangilerinin kaynak sayıldığı.
+- `gate_check`: hatanın bulunduğu commit, test yaması ve onarım yaması verilir; beş denetimin raporu döner. Hiçbir depoda bir şey değişmez. Bir denetim dakikalar sürebilir, birçok istemci ise bir çağrıyı 60 saniye bekler. Bu yüzden çağrı en çok 45 saniye bekler; sonuç gelmediyse “sürüyor” der ve bir denetim numarası verir.
+- `gate_result`: süren bir denetimin sonucunu o numarayla getirir.
+
+Kapı yamanın metnine değil, git'in o yamadan yaptığına bakar: her yama önce git ile uygulanır ve git'in kendi yazdığı haliyle okunur. Bir onarım yamasının içine gizlenen test değişikliği böylece görülür.
+
+Ajanınızın MCP ayarına şunu ekleyin (`/tam/yol` yerine bu deponun klasörünü yazın):
+
+```json
+{
+  "mcpServers": {
+    "tamirhane": {
+      "command": "docker",
+      "args": ["compose", "-f", "/tam/yol/tamirhane/compose.yaml", "run", "--rm", "-T", "tamirhane", "mcp"]
+    }
+  }
+}
+```
+
+Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde üç kapı denetimi (geçen bir değişiklik, hatayı onarmayan bir değişiklik, gizlenmiş bir test değişikliği) [docs/kanit/mcp/](docs/kanit/mcp/) içinde.
+
 ### Neye güveniyorsunuz
 
 - Ajanın çalıştırdığı her komut ve test ayrı bir konteynerde koşar: ağ kapalı, kullanıcı yetkisiz, kök dosya sistemi salt okunur, işlemci ve bellek sınırlı. Komut dosyaların bir kopyasında çalışır; ajan dosyaları yalnız Tamirhane'nin kendi araçlarıyla değiştirebilir ve her çağrı önce kurallardan geçer.
 - Arayüzün konteyneri bu kum havuzlarını açabilmek için Docker soketine bağlanır. Soket o konteynere bilgisayarınızdaki Docker'ın tam yetkisini verir. Ajanlara verilmez: ajanların bir kabuğu ya da Docker'a ulaşan bir aracı yoktur.
 - Arayüzde oturum açma yoktur. Bu yüzden yalnız bu bilgisayardan (`127.0.0.1`) erişilir; başka bilgisayarlara açmayın.
 - Onayınız olmadan hiçbir değişiklik Tamirhane'den çıkmaz: yama ancak kanıt sayfasında “Onayla” dedikten sonra indirilebilir.
+
+## Nasıl çalışır
+
+Bir hata kaydı verilir, bir iş açılır. İşin durakları sabittir:
+
+```
+Planlayıcı ──> Test yazarı ──> Kodlayıcı ──> Kanıt kapısı ──> Gözden geçirici ──> Onayınız
+ (yalnız okur)   (yalnız test)   (teste dokunamaz)  (model değil, kod)   (yalnız okur)
+```
+
+Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 3, gözden geçirme 2 tur). Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez.
+
+Birlikte çalışan bileşenler:
+
+| Bileşen | Ne yapar | Kod |
+|---|---|---|
+| İş panosu, kanıt sayfası, perde arkası, karne | İşi açar, kanıtı gösterir, onayı alır; perde arkasında her rolün adımlarını canlı gösterir | `tamirhane/web/` |
+| Ajan ekibi | Dört rol ve onları sırayla çalıştıran durum makinesi | `tamirhane/orchestrator.py`, `roles.py` |
+| Model çalıştırıcıları | Aynı rolleri Claude Agent SDK ile ya da OpenAI uyumlu herhangi bir uç noktayla koşturur | `tamirhane/llm/` |
+| Araçlar ve kurallar | Ajanın elindeki tek yol; her çağrı önce kurallardan geçer | `tamirhane/tools.py`, `policy.py` |
+| Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
+| Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
+| Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
+| Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu | `tamirhane/exam.py`, `scorer.py`, `bench.py` |
+
+## Kurs konuları ve nerede kullanıldıkları
+
+Üç alanın üçü de kullanıldı. Derinlemesine işlenen konu **evaluation**: projenin kendisi bir “bitti” ölçeridir.
+
+### Context
+
+| Konu | Tamirhane'de nerede |
+|---|---|
+| System prompt | Her rolün kendi sistem istemi vardır: işi nedir, neye dokunamaz, işini nasıl teslim eder (`roles.py`). İstemler İngilizcedir, çünkü depolar ve modeller İngilizce çalışır. |
+| Context engineering | Her role yalnız işinin gerektirdiği verilir (`roles.py`, `task_prompt`). Test yazarı onarımı hiç görmez. Gözden geçirici yazarların konuşmasını değil, değişikliği ve kapının kanıtını görür. Kapı bir işi geri çevirdiğinde role ham günlük değil, hangi denetimin neden kaldığı ve ilgili testler gider. Kodlayıcının itirazına test yazarı yeni bir oturumda, eski konuşmayı taşımadan bakar. |
+| Hafıza | Bir işin hafızası olay kaydıdır (`store.py`): durumlar, araç çağrıları, kapı raporları. Sunucu yeniden başlasa da kayıt durur. Depoya özgü kalıcı bilgi tarif dosyasındaki notlardan gelir (`recipes/*.toml`). Ajanların işten işe taşınan bir hafızası bilerek yoktur: her iş temiz başlar ki ölçüm bir işten ötekine bulaşmasın. |
+| RAG | Kullanılmadı. Ajan depoyu `search`, `read_file` ve `list_files` araçlarıyla kendisi tarar; görevler tek depoda olduğu için ayrı bir getirme katmanı bir şey kazandırmazdı. |
+
+### Action
+
+| Konu | Tamirhane'de nerede |
+|---|---|
+| Tool'lar | Ajanın bütün araçları Tamirhane'nindir (`tools.py`): dosya okuma ve arama, dosya yazma, kum havuzunda test ve komut çalıştırma, işi teslim etme, bırakma, teste itiraz. Modelin kendi kabuğu ya da dosya aracı yoktur. Araçlar her modelde aynıdır. |
+| Agent'lar | Dört rol ve bir de karşılaştırma için tek ajan düzeni (`roles.py`, `orchestrator.py`). |
+| Agent SDK | Claude Agent SDK çalıştırıcısı (`llm/claude_sdk.py`): Claude Code'un yerleşik araçları kapalıdır, kullanıcının ayarları ve `CLAUDE.md` dosyaları okunmaz, yalnız Tamirhane'nin araçları açıktır. |
+| MCP | İki yerde. Kanıt kapısı bir MCP sunucusudur (`mcp_server.py`, `tamirhane mcp`) ve MCP Inspector ile sınandı ([docs/kanit/mcp/](docs/kanit/mcp/)). Claude çalıştırıcısında araçlar modele süreç içi bir MCP sunucusu olarak verilir. |
+| Headless agent | `tamirhane run` ve `tamirhane bench` ekibi arayüz olmadan koşturur; ölçüm koşuları böyle yapılır. |
+| Skill'ler | Üründe kullanılmadı. |
+
+### Control
+
+| Konu | Tamirhane'de nerede |
+|---|---|
+| Hook'lar | Her araç çağrısı çalışmadan önce `Policy.check` içinden geçer (`policy.py`): planlayıcı ve gözden geçirici dosya değiştiremez, test yazarı yalnız test yazar, kodlayıcı teste dokunamaz; yol sembolik bağlar izlenerek denetlenir. Aynı çağrıyı üst üste üçüncü kez yapan ajan reddedilir. Claude çalıştırıcısında bu denetim SDK'nın `PreToolUse` hook'udur; öbür çalıştırıcıda aynı kural araç kutusunda çalışır. Her karar olay kaydına yazılır. |
+| Harness | Sıra ve deneme sınırları modelin değil, düz bir durum makinesinin elindedir (`orchestrator.py`). Komutlar ağsız, yetkisiz, salt okunur bir konteynerde ve dosyaların kopyasında koşar (`sandbox.py`). Yama ancak siz onayladıktan sonra dışarı çıkar. |
+| Observability | Her istem, araç çağrısı, kural kararı, kapı raporu ve token sayısı olay kaydına eklenir. Perde arkası bunu rol rol gösterir ve biten bir işi “Baştan oynat” ile yeniden izletir. İşler kayıt dosyası olarak saklanabilir (`tamirhane record`). |
+| Evaluation (derinlemesine) | Dört katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): her “bitti” bakımcının saklı testleriyle puanlanır; kapı kapalı ve kapı açık sonuçları aynı koşudan gelir, yanında tek ajan düzeni koşar. |
+
+## Araçlar ve neden seçildiler
+
+- **Docker.** Ajanın çalıştırdığı kod güvenilmezdir; ağsız ve yetkisiz bir konteyner bunu bilgisayarınızdan ayırır. Aynı araç tek komutla kurulumu ve her deponun bağımlılık ortamını da verir.
+- **Claude Agent SDK.** Claude Code'un ajan döngüsünü, hook'larını ve MCP araçlarını bir kitaplık olarak verir; yerleşik araçları kapatıp yalnız kendi araçlarımızı açmaya izin verir.
+- **OpenAI uyumlu çalıştırıcı.** Tamirhane tek bir modele bağlı kalmasın diye yazıldı: aynı roller, araçlar ve kurallar Gemini ile ve yerel modellerle de çalışır. Canlı işler Gemini 3.5 Flash-Lite ile koşuldu.
+- **MCP ve MCP Inspector.** Kapıyı başka ajanların da kullanabilmesi için. Inspector, sunucuyu model olmadan sınamaya yarar; iki sorunu da o gösterdi (PROGRESS.md).
+- **FastAPI, SSE ve derleme adımı olmayan HTML/JS.** Tek süreç, ön yüz için ayrı bir araç zinciri yok; canlı akış için SSE yeter.
+- **SQLite.** Tek dosya, sunucusuz; yalnız ekleme yapılan bir olay kaydı için yeterli.
+- **pytest.** Kapı, kurallar, iş akışı ve arayüzün sunucu tarafı testlerle korunur; Docker gerektirenler ayrı işaretlidir.
 
 ## Şimdiye kadar ölçülen
 
@@ -60,7 +152,7 @@ Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez, iki iş�
 docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
 ```
 
-**Görevler.** [loguru](https://github.com/Delgan/loguru) (Python) ve [marked](https://github.com/markedjs/marked) (TypeScript) depolarında 1 Ekim 2026'dan sonra birleştirilmiş 10'ar gerçek hata düzeltmesi (`data/tasks/`). Her görev, düzeltmenin geri alındığı commit ve bir hata kaydı metnidir; bakımcının testleri saklanır ve yalnız puanlamada kullanılır.
+**Görevler.** [loguru](https://github.com/Delgan/loguru) (Python) ve [marked](https://github.com/markedjs/marked) (TypeScript) depolarında 1 Ekim 2026'dan sonra birleştirilmiş 10'ar gerçek hata düzeltmesi (`data/tasks/`). Her görev, düzeltmenin geri alındığı commit ve bir hata kaydı metnidir; bakımcının testleri saklanır ve yalnız puanlamada kullanılır. İki depo da MIT lisanslıdır; kayıtlarda ve kanıt dosyalarında görünen kod parçaları o depolara aittir.
 
 ### Sınırlar
 

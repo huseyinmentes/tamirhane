@@ -1,26 +1,42 @@
 # AGENTS
 
-Bu depoda çalışan kodlama ajanları için kurallar. İnsanlar için giriş `README.md`, niyet `INTENT.md`, tasarım `docs/tasarim.md`.
+Bu depoda çalışan kodlama ajanları için kurallar. İnsanlar için giriş `README.md`, niyet `INTENT.md`, tasarım `docs/tasarim.md`, günlük ve kararlar `PROGRESS.md`.
 
 ## Proje ne
 
 Tamirhane: gerçek bir depodaki hatayı onaran ajan ekibi ve ekibin “bitti” sözünü sınayan, model olmayan bir kanıt kapısı. Ölçü: “bitti” denen işlerin kaçı bakımcının saklı testlerini geçiyor.
 
-## Komutlar
+## Çalıştırma
 
 ```bash
-uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python -m pytest                      # birim testleri (Docker istemez)
-.venv/bin/python -m pytest -m docker            # entegrasyon testleri (Docker ister)
-.venv/bin/python -m tamirhane --help            # komutlar: recipes, prepare, mine, validate, gate, score, exam
+docker compose up                               # arayüz: http://localhost:8321 (anahtar gerekmez)
+docker compose run --rm tamirhane exam --task marked-49a2c810 --out /tmp/sinav   # kapının sınavından bir görev
 ```
+
+Bir modelle iş çalıştırmak için `.env.example` dosyası `.env` adıyla kopyalanır ve bir satırı doldurulur. Yayına alınacak bir sunucu yoktur: Tamirhane kullanıcının kendi bilgisayarında çalışır.
+
+## Geliştirme ve test
+
+```bash
+uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[dev,claude]"
+.venv/bin/python -m pytest                            # birim testleri (Docker istemez)
+.venv/bin/python -m pytest -m "docker or not docker"  # hepsi (Docker ister)
+.venv/bin/python -m tamirhane --help
+```
+
+Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score`, `exam` (kapı ve puanlama); `run`, `bench` (ajan ekibi, arayüzsüz); `serve`, `record` (arayüz ve kayıtlar); `mcp` (kapının MCP sunucusu); `models`, `model-check` (modeller).
 
 ## Yapı
 
 - `tamirhane/` ürün kodu. Her modül tek iş yapar; modülün başındaki açıklama ne yaptığını söyler.
-- `tamirhane/recipes/*.toml` depo tarifleri (imaj, hazırlık, test komutu, yol kalıpları).
+  - `gate.py` kanıt kapısı, `patches.py` yama okuma, `tree.py` depo kopyaları, `sandbox.py` ve `testrun.py` kum havuzu.
+  - `orchestrator.py` iş akışı, `roles.py` roller ve istemler, `tools.py` araçlar, `policy.py` kurallar, `workspace.py` bir işin dosyaları.
+  - `llm/` model çalıştırıcıları (Claude Agent SDK, OpenAI uyumlu, testler için senaryodan oynayan).
+  - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı.
+  - `exam.py`, `scorer.py`, `bench.py`, `miner.py` ölçüm; `mcp_server.py` kapının MCP sunucusu.
+- `tamirhane/recipes/*.toml` depo tarifleri (imaj, hazırlık, test komutu, yol kalıpları, ajanlara notlar).
 - `tests/` birim testleri, `tests/integration/` Docker isteyen testler.
-- `data/` ölçüm girdileri ve sonuçları (adaylar, görevler, sınav sonuçları). Komutlarla üretilir; elle yazılan tek şey görev dosyalarındaki hata kaydı metnidir (`statement`).
+- `data/` ölçüm girdileri ve sonuçları (adaylar, görevler, sınav sonuçları, canlı işlerin kayıtları). Komutlarla üretilir; elle yazılan tek şey görev dosyalarındaki hata kaydı metnidir (`statement`).
 - `docs/` tasarım, planlar (`docs/planlar/`) ve kararların dayandığı ham kanıtlar (`docs/kanit/`).
 - `var/` yerel veri (klonlar, ortamlar, koşu çıktıları). Commit edilmez.
 
@@ -28,9 +44,13 @@ uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[de
 
 1. **Önce test.** Yeni davranış için önce kalan bir test yazılır, kaldığı görülür, sonra kod yazılır.
 2. **Kapıyı gevşetme.** `gate.py` içindeki bir denetimi kaldırmak ya da yumuşatmak proje sahibinin onayını ister. Kapı model çağırmaz. Kapıdaki her değişiklikten sonra sınav yeniden koşulur (`tamirhane exam`).
-3. **Görev seçimi kapıya bakmaz.** Görev setine neyin gireceğini `mine` ve `validate` kuralları belirler; bir görev kapının ya da ajanların sonucuna göre eklenip çıkarılmaz.
-4. **Sandbox değişmezleri.** Test ve ajan komutları yalnız `Sandbox.run` üzerinden çalışır: ağ kapalı, yetkisiz kullanıcı, salt okunur kök, işlemci ve bellek sınırı. Ağ yalnız bağımlılık hazırlığında açılır.
-5. **Gizli değer yok.** Anahtar, parola, şirket ya da müşteri verisi depoya girmez. Gizli değerler yalnız `.env` içinde durur; `.env.example` yalnız adları taşır.
-6. **Ölçülmemiş sayı yazılmaz.** Belgelerdeki her sayı `data/` altındaki bir sonuç dosyasından gelir.
-7. **Dil.** Belgeler, arayüz metinleri ve commit iletileri Türkçe. Kod, tanımlayıcılar ve kod yorumları İngilizce. Görev metinleri (hata kayıtları) ve ajanlara verilen istemler, depoların dili olan İngilizcedir.
-8. **Dış etki insan onayı ister.** Dal itmek, PR açmak, bir şeyi yayımlamak onaysız yapılmaz.
+3. **Kapı yamanın metnine değil, git'in ondan yaptığına bakar.** Tamirhane'nin kendi ürettiği yamalar `git diff` çıktısıdır. Dışarıdan gelen yama metni (MCP, komut satırı, ileride başka bir giriş) kapıya doğrudan verilmez; önce `tree.canonical_patches` içinden geçer.
+4. **Görev seçimi kapıya bakmaz.** Görev setine neyin gireceğini `mine` ve `validate` kuralları belirler; bir görev kapının ya da ajanların sonucuna göre eklenip çıkarılmaz.
+5. **Sandbox değişmezleri.** Test ve ajan komutları yalnız `Sandbox.run` üzerinden çalışır: ağ kapalı, yetkisiz kullanıcı, salt okunur kök, işlemci ve bellek sınırı. Ağ yalnız bağımlılık hazırlığında açılır.
+6. **Ajanın tek yolu araçlardır.** Modelin kendi kabuğu ya da dosya aracı açılmaz. Her araç çağrısı önce `Policy.check` içinden geçer ve karar olay kaydına yazılır. Yeni bir araç, kuralı ve testiyle birlikte eklenir.
+7. **Sonuç olmayan şey sonuç diye yazılmaz.** Altyapı arızası, modele ulaşılamaması ya da yarıda kesilen koşu bir karar ya da puan sayılmaz; yeniden koşulur ve her deneme kayıtta kalır.
+8. **Gizli değer yok.** Anahtar, parola, şirket ya da müşteri verisi depoya girmez. Gizli değerler yalnız `.env` içinde durur; `.env.example` yalnız adları taşır. Kayıt dosyalarında yerel yollar `<veri>` ile değiştirilir.
+9. **Ölçülmemiş sayı yazılmaz.** Belgelerdeki her sayı `data/` ya da `docs/kanit/` altındaki bir dosyadan gelir.
+10. **Arayüz model metnine güvenmez.** Modelden ve depolardan gelen metin sayfaya yalnız metin olarak girer; betiklerde `innerHTML` ve benzerleri yasaktır (testi var).
+11. **Dil.** Belgeler, arayüz metinleri ve commit iletileri Türkçe. Kod, tanımlayıcılar ve kod yorumları İngilizce. Görev metinleri (hata kayıtları) ve ajanlara verilen istemler, depoların dili olan İngilizcedir.
+12. **Dış etki insan onayı ister.** Dal itmek, PR açmak, bir şeyi yayımlamak onaysız yapılmaz. Üründe de aynıdır: yama ancak kullanıcı onayladıktan sonra dışarı verilir.

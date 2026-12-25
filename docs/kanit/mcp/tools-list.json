@@ -1,0 +1,87 @@
+{
+    "result": {
+        "tools": [
+            {
+                "name": "list_recipes",
+                "description": "List the repositories the gate can test. Each entry has the recipe name to pass to gate_check, the repository, and the path patterns that separate test files (they belong in test_patch) from source files (they belong in fix_patch).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {}
+                },
+                "outputSchema": {
+                    "type": "object",
+                    "additionalProperties": true
+                }
+            },
+            {
+                "name": "gate_check",
+                "description": "Decide by running tests whether a bug fix is proven. Nothing is changed in any repository: the patches are applied to fresh copies of base_commit, and the tests run in a sandbox without network.\n\nThe gate judges what git applies, not what the text of a patch says: test_patch is applied to base_commit with `git apply`, fix_patch on top of it, and each is read back as git writes it before any check looks at it. A patch that git cannot apply is an error and gets no verdict.\n\nThe checks, in order (the gate stops at the first one that fails):\n- hygiene: test_patch changes only test files and fix_patch only source files.\n- fails_before: the tests that test_patch adds or changes fail on the untouched code.\n- passes_with_fix: with fix_patch applied they pass, in two separate runs.\n- fails_when_reverted: with fix_patch taken out again they fail again.\n- no_regressions: every test that passed before the fix still passes.\n\nThe answer has \"state\" and \"check_id\". With state \"done\" it also has \"verdict\" (\"pass\" or \"fail\"), \"repro_tests\" (the tests that reproduce the bug) and \"checks\": for each check its id, a status (pass, fail, error or skipped), a short reason code and details such as the tests concerned and the end of the test log.\n\nA check can take minutes, and this call waits at most wait_s seconds for it. If the verdict is not in by then, the answer has state \"running\" and no verdict: the check goes on, and gate_result with the same check_id brings the verdict.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "recipe": {
+                            "description": "Name of the repository's recipe, as list_recipes gives it.",
+                            "type": "string"
+                        },
+                        "base_commit": {
+                            "description": "Id (7 to 40 hex digits) of the commit both patches are made against: the code with the bug.",
+                            "type": "string"
+                        },
+                        "test_patch": {
+                            "description": "Unified diff, as `git diff` prints it, that adds or changes the reproducing tests. Applies to base_commit. Test files only.",
+                            "type": "string"
+                        },
+                        "fix_patch": {
+                            "description": "Unified diff, as `git diff` prints it, that fixes the bug. Applies to base_commit with test_patch already applied. Source files only.",
+                            "type": "string"
+                        },
+                        "wait_s": {
+                            "default": 45,
+                            "description": "Longest time in seconds this call waits for the verdict. Raise it only if your client allows long tool calls.",
+                            "maximum": 600,
+                            "minimum": 0,
+                            "type": "number"
+                        }
+                    },
+                    "required": [
+                        "recipe",
+                        "base_commit",
+                        "test_patch",
+                        "fix_patch"
+                    ]
+                },
+                "outputSchema": {
+                    "type": "object",
+                    "additionalProperties": true
+                }
+            },
+            {
+                "name": "gate_result",
+                "description": "The verdict of a check that gate_check started and that was still running when gate_check answered. Waits at most wait_s seconds. The answer has the same form as gate_check's: state \"running\" (call again) or \"done\" with the verdict and the checks. A check is known only to the server that started it and only while that server runs.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "check_id": {
+                            "description": "The check_id that gate_check answered with.",
+                            "type": "string"
+                        },
+                        "wait_s": {
+                            "default": 45,
+                            "description": "Longest time in seconds this call waits for the verdict. Raise it only if your client allows long tool calls.",
+                            "maximum": 600,
+                            "minimum": 0,
+                            "type": "number"
+                        }
+                    },
+                    "required": [
+                        "check_id"
+                    ]
+                },
+                "outputSchema": {
+                    "type": "object",
+                    "additionalProperties": true
+                }
+            }
+        ]
+    }
+}

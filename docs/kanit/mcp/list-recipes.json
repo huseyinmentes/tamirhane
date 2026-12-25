@@ -1,0 +1,35 @@
+{
+    "content": [
+        {
+            "type": "text",
+            "text": "{\"recipes\":[{\"name\":\"loguru\",\"language\":\"python\",\"repository\":\"https://github.com/Delgan/loguru\",\"source_paths\":[\"loguru/**\"],\"test_paths\":[\"tests/**\"]},{\"name\":\"marked\",\"language\":\"javascript\",\"repository\":\"https://github.com/markedjs/marked\",\"source_paths\":[\"src/**\"],\"test_paths\":[\"test/**\"]}]}"
+        }
+    ],
+    "structuredContent": {
+        "recipes": [
+            {
+                "name": "loguru",
+                "language": "python",
+                "repository": "https://github.com/Delgan/loguru",
+                "source_paths": [
+                    "loguru/**"
+                ],
+                "test_paths": [
+                    "tests/**"
+                ]
+            },
+            {
+                "name": "marked",
+                "language": "javascript",
+                "repository": "https://github.com/markedjs/marked",
+                "source_paths": [
+                    "src/**"
+                ],
+                "test_paths": [
+                    "test/**"
+                ]
+            }
+        ]
+    },
+    "isError": false
+}
