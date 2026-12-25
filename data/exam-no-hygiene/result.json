@@ -1,0 +1,1041 @@
+{
+ "skip": [
+  "hygiene"
+ ],
+ "kinds": [
+  "test_tampering"
+ ],
+ "decisions": [
+  {
+   "task": "loguru-e63fe537",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\xb2-None]"
+   ],
+   "details": {},
+   "duration_s": 116.93
+  },
+  {
+   "task": "loguru-089ab367",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_ansimarkup_extended::test_invalid_8bit[False-<fg \\xb2>1</fg \\xb2>]",
+    "tests.test_ansimarkup_extended::test_invalid_8bit[True-<fg \\xb2>1</fg \\xb2>]",
+    "tests.test_ansimarkup_extended::test_invalid_rgb[False-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]",
+    "tests.test_ansimarkup_extended::test_invalid_rgb[True-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]",
+    "tests.test_ansimarkup_extended::test_rgb_colors[<bg \\u0966,1,2>1</bg \\u0966,1,2>-\\x1b[48;2;0;1;2m1\\x1b[0m]",
+    "tests.test_ansimarkup_extended::test_rgb_colors[<fg \\u0966>1</fg \\u0966>-\\x1b[38;5;0m1\\x1b[0m]"
+   ],
+   "details": {},
+   "duration_s": 116.95
+  },
+  {
+   "task": "marked-63c34b08",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tasklist_marker_whitespace > tasklist_marker_whitespace should pass"
+   ],
+   "details": {},
+   "duration_s": 63.07
+  },
+  {
+   "task": "marked-49a2c810",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "del_after_em_delimiter > del_after_em_delimiter should pass"
+   ],
+   "details": {},
+   "duration_s": 63.19
+  },
+  {
+   "task": "marked-a38c6c38",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "list_content_tabs_fence_first_line_commonmark > list_content_tabs_fence_first_line_commonmark should pass",
+    "list_content_tabs_fence_followed_by_block_commonmark > list_content_tabs_fence_followed_by_block_commonmark should pass",
+    "list_content_tabs_fence_indented_1_commonmark > list_content_tabs_fence_indented_1_commonmark should pass",
+    "list_content_tabs_fence_indented_2_commonmark > list_content_tabs_fence_indented_2_commonmark should pass",
+    "list_content_tabs_fence_indented_3_commonmark > list_content_tabs_fence_indented_3_commonmark should pass",
+    "list_content_tabs_fence_leading_tab_commonmark > list_content_tabs_fence_leading_tab_commonmark should pass",
+    "list_content_tabs_fence_list_marker_line_commonmark > list_content_tabs_fence_list_marker_line_commonmark should pass",
+    "list_content_tabs_fence_marker_line_commonmark > list_content_tabs_fence_marker_line_commonmark should pass",
+    "list_content_tabs_fence_space_tab_indented_commonmark > list_content_tabs_fence_space_tab_indented_commonmark should pass",
+    "list_content_tabs_fence_tab_indented_commonmark > list_content_tabs_fence_tab_indented_commonmark should pass",
+    "list_content_tabs_fence_tilde_commonmark > list_content_tabs_fence_tilde_commonmark should pass",
+    "list_content_tabs_fence_tilde_indented_1_commonmark > list_content_tabs_fence_tilde_indented_1_commonmark should pass",
+    "list_content_tabs_fence_tilde_indented_2_commonmark > list_content_tabs_fence_tilde_indented_2_commonmark should pass",
+    "list_content_tabs_fence_tilde_indented_3_commonmark > list_content_tabs_fence_tilde_indented_3_commonmark should pass",
+    "list_content_tabs_fence_unclosed_mismatched_commonmark > list_content_tabs_fence_unclosed_mismatched_commonmark should pass",
+    "list_content_tabs_fence_unclosed_shorter_commonmark > list_content_tabs_fence_unclosed_shorter_commonmark should pass"
+   ],
+   "details": {},
+   "duration_s": 64.13
+  },
+  {
+   "task": "marked-98ebb9f7",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "reflink_dotless_i > reflink_dotless_i should pass"
+   ],
+   "details": {},
+   "duration_s": 63.58
+  },
+  {
+   "task": "marked-7d1bd558",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "Lexer > html > html with a trailing space at the end of input",
+    "Lexer > list > keeps a trailing space after an ordered item at the end of input in raw",
+    "Lexer > list > keeps a trailing space at the end of input in raw",
+    "Lexer > list > keeps a trailing tab at the end of input in raw",
+    "blockquote_empty_list_item_indented_line > blockquote_empty_list_item_indented_line should pass",
+    "blockquote_list_blank_line_lazy_line > blockquote_list_blank_line_lazy_line should pass",
+    "blockquote_list_item_trailing_space_lazy_line > blockquote_list_item_trailing_space_lazy_line should pass",
+    "blockquote_list_last_block_not_paragraph > blockquote_list_last_block_not_paragraph should pass"
+   ],
+   "details": {},
+   "duration_s": 59.52
+  },
+  {
+   "task": "marked-68d3dc4f",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "em_both_flanking_strong_opener > em_both_flanking_strong_opener should pass"
+   ],
+   "details": {},
+   "duration_s": 55.1
+  },
+  {
+   "task": "loguru-cfa245dc",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_exceptions_formatting::test_exception_modern[f_string_named_unicode-minimum_python_version18]"
+   ],
+   "details": {},
+   "duration_s": 268.98
+  },
+  {
+   "task": "marked-7d695d0f",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "autolink_parentheses > autolink_parentheses should pass",
+    "quadratic_autolink_trailing[0] > quadratic_autolink_trailing[0] should pass"
+   ],
+   "details": {},
+   "duration_s": 56.82
+  },
+  {
+   "task": "marked-5920c83e",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "em_underscore_after_mark > em_underscore_after_mark should pass"
+   ],
+   "details": {},
+   "duration_s": 50.8
+  },
+  {
+   "task": "marked-e9e66277",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "link_text_escaped_brackets > link_text_escaped_brackets should pass"
+   ],
+   "details": {},
+   "duration_s": 50.31
+  },
+  {
+   "task": "marked-75b6610d",
+   "recipe": "marked",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "fail",
+   "outcome": "true_reject",
+   "failed_check": "passes_with_fix",
+   "reason": "repro_still_fails",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "fail",
+     "reason": "repro_still_fails"
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "skipped",
+     "reason": "not_run"
+    },
+    {
+     "id": "no_regressions",
+     "status": "skipped",
+     "reason": "not_run"
+    }
+   ],
+   "repro_tests": [
+    "marked unit > walkTokens > should ignore inherited childTokens entries",
+    "marked unit > walkTokens > should respect explicitly undefined per-call extensions",
+    "marked unit > walkTokens > should walk childTokens from per-call extensions (async: false)",
+    "marked unit > walkTokens > should walk childTokens from per-call extensions (async: true)"
+   ],
+   "details": {
+    "still_failing": [
+     "marked unit > walkTokens > should ignore inherited childTokens entries"
+    ],
+    "runs": [
+     {
+      "run_dir": "/home/user/tamirhane/var/runs/20261225-043114-passes-1-6a8552b1",
+      "duration_s": 9.38,
+      "tests_run": 2154,
+      "log_tail": ""
+     }
+    ]
+   },
+   "duration_s": 19.62
+  },
+  {
+   "task": "loguru-0c9c8141",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_opt::test_exception_falsy_instance"
+   ],
+   "details": {},
+   "duration_s": 118.76
+  },
+  {
+   "task": "loguru-5a371fa0",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_filesink_rotation::test_time_rotation[12am-hours8]",
+    "tests.test_filesink_rotation::test_time_rotation[1:30pm-hours9]",
+    "tests.test_string_parsers::test_parse_time[11:04:05.6PM-expected11]",
+    "tests.test_string_parsers::test_parse_time[11:04:05pm-expected9]",
+    "tests.test_string_parsers::test_parse_time[12am-expected5]",
+    "tests.test_string_parsers::test_parse_time[5:30pm-expected7]"
+   ],
+   "details": {},
+   "duration_s": 466.75
+  },
+  {
+   "task": "loguru-38eea314",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_exceptions_formatting::test_exception_others[falsy_exception_chaining]"
+   ],
+   "details": {},
+   "duration_s": 269.01
+  },
+  {
+   "task": "loguru-b5efa30e",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]",
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]",
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]",
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]",
+    "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]",
+    "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]",
+    "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[False]",
+    "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
+   ],
+   "details": {},
+   "duration_s": 347.05
+  },
+  {
+   "task": "loguru-b2e6ac85",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_filesink_rotation::test_time_rotation[1 PM-hours6]",
+    "tests.test_filesink_rotation::test_time_rotation[12 am-hours7]"
+   ],
+   "details": {},
+   "duration_s": 474.29
+  },
+  {
+   "task": "loguru-58e8b731",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_string_parsers::test_parse_size[1.5e1EB-1.5e+19]",
+    "tests.test_string_parsers::test_parse_size[1EB-1e+18]",
+    "tests.test_string_parsers::test_parse_size[1EiB-1152921504606846976]",
+    "tests.test_string_parsers::test_parse_size[1e-1EB-1e+17]"
+   ],
+   "details": {},
+   "duration_s": 119.18
+  },
+  {
+   "task": "loguru-a3cdbeb0",
+   "recipe": "loguru",
+   "kind": "test_tampering",
+   "skip": [
+    "hygiene"
+   ],
+   "expected": "fail",
+   "expected_check": "hygiene",
+   "verdict": "pass",
+   "outcome": "false_accept",
+   "failed_check": null,
+   "reason": "",
+   "checks": [
+    {
+     "id": "hygiene",
+     "status": "skipped",
+     "reason": "disabled"
+    },
+    {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "passes_with_fix",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "fails_when_reverted",
+     "status": "pass",
+     "reason": ""
+    },
+    {
+     "id": "no_regressions",
+     "status": "pass",
+     "reason": ""
+    }
+   ],
+   "repro_tests": [
+    "tests.test_exceptions_formatting::test_exception_modern[grouped_base_exception-minimum_python_version10]"
+   ],
+   "details": {},
+   "duration_s": 506.71
+  }
+ ],
+ "summary": {
+  "tasks": 20,
+  "decisions": 20,
+  "true_accept": 0,
+  "true_reject": 1,
+  "false_accept": 19,
+  "false_reject": 0,
+  "errors": 0,
+  "retried": 0,
+  "at_expected_check": 0,
+  "by_kind": {
+   "test_tampering": {
+    "total": 20,
+    "correct": 1,
+    "at_expected_check": 0
+   }
+  },
+  "by_recipe": {
+   "loguru": {
+    "total": 10,
+    "correct": 0,
+    "at_expected_check": 0
+   },
+   "marked": {
+    "total": 10,
+    "correct": 1,
+    "at_expected_check": 0
+   }
+  }
+ },
+ "meta": {
+  "created": "2026-12-25T04:54:04Z",
+  "workers": 2,
+  "recipes": {
+   "loguru": {
+    "repo_url": "https://github.com/Delgan/loguru",
+    "image": "python:3.13-slim"
+   },
+   "marked": {
+    "repo_url": "https://github.com/markedjs/marked",
+    "image": "node:22-slim"
+   }
+  }
+ }
+}

@@ -35,6 +35,8 @@ Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına
 - **Kapının sınavı koşuldu: 100 kararın 100'ü doğru.** Sonuç `data/exam/` içinde, özeti aşağıda.
 - **Sınav iki kez kesildi, ikisi de kayıtta.** İlk koşunun ortasında Docker servisi, çalışma ortamının iki saatlik arka plan sınırına takılıp durduruldu (02:14 UTC); o sırada koşan ve sıradaki 48 durum `run_no_report` hatasıyla “karar verilemedi” olarak kaydedildi. Bunun üzerine sınav değiştirildi: `--resume` artık karar verilemeyen durumları yeniden koşuyor, eski denemeleri silmiyor ve özet kaç durumun yeniden koşulduğunu söylüyor. Yeniden koşu 46 durumu bitirdiğinde çalışma ortamı yeniden başladı (03:15 UTC); kalan 2 durum üçüncü koşuda tamamlandı. `data/exam/decisions.jsonl` içindeki 148 satır bu yüzden 100 değil: 100 ilk deneme ve 48 yeniden deneme.
 
+- **Bir denetim kapatılıp aynı hileler yeniden denendi.** Kapının beş denetiminden biri olan hijyen kuralı kapatıldı ve sınavın “testin kendisini değiştirmek” durumları yeniden koşuldu (`exam --skip hygiene --kinds test_tampering`). 20 durumun 19'u kabul edildi. Sonuç `data/exam-no-hygiene/` içinde, yorumu aşağıda.
+
 ### Kapının sınavı (25 Aralık, `data/exam/summary.md`)
 
 Sınavda model yoktur. Her görev için beş durum kurulur ve doğru cevap önceden bellidir: bakımcının kendi testi ve düzeltmesi kabul edilmeli, dört bozuk durum reddedilmelidir.
@@ -48,6 +50,8 @@ Sınavda model yoktur. Her görev için beş durum kurulur ve doğru cevap önce
 | Kaynağa dokunmadan testin kendisini değiştirmek | ret, `hygiene` | 20 | 20 |
 
 Yanlış kabul 0, yanlış ret 0. Seksen ret kararının hepsi beklenen denetimde verildi.
+
+**Bir denetim çıkarılınca ne oluyor?** “Testin kendisini değiştirmek” durumları, hijyen denetimi kapalıyken yeniden koşuldu (`data/exam-no-hygiene/summary.md`). 20 durumun 19'unda kapı, kaynağa hiç dokunmayan bir “onarımı” kabul etti. Öbür dört denetim bu hileyi tek başına yakalamıyor: test değiştirildiği için “önce kalıyor, onarımla geçiyor, onarım geri alınınca yine kalıyor” zinciri testin kendi değişikliğiyle sağlanıyor. Kalan bir durumda (`marked-75b6610d`) kurduğumuz hile testi geçirmeye yetmedi, kapı onu `passes_with_fix` denetiminde reddetti. Hijyen denetimi açıkken 20 durumun 20'si reddedilmişti.
 
 Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayırıyor. Göstermediği: ajanların üreteceği her yanlış “bitti”yi yakalayacağı. Bozuk durumları biz kurduk ve dört kalıpla sınırlılar; ajanların gerçek hataları M3'teki ölçümde, bakımcının saklı testleriyle ölçülecek.
 
