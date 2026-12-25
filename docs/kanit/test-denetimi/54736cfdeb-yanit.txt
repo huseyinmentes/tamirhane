@@ -1,0 +1,16 @@
+- Input `"monday"`: Not explicitly mentioned in the bug report text.
+- Input `"tuesday"`: Not explicitly mentioned in the bug report text.
+- Input `"wednesday"`: Not explicitly mentioned in the bug report text.
+- Input `"thursday"`: Not explicitly mentioned in the bug report text.
+- Input `"friday"`: Not explicitly mentioned in the bug report text.
+- Input `"saturday"`: Not explicitly mentioned in the bug report text.
+- Input `"sunday"`: Not explicitly mentioned in the bug report text.
+- Input `"w0"`: Report says: "A weekday can be written as "w0" ... "w6"". Test expects `0`. Matches.
+- Input `"w6"`: Report says: "A weekday can be written as "w0" ... "w6"". Test expects `6`. Matches.
+- Input `"w\u0966"` (Devanagari digit zero): Report says: "`parse_day("w\u0966")` (DEVANAGARI DIGIT ZERO) returns `0`". Test expects `0`. Matches.
+- Input `"w\u0967"` (Devanagari digit one): Report says: "`parse_day("w\u0967")` returns `1`". Test expects `1`. Matches.
+- Input `"w\u00b2"` (Superscript two): Report says: "Expected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`". Test expects `None`. Matches.
+- Input `"invalid"`: Report says: "...as it does for every other string it does not recognise." Test expects `None`. Matches.
+- Additional assertions using `"W%d" % expected`: Not contradicted by the report (standard valid `w0`-`w6` formats).
+
+VERDICT: matches

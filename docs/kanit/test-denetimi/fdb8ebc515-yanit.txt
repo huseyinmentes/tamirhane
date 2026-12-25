@@ -1,0 +1,50 @@
+1. Input `1. [\t] Unchecked with a tab`
+- Report says:
+  ```js
+  marked.parse('1. [\t] Unchecked with a tab\n2. [x] Checked\n');
+  // expected:
+  // <ol>
+  // <li><input disabled="" type="checkbox"> Unchecked with a tab</li>
+  // <li><input checked="" disabled="" type="checkbox"> Checked</li>
+  // </ol>
+  ```
+- Test expects:
+  ```html
+  <ol>
+  <li><input disabled="" type="checkbox"> Unchecked with a tab</li>
+  <li><input checked="" disabled="" type="checkbox"> Checked</li>
+  </ol>
+  ```
+- Same: Yes.
+
+2. Input `2. [x] Checked`
+- Report says: (same example as above)
+- Test expects: (same as above)
+- Same: Yes.
+
+3. Input `- [\u00a0] Unchecked with NBSP`
+- Report says: "The same is expected for a no-break space (U+00A0) and a form feed (U+000C) between the brackets: `- [\u00a0] text` and `- [\f] text` are unchecked task items."
+- Test expects: `<li><input disabled="" type="checkbox"> Unchecked with NBSP</li>`
+- Same: Yes.
+
+4. Input `- [\f] Unchecked with form feed`
+- Report says: "The same is expected for a no-break space (U+00A0) and a form feed (U+000C) between the brackets: `- [\u00a0] text` and `- [\f] text` are unchecked task items."
+- Test expects: `<li><input disabled="" type="checkbox"> Unchecked with form feed</li>`
+- Same: Yes.
+
+5. Input `- [  ] Two spaces`
+- Report says: "These must stay ordinary list items, with the brackets shown as text: - two spaces between the brackets: `- [  ] Two spaces`"
+- Test expects: `<li>[  ] Two spaces</li>`
+- Same: Yes.
+
+6. Input `- [\u200b] Zero-width space`
+- Report says: "These must stay ordinary list items, with the brackets shown as text: - a zero-width space (U+200B) between the brackets, because it is not whitespace"
+- Test expects: `<li>[\u200b] Zero-width space</li>`
+- Same: Yes.
+
+7. Input `- [\t]No separator`
+- Report says: "These must stay ordinary list items, with the brackets shown as text: - a marker that is not followed by whitespace: `- [\t]No separator`"
+- Test expects: `<li>[\t]No separator</li>`
+- Same: Yes.
+
+VERDICT: matches

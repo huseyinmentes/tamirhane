@@ -1,0 +1,6 @@
+- For `<fg \u0966>1</fg \u0966>` (and its closing tag): The report states: "Expected behaviour: these are not colours at all, so they must be rejected like any other unknown tag, with the usual error: `ValueError: Tag "<fg ²>" does not correspond to any known color directive, make sure you have not misspelled it (or prepend '\' to escape it)`". The test expects a `ValueError` with a matching error message pattern. Matches.
+- For `<bg \u0966,1,2>1</bg \u0966,1,2>` (and its closing tag): The report states: "Expected behaviour: these are not colours at all, so they must be rejected like any other unknown tag, with the usual error...". The test expects a `ValueError` with the matching error message pattern. Matches.
+- For `<fg \u00b2>1</fg \u00b2>` (and its closing tag): The report states: "Expected behaviour: these are not colours at all, so they must be rejected like any other unknown tag, with the usual error...". The test expects a `ValueError` with the matching error message pattern. Matches.
+- For `<fg 0,\u00b2,255>1</fg 0,\u00b2,255>` (and its closing tag): The report states: "Expected behaviour: these are not colours at all, so they must be rejected like any other unknown tag, with the usual error...". The test expects a `ValueError` with the matching error message pattern. Matches.
+
+VERDICT: matches

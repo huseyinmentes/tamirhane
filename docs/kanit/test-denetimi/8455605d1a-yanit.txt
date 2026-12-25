@@ -1,0 +1,16 @@
+- Input: `w\u0966` (DEVANAGARI DIGIT ZERO)
+  - Report: `parse_day("w\u0966")` (DEVANAGARI DIGIT ZERO) returns `0`
+  - Test expectation: expects `0` (`("w\u0966", 0)`)
+  - Status: matches
+
+- Input: `w\u0967` (DEVANAGARI DIGIT ONE)
+  - Report: `parse_day("w\u0967")` returns `1`
+  - Test expectation: expects `1` (`("w\u0967", 1)`)
+  - Status: matches
+
+- Input: `w\u00b2` (SUPERSCRIPT TWO) and other invalid/non-decimal strings (`wfoo`, `w-1`)
+  - Report: "Expected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise."
+  - Test expectation: expects `None` (`assert _string_parsers.parse_day(day) is None`)
+  - Status: matches
+
+VERDICT: matches

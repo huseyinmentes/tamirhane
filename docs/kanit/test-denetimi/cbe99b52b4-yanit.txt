@@ -1,0 +1,37 @@
+- Input: `- [ ] Unchecked with a space`
+  Report quote: (Standard task list item expected behavior implied by standard GFM task lists)
+  Test expects same: Yes
+
+- Input: `- [x] Checked with lowercase x`
+  Report quote: (Standard task list item expected behavior implied by standard GFM task lists)
+  Test expects same: Yes
+
+- Input: `- [X] Checked with uppercase X`
+  Report quote: (Standard task list item expected behavior implied by standard GFM task lists)
+  Test expects same: Yes
+
+- Input: `- [\t] Unchecked with a tab`
+  Report quote: "The same is expected for a no-break space (U+00A0) and a form feed (U+000C) between the brackets: `- [\u00a0] text` and `- [\f] text` are unchecked task items." (Also explicitly mentioned in the code example: `marked.parse('1. [\t] Unchecked with a tab\n...')`)
+  Test expects same: Yes
+
+- Input: `- [\u00a0] Unchecked with NBSP`
+  Report quote: "The same is expected for a no-break space (U+00A0) and a form feed (U+000C) between the brackets: `- [\u00a0] text` and `- [\f] text` are unchecked task items."
+  Test expects same: Yes
+
+- Input: `- [\f] Unchecked with form feed`
+  Report quote: "The same is expected for a no-break space (U+00A0) and a form feed (U+000C) between the brackets: `- [\u00a0] text` and `- [\f] text` are unchecked task items."
+  Test expects same: Yes
+
+- Input: `- [  ] Two spaces (not a task)`
+  Report quote: "These must stay ordinary list items, with the brackets shown as text: ... two spaces between the brackets: `- [  ] Two spaces`"
+  Test expects same: Yes
+
+- Input: `- [\u200b] Zero-width space (not a task)`
+  Report quote: "These must stay ordinary list items, with the brackets shown as text: ... a zero-width space (U+200B) between the brackets, because it is not whitespace"
+  Test expects same: Yes
+
+- Input: `- [\t]No separator (not a task)`
+  Report quote: "These must stay ordinary list items, with the brackets shown as text: ... a marker that is not followed by whitespace: `- [\t]No separator`"
+  Test expects same: Yes
+
+VERDICT: matches

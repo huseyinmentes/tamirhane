@@ -1,0 +1,28 @@
+diff --git a/test/specs/new/tasklist_whitespace.html b/test/specs/new/tasklist_whitespace.html
+new file mode 100644
+index 0000000..2224e38
+--- /dev/null
++++ b/test/specs/new/tasklist_whitespace.html
+@@ -0,0 +1,9 @@
++<ul>
++<li><input disabled="" type="checkbox"> Unchecked with a tab</li>
++<li><input disabled="" type="checkbox"> Unchecked with nbsp</li>
++<li><input disabled="" type="checkbox"> Unchecked with form feed</li>
++<li><input checked="" disabled="" type="checkbox"> Checked</li>
++<li>[  ] Two spaces</li>
++<li>[\u200b] Zero width space</li>
++<li>[\t]No separator</li>
++</ul>
+diff --git a/test/specs/new/tasklist_whitespace.md b/test/specs/new/tasklist_whitespace.md
+new file mode 100644
+index 0000000..5f8f6c7
+--- /dev/null
++++ b/test/specs/new/tasklist_whitespace.md
+@@ -0,0 +1,7 @@
++- [\t] Unchecked with a tab
++- [\u00a0] Unchecked with nbsp
++- [\f] Unchecked with form feed
++- [x] Checked
++- [  ] Two spaces
++- [\u200b] Zero width space
++- [\t]No separator

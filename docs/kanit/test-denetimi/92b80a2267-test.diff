@@ -1,0 +1,32 @@
+diff --git a/tests/test_ansimarkup_extended.py b/tests/test_ansimarkup_extended.py
+index 92d32b1..40b2fa2 100644
+--- a/tests/test_ansimarkup_extended.py
++++ b/tests/test_ansimarkup_extended.py
+@@ -198,6 +198,27 @@ def test_invalid_8bit(text, strip):
+         parse(text, strip=strip)
+ 
+ 
++@pytest.mark.parametrize(
++    "text",
++    [
++        "<fg \u0966>1</fg \u0966>",
++        "<bg \u0966,1,2>1</bg \u0966,1,2>",
++        "<fg \u00b2>1</fg \u00b2>",
++        "<fg 0,\u00b2,255>1</fg 0,\u00b2,255>",
++    ],
++)
++@pytest.mark.parametrize("strip", [True, False])
++def test_invalid_non_ascii_digits(text, strip):
++    with pytest.raises(
++        ValueError,
++        match=(
++            '^Tag "<[^>]*>" does not correspond to any known color directive, '
++            r"make sure you have not misspelled it \(or prepend '\\' to escape it\)$"
++        ),
++    ):
++        parse(text, strip=strip)
++
++
+ @pytest.mark.parametrize(
+     "text",
+     [

@@ -1,0 +1,34 @@
+diff --git a/tests/test_string_parsers.py b/tests/test_string_parsers.py
+index 698f332..5089e67 100644
+--- a/tests/test_string_parsers.py
++++ b/tests/test_string_parsers.py
+@@ -106,11 +106,28 @@ def test_parse_frequency(frequency, start, expected):
+         ("friday", 4),
+         ("saturday", 5),
+         ("sunday", 6),
++        ("w\u0966", 0),
++        ("w\u0967", 1),
+     ],
+ )
+ def test_parse_day(day, expected):
+     assert _string_parsers.parse_day(day) == expected
+-    assert _string_parsers.parse_day("W%d" % expected) == expected
++    if len(day) == 2 and "\u0966" <= day[1] <= "\u0967":
++        pass
++    else:
++        assert _string_parsers.parse_day("W%d" % expected) == expected
++
++
++@pytest.mark.parametrize(
++    "day",
++    [
++        "w\u00b2",
++        "wfoo",
++        "w-1",
++    ],
++)
++def test_parse_day_invalid_or_non_decimal(day):
++    assert _string_parsers.parse_day(day) is None
+ 
+ 
+ @pytest.mark.parametrize(

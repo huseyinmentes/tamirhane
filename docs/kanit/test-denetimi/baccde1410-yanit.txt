@@ -1,0 +1,25 @@
+- Test value `"1EB"` with expected `1e18`:
+  - Quote: "Expected behaviour: `parse_size("1EB")` is `1e18`"
+  - Matches: yes
+
+- Test value `"1EiB"` with expected `1024**6`:
+  - Quote: "and `parse_size("1EiB")` is `1024**6`."
+  - Matches: yes
+
+- Test value `"1eb"` with expected `1e18`:
+  - Quote: (The report discusses `1EB`, case insensitivity is standard for these units, but let's check if explicitly contradicted. It is not contradicted.)
+  - Matches: yes
+
+- Test value `"1eib"` with expected `1024**6`:
+  - Quote: (Not contradicted.)
+  - Matches: yes
+
+- Test value `"1.5e1EB"` with expected `1.5e19`:
+  - Quote: "`parse_size("1.5e1EB")` is `1.5e19`"
+  - Matches: yes
+
+- Test value `"1e-1EB"` with expected `1e17`:
+  - Quote: "and `parse_size("1e-1EB")` is `1e17`."
+  - Matches: yes
+
+VERDICT: matches

@@ -1,0 +1,35 @@
+diff --git a/tests/test_string_parsers_bug.py b/tests/test_string_parsers_bug.py
+new file mode 100644
+index 0000000..52c7c71
+--- /dev/null
++++ b/tests/test_string_parsers_bug.py
+@@ -0,0 +1,29 @@
++import datetime
++import pytest
++from loguru import _string_parsers
++
++
++@pytest.mark.parametrize(
++    ("day", "expected"),
++    [
++        ("monday", 0),
++        ("tuesday", 1),
++        ("wednesday", 2),
++        ("thursday", 3),
++        ("friday", 4),
++        ("saturday", 5),
++        ("sunday", 6),
++        ("w0", 0),
++        ("w6", 6),
++        ("w\u0966", 0),  # Devanagari digit zero
++        ("w\u0967", 1),  # Devanagari digit one
++        ("w\u00b2", None),  # Superscript two (non-decimal digit)
++        ("invalid", None),
++    ],
++)
++def test_parse_day(day, expected):
++    if expected is not None:
++        assert _string_parsers.parse_day(day) == expected
++        assert _string_parsers.parse_day("W%d" % expected) == expected
++    else:
++        assert _string_parsers.parse_day(day) is None

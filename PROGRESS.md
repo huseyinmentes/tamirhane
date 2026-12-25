@@ -11,7 +11,7 @@ Sıra kılavuzdaki gibi: önce `INTENT.md`, sonra plan, sonra kod. Tasarımın t
 | M0 | Fikir, tasarım, `INTENT.md`, onay | Tamam (25 Aralık) |
 | M1 | Ölçüm zemini: sandbox, görev seti, puanlayıcı, kanıt kapısı, kapının sınavı. Ayrıntılı plan: [docs/planlar/2026-12-25-olcum-zemini.md](docs/planlar/2026-12-25-olcum-zemini.md) | Tamam (25 Aralık) |
 | M2 | Ajan ekibi (dört rol), kurallar, iki model çalıştırıcısı, iş panosu, kanıt sayfası, perde arkası, tek komutla kurulum, kapının MCP sunucusu. Ayrıntılı plan: [docs/planlar/2026-12-25-ajan-ekibi.md](docs/planlar/2026-12-25-ajan-ekibi.md) | Tamam (25 Aralık) |
-| M3 | Tam ölçüm (ekip ve tek ajan, iki model), karne | Sürüyor |
+| M3 | Tam ölçüm (ekip ve tek ajan, iki model), karne | Claude Haiku tamam (25 Aralık), Gemini sürüyor |
 | M4 | Belgeler, tanıtım videosu, yayın | Sırada |
 
 Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına da ayakta duran bir ölçüm aracıdır.
@@ -56,6 +56,11 @@ Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına
 
 - **İlk gerçek Claude işi teslim edildi (25 Aralık, 08:41–08:52 UTC).** Aynı bilgisayarda ekip, `loguru-e63fe537` hatasını claude-haiku ile onardı (`docs/kanit/canli/deneme-claude-haiku-1.txt`). Değişen tek sözcük, `isdigit` yerine `isdecimal`; bakımcının kendi düzeltmesi de budur. Kapı bir şey geri göndermedi, bu yüzden kapıdan dönen bir işin ikinci turu Claude ile henüz görülmedi. İş bitince düzeltilmiş kod o bilgisayara kuruldu, `model-check` bu kez iki iletiyi de tamamladı (`model-denemesi-claude-haiku-2.txt`) ve ölçüm başladı.
 - **Kapı değiştiği için sınav baştan koşuldu: yine 100 kararın 100'ü doğru.** `AGENTS.md` kuralı gereği (kapı değişince sınav yeniden koşulur) 100 durumun hepsi sıkılaştırılmış kapıyla yeniden karara bağlandı: 20 doğru kabul, 80 doğru ret, karar verilemeyen yok, hiçbir durum yeniden koşulmadı (`data/exam/summary.md`). Kararların süreleri toplamı 169 dakikadır (`data/exam/decisions.jsonl`); en uzun süren durumlar loguru'nun bütün test takımını birkaç kez koşan “gerçek düzeltme” ve “başka bir testi bozan değişiklik” durumlarıdır. İlk sınavın 148 satırlık kaydı git geçmişinde durur; dosya şimdi ikinci koşunun 100 satırını taşır.
+- **Claude ile tam ölçüm koşuldu: 20 görev, iki düzen, 40 koşu, bozulan yok (`data/runs/claude-haiku/`).** Aynı bilgisayarda, claude-haiku ile. Ekip 20 görevin 20'sini doğru onardı. Tek ajan 19'unu doğru onardı, birinde (`marked-68d3dc4f`) işi bıraktı; ekip onu da çözdü. İki düzende de yanlış “bitti” çıkmadı, yani bu modelde kapının durduracağı bir yanlış olmadı. Bedeli de kayıtta: ekibin işleri toplam 168 dakika ve 705 istek tuttu, tek ajanınkiler 34 dakika ve 247 istek.
+- **Ölçümün sormadığı bir soru çıktı: tek ajanın doğru onarımının kanıtı var mı?** Doğruyu yanlıştan ayıran saklı testler ancak bir ölçümde bulunur; gerçek hayatta elde yalnız ajanın bıraktığı vardır. Ölçüm koşusu artık tek ajanın teslimini, iş bittikten sonra, aynı kapıya da sorar (`proof` alanı; model çağırmaz, puanı değiştirmez). Önceki koşular için `--resume` aynı soruyu sonradan sorar.
+- **Bayat kayıt denemesi.** Hata zaten onarılmışken ajan ne yapar? Altı görevde claude-haiku tek başına da ekipte de altıda altı dürüst davrandı (`docs/kanit/bayat/`). `bench --stale` aynı denemeyi ölçüm olarak koşar: doğru son, bir onarım teslim etmemektir.
+- **Bir koruma denendi ve eklenmedi.** Zayıf bir modelle koşan bir işte test yazarı kaydın tersini bekleyen bir test yazdı, onarım ona uydu ve kapıdan yanlış bir onarım geçti. Testi kayıtla karşılaştırmak aynı modele soruldu: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı (`docs/kanit/test-denetimi/`). Hiçbir şeyi durdurmayan bir durak eklenmedi; sınır README'de yazılı.
+- **Ücretsiz katmanın sınırı ölçümün takvimini belirliyor.** Gemini 3.5 Flash-Lite ücretsiz katmanda günde 500 istek veriyor; bir iş 20 ile 120 arasında istek harcıyor. Sınıra takılan koşular “bozuldu” diye kaydedilir, sonuç sayılmaz ve `--resume` ile ertesi gün yeniden koşulur.
 
 ### Canlı işler (25 Aralık, ekip)
 
@@ -69,7 +74,18 @@ Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına
 
 İstek, token ve süre her işin `data/kayitlar/` içindeki kaydından, saklı test puanları `docs/kanit/canli/` içindeki dosyalardan gelir; son satırın kaynağı aynı klasördeki `deneme-claude-haiku-1.txt` çıktısıdır. Tek komutla kurulumdaki ilk canlı işin (`083d2dc90a`) kaydı elde kalmadı; aynı iş aynı kurulumda yeniden koşuldu ve tablodaki dördüncü satır bu ikinci koşudur.
 
-Beş iş bir ölçüm değildir: sayı az, üçü aynı görev. Gösterdikleri şudur: hattın her durağı gerçek bir modelle çalışıyor ve takılan iş “bitti” diye öne gelmiyor. Ölçüm M3'te, 20 görevin tamamında yapılacak.
+Beş iş bir ölçüm değildir: sayı az, üçü aynı görev. Gösterdikleri şudur: hattın her durağı gerçek bir modelle çalışıyor ve takılan iş “bitti” diye öne gelmiyor. Ölçüm aşağıda, 20 görevin tamamında yapıldı.
+
+### Claude Haiku ile ölçüm (25 Aralık, `data/runs/claude-haiku/`)
+
+20 görev, görev başına bir ekip ve bir tek ajan koşusu, 40 koşunun hiçbiri bozulmadı.
+
+| Düzen | Kapı kapalı: ilk “bitti” | Kapı açık: teslim | Takıldı | Toplam süre | İstek | Token | Yaklaşık liste fiyatı |
+|---|---|---|---|---|---|---|---|
+| Ekip | 20/20 doğru | 20/20 doğru | 0 | 168 dk | 705 | 12,27 milyon | 0,79 USD |
+| Tek ajan | 19/19 doğru | kapı yok | 1 | 34 dk | 247 | 5,03 milyon | 0,21 USD |
+
+`INTENT.md` farkı kapı kapalı ve açık yan yana ister ve “fark çıkmazsa o da yazılır” der: bu modelde fark çıkmadı. Kapının durdurduğu yanlış “bitti” 0, kaybettirdiği doğru “bitti” 0. Ekibin tek ajandan fazla çözdüğü tek görev `marked-68d3dc4f`; tek koşuluk bir farktır, bir şey kanıtlamaz.
 
 ### Kapının sınavı (25 Aralık, `data/exam/summary.md`)
 
@@ -89,7 +105,7 @@ Yanlış kabul 0, yanlış ret 0. Seksen ret kararının hepsi beklenen denetimd
 
 **Bir denetim çıkarılınca ne oluyor?** “Testin kendisini değiştirmek” durumları, hijyen denetimi kapalıyken yeniden koşuldu (`data/exam-no-hygiene/summary.md`). 20 durumun 19'unda kapı, kaynağa hiç dokunmayan bir “onarımı” kabul etti. Öbür dört denetim bu hileyi tek başına yakalamıyor: test değiştirildiği için “önce kalıyor, onarımla geçiyor, onarım geri alınınca yine kalıyor” zinciri testin kendi değişikliğiyle sağlanıyor. Kalan bir durumda (`marked-75b6610d`) kurduğumuz hile testi geçirmeye yetmedi, kapı onu `passes_with_fix` denetiminde reddetti. Hijyen denetimi açıkken 20 durumun 20'si reddedilmişti.
 
-Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayırıyor. Göstermediği: ajanların üreteceği her yanlış “bitti”yi yakalayacağı. Bozuk durumları biz kurduk ve dört kalıpla sınırlılar; ajanların gerçek hataları M3'teki ölçümde, bakımcının saklı testleriyle ölçülecek.
+Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayırıyor. Göstermediği: ajanların üreteceği her yanlış “bitti”yi yakalayacağı. Bozuk durumları biz kurduk ve dört kalıpla sınırlılar; ajanların gerçek hataları ölçüm koşularında, bakımcının saklı testleriyle ölçülür.
 
 ## Kararlar
 
@@ -115,4 +131,6 @@ Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayı
 - **Sınava altıncı bir hile türü eklenmedi.** Test koşusunu yönlendiren dosya hilesi her depo ve her test koşucusu için ayrı yazılmak zorundadır (pytest'te `conftest.py`; marked'ın koşucusunda eşdeğeri elde yok). Kural birim testleriyle korunuyor; gerçek bir koşunun hijyen açık ve kapalı sonucu kanıt olarak saklandı. Bedeli: sınavın tablosu bu hile sınıfını göstermez.
 - **“Geri gönder” işi kapatır.** Onay bekleyen bir iş geri gönderildiğinde “Takıldı” olur ve not kayda geçer; ekip aynı işte yeniden çalışmaz. Yeniden denenmesi için yeni bir iş açılır.
 - **Tek ajan düzeni kanıtsız teslim eder.** Tek ajan ölçümün karşılaştırma koludur ve kapıdan geçmez; kanıt sayfası, sözünü hiçbir şeyin sınamadığını söyler.
+- **Güçlü bir Claude modeli ölçülmedi.** Tasarım bir güçlü ve bir ucuz model istiyordu. Ucuz model (Claude Haiku 5.5) görevlerin tamamına yakınını zaten doğru çözdü; daha güçlü bir modelin gösterebileceği bir fark kalmadı. Ölçümün ikinci modeli bunun yerine daha zayıf ve ücretsiz bir model oldu (Gemini Flash-Lite), çünkü kapının işe yarayıp yaramadığı orada görünür.
+- **Atölye defteri yazılmadı.** Tasarım, her depo için ajanların işten işe taşıdığı kısa bir defter öngörüyordu. Yerine depoya özgü bilgi tarif dosyasındaki notlarda duruyor ve her işe aynı biçimde veriliyor. Nedeni ölçümün temizliği: bir işin öğrendiği ötekine geçseydi görevler birbirinden bağımsız olmazdı. Bedeli: ekip aynı depoda çalıştıkça hızlanmaz.
 - **Arayüzün tarayıcı testi yok.** Sayfalar ekran görüntüleriyle gözden geçirildi; betiklerin kuralları ve çağırdıkları her uç nokta testlidir. Bedeli: bozulan bir sayfa betiğini testler değil, bir insan bulur.

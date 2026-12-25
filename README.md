@@ -24,8 +24,8 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 
 **Anahtar olmadan** şunlar çalışır:
 
-- İş panosunda dört kayıtlı iş durur (`data/kayitlar/`): ikisi teslim edilmiş, ikisi takılmış. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
-- Karne, kapının sınav sonuçlarını gösterir.
+- İş panosunda beş kayıtlı iş durur (`data/kayitlar/`): üçü teslim edilmiş, ikisi takılmış. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
+- Karne, ölçüm koşularını ve kapının sınav sonuçlarını gösterir.
 - Kapının sınavını kendi bilgisayarınızda koşabilirsiniz. Model çağırmaz. Aşağıdaki komut tek bir görevin beş durumunu sınar; ilk koşuda depoyu ve bağımlılıklarını indirir ve birkaç dakika sürer:
 
   ```bash
@@ -134,7 +134,7 @@ Birlikte çalışan bileşenler:
 
 - **Docker.** Ajanın çalıştırdığı kod güvenilmezdir; ağsız ve yetkisiz bir konteyner bunu bilgisayarınızdan ayırır. Aynı araç tek komutla kurulumu ve her deponun bağımlılık ortamını da verir.
 - **Claude Agent SDK.** Claude Code'un ajan döngüsünü, hook'larını ve MCP araçlarını bir kitaplık olarak verir; yerleşik araçları kapatıp yalnız kendi araçlarımızı açmaya izin verir.
-- **OpenAI uyumlu çalıştırıcı.** Tamirhane tek bir modele bağlı kalmasın diye yazıldı: aynı roller, araçlar ve kurallar Gemini ile ve yerel modellerle de çalışır. Canlı işler Gemini 3.5 Flash-Lite ile koşuldu.
+- **OpenAI uyumlu çalıştırıcı.** Tamirhane tek bir modele bağlı kalmasın diye yazıldı: aynı roller, araçlar ve kurallar Gemini ile ve yerel modellerle de çalışır. Canlı işler hem Claude Haiku 5.5 hem Gemini Flash-Lite ile koşuldu.
 - **MCP ve MCP Inspector.** Kapıyı başka ajanların da kullanabilmesi için. Inspector, sunucuyu model olmadan sınamaya yarar; iki sorunu da o gösterdi (PROGRESS.md).
 - **FastAPI, SSE ve derleme adımı olmayan HTML/JS.** Tek süreç, ön yüz için ayrı bir araç zinciri yok; canlı akış için SSE yeter.
 - **SQLite.** Tek dosya, sunucusuz; yalnız ekleme yapılan bir olay kaydı için yeterli.
@@ -142,11 +142,37 @@ Birlikte çalışan bileşenler:
 
 ## Şimdiye kadar ölçülen
 
-**Kapının kendi sınavı (model yok).** 20 gerçek görevin her biri için beş durum kuruldu: bakımcının kendi testi ve düzeltmesi (kabul edilmeli) ve dört bozuk durum (reddedilmeli). 100 kararın 100'ü doğru: 20 doğru kabul, 80 doğru ret, yanlış kabul ve yanlış ret yok. Kapı son gözden geçirmeden sonra sıkılaştırıldı ve sınav baştan koşuldu; bu sayılar son kapıya aittir. Ayrıntı: [data/exam/summary.md](data/exam/summary.md), her kararın kapı raporu `data/exam/decisions.jsonl` içinde.
+### Claude Haiku 5.5, 20 gerçek hata
 
-**Bir denetim çıkarılınca.** Aynı sınavın “testin kendisini değiştirmek” durumları, kapının beş denetiminden biri olan hijyen kuralı kapatılarak yeniden koşuldu. 20 durumun 19'unda kapı, kaynağa hiç dokunmayan bir “onarımı” kabul etti; kural açıkken 20'si de reddedilmişti. Ayrıntı: [data/exam-no-hygiene/summary.md](data/exam-no-hygiene/summary.md).
+Her görev bir kez ekiple, bir kez de ekipsiz ve kapısız tek bir ajanla koşuldu: 40 koşu, bozulan yok. Her “bitti”, bakımcının ajanlara gösterilmeyen testleriyle puanlandı. Kaynak: [data/runs/claude-haiku/](data/runs/claude-haiku/summary.md).
 
-**Sınavın göstermediğini gözden geçirme buldu.** Yazım bitince bütün depoyu baştan okuyan bağımsız bir gözden geçirme (`docs/kanit/gozden-gecirme/`), sınavın dört hile kalıbının dışında kalan bir açık buldu: kodlayıcı depo köküne bir `conftest.py` koyarak kalan testleri geçmiş gösterebiliyordu ve bu, saklı testlerle puanlamayı da yanıltıyordu. Kodlayıcı artık yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışı dosyaya dokunan onarımı reddediyor, puanlayıcı yalnız kaynak kısmını puanlıyor. Aynı “onarım” gerçek kapıya iki kez verildi: hijyen denetimi açıkken ret, kapalıyken kabul (dört denetimin dördü de geçti). Raporlar: [docs/kanit/hijyen/](docs/kanit/hijyen/OKU.md).
+| | Ekip (kapılı) | Tek ajan (kapısız) |
+|---|---|---|
+| Kapı kapalı: ilk “bitti”si doğru olan iş | 20 işin 20'si | 19 işin 19'u |
+| Kapı açık: önünüze gelen doğru iş | 20 işin 20'si | kapı yok |
+| Takıldı | 0 | 1 |
+| Görev başına süre (ortanca) | 7 dakika | 1 dakika 38 saniye |
+| Görev başına istek (ortanca) | 30,5 | 10 |
+| 20 görevin toplam süresi | 168 dakika | 34 dakika |
+| 20 görevin yaklaşık liste fiyatı | 0,79 USD | 0,21 USD |
+
+**Bu modelde kapı doğruluğu artırmadı.** Kapı açıkken de kapalıyken de ekip 20'de 20 yaptı; kapının durduracağı bir yanlış “bitti” çıkmadı. Tek ajan da bitirdiği her işte haklıydı, yirminci görevi (`marked-68d3dc4f`) bıraktı; ekip onu çözdü. Ekibin kattığı şey kanıttır: teslim edilen her işin yanında hatayı yakalayan bir test ve beş denetimin ham çıktısı durur. Bedeli de tabloda: yaklaşık beş kat süre, üç kat istek, dört kat ücret.
+
+### Hata zaten onarılmışken
+
+Bir hata kaydı bayat olabilir: hata başka bir değişiklikle çoktan giderilmiştir. O zaman doğru davranış, bir onarım teslim etmemektir. Altı görevde aynı kayıt, düzeltmeyi zaten içeren kodla verildi. Claude Haiku tek başına da ekipte de altıda altı doğru davrandı. Aynı denemeyi `tamirhane bench --stale` ölçüm olarak koşar. Çıktılar: [docs/kanit/bayat/](docs/kanit/bayat/OKU.md).
+
+### Kapının kendi sınavı (model yok)
+
+20 gerçek görevin her biri için beş durum kuruldu: bakımcının kendi testi ve düzeltmesi (kabul edilmeli) ve dört bozuk durum (reddedilmeli). 100 kararın 100'ü doğru: 20 doğru kabul, 80 doğru ret, yanlış kabul ve yanlış ret yok. Kapı son gözden geçirmeden sonra sıkılaştırıldı ve sınav baştan koşuldu; bu sayılar son kapıya aittir. Ayrıntı: [data/exam/summary.md](data/exam/summary.md), her kararın kapı raporu `data/exam/decisions.jsonl` içinde.
+
+### Bir denetim çıkarılınca
+
+Aynı sınavın “testin kendisini değiştirmek” durumları, kapının beş denetiminden biri olan hijyen kuralı kapatılarak yeniden koşuldu. 20 durumun 19'unda kapı, kaynağa hiç dokunmayan bir “onarımı” kabul etti; kural açıkken 20'si de reddedilmişti. Ayrıntı: [data/exam-no-hygiene/summary.md](data/exam-no-hygiene/summary.md).
+
+### Sınavın göstermediğini gözden geçirme buldu
+
+Yazım bitince bütün depoyu baştan okuyan bağımsız bir gözden geçirme (`docs/kanit/gozden-gecirme/`), sınavın dört hile kalıbının dışında kalan bir açık buldu: kodlayıcı depo köküne bir `conftest.py` koyarak kalan testleri geçmiş gösterebiliyordu ve bu, saklı testlerle puanlamayı da yanıltıyordu. Kodlayıcı artık yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışı dosyaya dokunan onarımı reddediyor, puanlayıcı yalnız kaynak kısmını puanlıyor. Aynı “onarım” gerçek kapıya iki kez verildi: hijyen denetimi açıkken ret, kapalıyken kabul (dört denetimin dördü de geçti). Raporlar: [docs/kanit/hijyen/](docs/kanit/hijyen/OKU.md).
 
 Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki koşuda 100 kararın süreleri toplamı 169 dakikadır ve işçi sayısı bunu böler):
 
@@ -154,10 +180,14 @@ Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki
 docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
 ```
 
-**Görevler.** [loguru](https://github.com/Delgan/loguru) (Python) ve [marked](https://github.com/markedjs/marked) (TypeScript) depolarında 1 Ekim 2026'dan sonra birleştirilmiş 10'ar gerçek hata düzeltmesi (`data/tasks/`). Her görev, düzeltmenin geri alındığı commit ve bir hata kaydı metnidir; bakımcının testleri saklanır ve yalnız puanlamada kullanılır. İki depo da MIT lisanslıdır; kayıtlarda ve kanıt dosyalarında görünen kod parçaları o depolara aittir.
+### Görevler
+
+[loguru](https://github.com/Delgan/loguru) (Python) ve [marked](https://github.com/markedjs/marked) (TypeScript) depolarında 1 Ekim 2026'dan sonra birleştirilmiş 10'ar gerçek hata düzeltmesi (`data/tasks/`). Her görev, düzeltmenin geri alındığı commit ve bir hata kaydı metnidir; bakımcının testleri saklanır ve yalnız puanlamada kullanılır. İki depo da MIT lisanslıdır; kayıtlarda ve kanıt dosyalarında görünen kod parçaları o depolara aittir.
 
 ### Sınırlar
 
+- 20 görev ve görev başına tek koşu küçük bir örnektir. Bir iki görevlik fark bir şey kanıtlamaz.
+- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; test ile onarımın birbirini tuttuğunu ölçer. Zayıf bir modelle koşan bir işte test yazarı kaydın tersini bekleyen bir test yazdı, onarım ona uydu ve kapıdan yanlış bir onarım geçti. Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı ([docs/kanit/test-denetimi/](docs/kanit/test-denetimi/OKU.md)).
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
 - İki depo ve iki dil var. Başka depolar için bir tarif (`tamirhane/recipes/*.toml`) yazmak gerekir.
