@@ -1,0 +1,4 @@
+# Depo Windows'ta da klonlanır: tarifler, görevler ve kayıtlar konteynerlere satır sonu LF olarak girmelidir.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary

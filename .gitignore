@@ -11,3 +11,5 @@ __pycache__/
 node_modules/
 # Araçların çalışma dosyaları
 .superpowers/
+# Yerel compose ayarları (vekil sunucu, sertifika gibi makineye özel şeyler)
+compose.override.yaml

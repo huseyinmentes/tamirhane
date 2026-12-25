@@ -1,0 +1,29 @@
+# Tek komut:  docker compose up
+#
+# Arayüz http://localhost:8321 adresinde açılır. Kayıtlı işleri izlemek ve kapının sınavını
+# koşmak için anahtar gerekmez. Bir modelle iş çalıştırmak için .env.example dosyasına bakın.
+name: tamirhane
+
+services:
+  tamirhane:
+    build: .
+    image: tamirhane:0.1.0
+    init: true
+    ports:
+      - "127.0.0.1:8321:8321"  # yalnız bu bilgisayardan erişilir: arayüzde oturum açma yoktur
+    environment:
+      TAMIRHANE_HOME: /data
+      TAMIRHANE_VOLUME: tamirhane-data  # kum havuzları bu birimin ilgili parçasını bağlar (Docker Engine 26+)
+    env_file:
+      - path: .env  # model anahtarları; dosya yoksa atlanır
+        required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # bu bilgisayarda çalışan yerel bir modele ulaşmak için
+    volumes:
+      - tamirhane-data:/data  # klonlar, bağımlılık ortamları, olay kaydı
+      - ./data:/app/data  # görevler, kayıtlar ve ölçüm sonuçları depodaki klasörde durur
+      - /var/run/docker.sock:/var/run/docker.sock  # kum havuzlarını Docker'a açtırmak için
+
+volumes:
+  tamirhane-data:
+    name: tamirhane-data

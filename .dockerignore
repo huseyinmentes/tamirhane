@@ -1,0 +1,7 @@
+# İmaja yalnız gerekenler girer. Gizli değerler (.env) ve yerel veri (var/) hiçbir koşulda girmez.
+*
+!pyproject.toml
+!tamirhane/**
+!data/**
+**/__pycache__
+**/*.py[cod]
