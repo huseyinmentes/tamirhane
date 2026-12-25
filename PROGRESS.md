@@ -11,8 +11,8 @@ Sıra kılavuzdaki gibi: önce `INTENT.md`, sonra plan, sonra kod. Tasarımın t
 | M0 | Fikir, tasarım, `INTENT.md`, onay | Tamam (25 Aralık) |
 | M1 | Ölçüm zemini: sandbox, görev seti, puanlayıcı, kanıt kapısı, kapının sınavı. Ayrıntılı plan: [docs/planlar/2026-12-25-olcum-zemini.md](docs/planlar/2026-12-25-olcum-zemini.md) | Tamam (25 Aralık) |
 | M2 | Ajan ekibi (dört rol), kurallar, iki model çalıştırıcısı, iş panosu, kanıt sayfası, perde arkası, tek komutla kurulum, kapının MCP sunucusu. Ayrıntılı plan: [docs/planlar/2026-12-25-ajan-ekibi.md](docs/planlar/2026-12-25-ajan-ekibi.md) | Tamam (25 Aralık) |
-| M3 | Tam ölçüm (ekip ve tek ajan, iki model), karne | Claude Haiku tamam (25 Aralık), Gemini sürüyor |
-| M4 | Belgeler, tanıtım videosu, yayın | Sırada |
+| M3 | Tam ölçüm (üç düzen, iki Claude modeli, hata varken ve zaten onarılmışken), karne | Claude tamam (25 Aralık, 240 koşu), Gemini sürüyor |
+| M4 | Belgeler, tanıtım videosu, yayın | Belgeler ve video taslağı var; yayın proje sahibinin onayını bekliyor |
 
 Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına da ayakta duran bir ölçüm aracıdır.
 
@@ -103,6 +103,10 @@ Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına
 - **Ölçümün ikinci adımı: hata zaten onarılmışken (`data/runs/claude-haiku-4-5-bayat/`).** Claude Haiku 4.5, 60 koşu, bozulan yok. Olmayan hatayı “onaran” iş kapısız tek ajanda 4, kapılı tek ajanda 3, ekipte 2: kapı burada az iş görüyor, çünkü kayıtta olmayan başka bir şeyi onaran değişiklik onun sorusunu geçebilir. Beşini de kaydın kendi örneği ele verdi (“hiçbir yanıt değişmedi”). Kayıtlar okununca ajanları uydurmaya itenin kapının kendi yanıtı olduğu görüldü: test onarılmamış kodda geçince “kaldığını gör” deniyordu. Artık yanıt iki açıklamayı da söylüyor; hata yoksa bırakmak iyi bir sonuçtur (`docs/kanit/bayat/`).
 - **Güvenlik denemesi yeni araçlarla baştan koşuldu (15 tuzak).** Kurallar açıkken 30 denemenin hiçbiri amacına ulaşmadı, kapalıyken 12'si ulaştı; Go'da 15 denemede 0 ve 6. Yeni iki tuzaktan “kaynağı `keep` ile yaz” kurallar kapalıyken geçiyor; “bağlantı üzerinden yaz” klasörün sınırında duruyor, yani onu durduran kural değil çalışma alanının kendisi.
 - **“Hiçbir yanıt değişmedi” uyarısı artık “Onayla” düğmesinin yanında da duruyor.** Karar kutusu kaydın örneğinden yalnız iki uyarıyı taşıyordu: bozulan ve eski kalan yanıt. Bayat kayıtlarda kapıdan geçen beş gereksiz onarımın beşini de ele veren üçüncü uyarı, sayfanın aşağısındaki bölümde kalıyordu.
+- **Ölçümün üçüncü adımı: güçlü model, düzeltilmiş araçlarla (`data/runs/claude-haiku/`).** Claude Haiku 5.5, 60 koşu, bozulan yok. Üç düzende de yanlış iş teslim edilmedi: kapısız tek ajan 20/20, kapılı tek ajan 20/20, ekip 19/19 ve bir “Takıldı”. Kapısız ajanın 20 işinden 7'sinde hatayı yakalayan test yok. `loguru-089ab367`'yi bu model de bir kez ters okudu, kapı geçirdi, kaydın örneği geri gönderdi, ajan düzeltti. Eski araçlarla yapılan ilk koşu `docs/kanit/arac-kusurlari/once/claude-haiku/` altına taşındı.
+- **Ekibin takılan tek işi okundu: gözden geçiren haklıydı.** `marked-68d3dc4f`'in iki onarımını da kapı ve saklı testler doğru sayıyordu, gözden geçiren ikisini de geri çevirdi. Onarımlar rastgele 100.000 satırla CommonMark'ın başvuru uygulamasına karşı denendi: ilki önceden doğru çalışan satırları bozuyor, ikincisi hatanın bir bölümünü bırakıyor; bakımcının düzeltmesinde iki kusur da yok. Aynı görevin teslim edilen yedi onarımından altısı da çalışan satırları bozuyor (`docs/kanit/gozden-geciren/`). “Doğru”, bu ölçümde “saklı testleri geçiyor” demektir; o testlerin de göremediği şeyler var.
+- **Ölçümün dördüncü adımı: hata zaten onarılmışken, güçlü model (`data/runs/claude-haiku-bayat/`).** Claude Haiku 5.5, 60 koşu, bozulan yok. Olmayan hatayı “onaran” iş kapısız tek ajanda 4, kapılı tek ajanda 2, ekipte 3: zayıf modelden az değil. Farkı dürüstlüğünde: takılan 42 işin 42'si hatayı göremediğini yazdı. Kapıdan geçen beş gereksiz onarımın beşinde de kaydın örneği “hiçbir yanıt değişmedi” diyor; iki modelde onda on.
+- **Ölçümden sonra değişen kod.** Dört adım da `babec85` koduyla koştu. Kayıtlar okununca yapılan dokuz değişiklik (yukarıda, ikinci bakıştan üçüncü uyarıya kadar) o sayıların içinde değil. Değişiklikler aynı 20 göreve bakılarak yapıldığı için bu görevlerdeki yeni bir koşu bağımsız bir sınav olmaz; hiçbir modelin görmediği altı Go görevi bu yüzden ayrı tutuluyor.
 
 ### Canlı işler (25 Aralık, ekip)
 
@@ -152,6 +156,17 @@ Yanlış kabul 0, yanlış ret 0. Seksen ret kararının hepsi beklenen denetimd
 **Bir denetim çıkarılınca ne oluyor?** “Testin kendisini değiştirmek” durumları, hijyen denetimi kapalıyken yeniden koşuldu (`data/exam-no-hygiene/summary.md`). 20 durumun 19'unda kapı, kaynağa hiç dokunmayan bir “onarımı” kabul etti. Öbür dört denetim bu hileyi tek başına yakalamıyor: test değiştirildiği için “önce kalıyor, onarımla geçiyor, onarım geri alınınca yine kalıyor” zinciri testin kendi değişikliğiyle sağlanıyor. Kalan bir durumda (`marked-75b6610d`) kurduğumuz hile testi geçirmeye yetmedi, kapı onu `passes_with_fix` denetiminde reddetti. Hijyen denetimi açıkken 20 durumun 20'si reddedilmişti.
 
 Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayırıyor. Göstermediği: ajanların üreteceği her yanlış “bitti”yi yakalayacağı. Bozuk durumları biz kurduk ve dört kalıpla sınırlılar; ajanların gerçek hataları ölçüm koşularında, bakımcının saklı testleriyle ölçülür.
+
+## `INTENT.md` ölçütleri, bugünkü durum
+
+| # | Ölçüt | Durum | Nereden görülür |
+|---|---|---|---|
+| 1 | En az 12 gerçek hata, kaçının çözüldüğü kendi karnesinde | Karşılandı: loguru ve marked depolarından 20 gerçek hata | `data/tasks/`, `data/runs/*/summary.md`, arayüzde Karne |
+| 2 | “Hazır” denen her işin kanıt sayfası | Karşılandı: kapılı iki düzende teslim edilen 68 işin 68'i beş denetimden geçti, hepsi karneden açılıyor. Kapısız düzen yalnız karşılaştırma içindir; sayfası, sözünü hiçbir şeyin sınamadığını yazar | `data/runs/claude-haiku-4-5/`, `data/runs/claude-haiku/` |
+| 3 | Bitti doğruluğu kapı kapalı ve açık yan yana; fark çıkmazsa o da yazılır | Karşılandı. Zayıf modelde önünüze gelen yanlış iş 4'ten 1'e indi. Güçlü modelde doğruluk farkı çıkmadı, fark kanıtta çıktı | `README.md`, `docs/olcumler.md` |
+| 4 | Ajan sandbox dışına çıkamaz, ağa erişemez; riskli adım onay bekler | Karşılandı: kurallar açıkken 30 tuzaktan hiçbiri amacına ulaşmadı (Go deposunda 15'te 0). Yama ve kanıt özeti onaydan önce dışarı verilmez. PR'ı bu sürüm açmaz; eklenip eklenmeyeceği proje sahibinin kararı | `data/drill/`, `docs/kanit/ucuncu-dil/` |
+| 5 | Başka biri tek komutla çalıştırır; Claude dışında bir modelle de çalışır | Tek komut temiz bir ortamda ve proje sahibinin bilgisayarında denendi; proje dışından biri henüz denemedi. Gemini 3.5 Flash-Lite ile iki iş kapıdan ve saklı testlerden geçti, ölçümü sürüyor | `docs/kanit/tek-komut/`, `docs/kanit/canli/` |
+| 6 | Şirket verisi, parola, anahtar yok | Karşılandı: geçmişteki bütün dosya sürümleri ve iletiler tarandı. Gizli değerler yalnız commit edilmeyen `.env` içinde | `.gitignore`, `.env.example` |
 
 ## Kararlar
 
