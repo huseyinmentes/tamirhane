@@ -1,0 +1,4 @@
+$ docker compose run --rm -T tamirhane model-check claude-haiku        (25 Aralık 2026, 09:25 UTC; çıkış kodu 0)
+ Container tamirhane-tamirhane-run-2f6ac2e1264f Creating 
+ Container tamirhane-tamirhane-run-2f6ac2e1264f Created 
+claude-haiku (claude-haiku-5-5): araç çağrısı gidip geldi ve iş teslim edildi; aynı konuşmadaki ikinci iletide de. 6 istek, 7708 giriş + 328 çıkış token, 5.8 sn

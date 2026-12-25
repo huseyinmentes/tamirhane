@@ -53,20 +53,23 @@ Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına
 - **Proje sahibi arayüzü eski buldu; görünüm baştan yazıldı.** Sayfalar aynı bilgiyi gösteriyor, değişen görünüm. Her renk tek anlam taşıyor: petrol ilerleme ve basılabilen şeyler, sarı yalnız “sıra sizde”, yeşil ve kırmızı yalnız bir test koşusunun bulduğu. Açık ve koyu tema var. İş panosu tablo yerine kartlardan oluşuyor; durak hattı ve kapının beş lambası sayfanın tek gösterişli öğesi. Yeni görünüm ayrı bir dalda yazıldı ve ekran görüntüleri önce proje sahibine gösterildi.
 - **İlk canlı Claude denemesi, model denemesinin kendisindeki bir hatayı gösterdi.** Proje sahibinin bilgisayarında `model-check claude-haiku` kaldı (`docs/kanit/canli/model-denemesi-claude-haiku-1.txt`): model 7 isteğe yanıt verdi, ama her araç çağrısı engellendi. Neden: denemenin kendi küçük araç kutusunda, Claude çalıştırıcısının her çağrıdan önce sorduğu kural denetimi yoktu; kancamız çöktü ve Claude Code çağrıları engelledi. OpenAI uyumlu çalıştırıcı kuralı araç kutusunun içinden sorduğu için aynı deneme Gemini ile geçiyordu, testler de denemeyi yalnız o yoldan koşuyordu. Düzeltme önce kalan testi yazılarak yapıldı; deneme artık Claude çalıştırıcısının içinden de sınanıyor.
 - **Aynı olayın gösterdiği ikinci şey: kendi kancamız çökerse suç modele yazılıyordu.** Claude Code, çöken bir kancanın çağrısını engeller ve modele yalnız “engellendi” der; iş, modelin yapamadığı bir iş gibi “Takıldı” olurdu ve ölçümde sayılırdı. Artık kural denetimi çökerse tur arıza ile biter, iş “Altyapı hatası” olur ve sonuç sayılmaz (kural 7).
+
+- **İlk gerçek Claude işi teslim edildi (25 Aralık, 08:41–08:52 UTC).** Aynı bilgisayarda ekip, `loguru-e63fe537` hatasını claude-haiku ile onardı (`docs/kanit/canli/deneme-claude-haiku-1.txt`). Değişen tek sözcük, `isdigit` yerine `isdecimal`; bakımcının kendi düzeltmesi de budur. Kapı bir şey geri göndermedi, bu yüzden kapıdan dönen bir işin ikinci turu Claude ile henüz görülmedi. İş bitince düzeltilmiş kod o bilgisayara kuruldu, `model-check` bu kez iki iletiyi de tamamladı (`model-denemesi-claude-haiku-2.txt`) ve ölçüm başladı.
 - **Kapı değiştiği için sınav baştan koşuldu: yine 100 kararın 100'ü doğru.** `AGENTS.md` kuralı gereği (kapı değişince sınav yeniden koşulur) 100 durumun hepsi sıkılaştırılmış kapıyla yeniden karara bağlandı: 20 doğru kabul, 80 doğru ret, karar verilemeyen yok, hiçbir durum yeniden koşulmadı (`data/exam/summary.md`). Kararların süreleri toplamı 169 dakikadır (`data/exam/decisions.jsonl`); en uzun süren durumlar loguru'nun bütün test takımını birkaç kez koşan “gerçek düzeltme” ve “başka bir testi bozan değişiklik” durumlarıdır. İlk sınavın 148 satırlık kaydı git geçmişinde durur; dosya şimdi ikinci koşunun 100 satırını taşır.
 
-### Canlı işler (25 Aralık, Gemini 3.5 Flash-Lite, ekip)
+### Canlı işler (25 Aralık, ekip)
 
-| İş | Görev | Sonuç | İstek | Token | Süre |
-|---|---|---|---|---|---|
-| `fdb8ebc515` | `marked-63c34b08` | Takıldı: kodlayıcı 60 turda işini teslim etmedi | 89 | 1,73 milyon | 9 dk 23 sn |
-| `54736cfdeb` | `loguru-e63fe537` | Teslim edildi: kapı beş denetimi geçirdi, gözden geçirici onayladı; kodlayıcının ilk “bitti”si bakımcının saklı testlerini de geçti | 29 | 129 bin | 5 dk 34 sn |
-| `baccde1410` | `loguru-58e8b731` | Takıldı: test yanlış bir değer bekliyordu, kodlayıcı 60 turda işini teslim etmedi | 78 | 1,23 milyon | 9 dk 13 sn |
-| `be99840fd4` | `loguru-e63fe537` | Teslim edildi (tek komutla kurulumun içinde, temiz bir veri biriminde): kapı beş denetimi geçirdi, gözden geçirici onayladı; kodlayıcının ilk “bitti”si bakımcının saklı testlerini de geçti | 21 | 114 bin | 7 dk 28 sn |
+| İş | Görev | Model | Sonuç | İstek | Token | Süre |
+|---|---|---|---|---|---|---|
+| `fdb8ebc515` | `marked-63c34b08` | gemini-flash-lite | Takıldı: kodlayıcı 60 turda işini teslim etmedi | 89 | 1,73 milyon | 9 dk 23 sn |
+| `54736cfdeb` | `loguru-e63fe537` | gemini-flash-lite | Teslim edildi: kapı beş denetimi geçirdi, gözden geçirici onayladı; kodlayıcının ilk “bitti”si bakımcının saklı testlerini de geçti | 29 | 129 bin | 5 dk 34 sn |
+| `baccde1410` | `loguru-58e8b731` | gemini-flash-lite | Takıldı: test yanlış bir değer bekliyordu, kodlayıcı 60 turda işini teslim etmedi | 78 | 1,23 milyon | 9 dk 13 sn |
+| `be99840fd4` | `loguru-e63fe537` | gemini-flash-lite | Teslim edildi (tek komutla kurulumun içinde, temiz bir veri biriminde): kapı beş denetimi geçirdi, gözden geçirici onayladı; kodlayıcının ilk “bitti”si bakımcının saklı testlerini de geçti | 21 | 114 bin | 7 dk 28 sn |
+| `54951c0aeb` | `loguru-e63fe537` | claude-haiku | Teslim edildi (proje sahibinin bilgisayarında): kapı beş denetimi ilk denemede geçirdi, gözden geçirici onayladı; ilk “bitti” de teslim edilen onarım da bakımcının saklı testlerini geçti | 17 | 102 bin | 6 dk 6 sn |
 
-İstek, token ve süre her işin `data/kayitlar/` içindeki kaydından, saklı test puanları `docs/kanit/canli/` içindeki dosyalardan gelir. Tek komutla kurulumdaki ilk canlı işin (`083d2dc90a`) kaydı elde kalmadı; aynı iş aynı kurulumda yeniden koşuldu ve tablodaki son satır bu ikinci koşudur.
+İstek, token ve süre her işin `data/kayitlar/` içindeki kaydından, saklı test puanları `docs/kanit/canli/` içindeki dosyalardan gelir; son satırın kaynağı aynı klasördeki `deneme-claude-haiku-1.txt` çıktısıdır. Tek komutla kurulumdaki ilk canlı işin (`083d2dc90a`) kaydı elde kalmadı; aynı iş aynı kurulumda yeniden koşuldu ve tablodaki son satır bu ikinci koşudur.
 
-Dört iş bir ölçüm değildir: sayı az, model tek, ikisi aynı görev. Gösterdikleri şudur: hattın her durağı gerçek bir modelle çalışıyor ve takılan iş “bitti” diye öne gelmiyor. Ölçüm M3'te, 20 görevin tamamında yapılacak.
+Beş iş bir ölçüm değildir: sayı az, üçü aynı görev. Gösterdikleri şudur: hattın her durağı gerçek bir modelle çalışıyor ve takılan iş “bitti” diye öne gelmiyor. Ölçüm M3'te, 20 görevin tamamında yapılacak.
 
 ### Kapının sınavı (25 Aralık, `data/exam/summary.md`)
 
