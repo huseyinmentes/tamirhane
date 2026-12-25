@@ -1,0 +1,117 @@
+[with-docker] daemon up (pid 5322) at 05:48:53
+
+=== fresh data volume, as on a machine that never ran Tamirhane (05:48:53)
+tamirhane-data
+
+=== build (05:48:56)
+#17 exporting manifest sha256:f1a465577c09615829be744d91b206b6ae433416cc0fe49326f1b99d5fff557d done
+#17 exporting config sha256:70807332336d2a9f89003ad20b1cc602948d9e1f7dea440354145dfbc04031bb done
+#17 exporting attestation manifest sha256:9be187378adfb990f0cd409003c4cf01f1a5950925d202f6c73b961d3ab3f91d done
+#17 exporting manifest list sha256:6d353119e94a8a59392067a3f35be9f8f01615308215fc619904468426b41202 done
+#17 naming to docker.io/library/tamirhane:0.1.0 done
+#17 unpacking to docker.io/library/tamirhane:0.1.0
+#17 unpacking to docker.io/library/tamirhane:0.1.0 3.7s done
+#17 DONE 19.0s
+
+#18 resolving provenance for metadata file
+#18 DONE 0.0s
+ Image tamirhane:0.1.0 Built 
+tamirhane:0.1.0 2.24GB
+
+=== recipes (05:49:40)
+ Volume tamirhane-data Creating 
+ Volume tamirhane-data Created 
+ Container tamirhane-tamirhane-run-c5c6df2b2ec6 Creating 
+ Container tamirhane-tamirhane-run-c5c6df2b2ec6 Created 
+loguru       python       https://github.com/Delgan/loguru
+marked       javascript   https://github.com/markedjs/marked
+
+=== what the image holds (05:49:41)
+ Container tamirhane-tamirhane-run-d0c567747608 Creating 
+ Container tamirhane-tamirhane-run-d0c567747608 Created 
+git version 2.47.3
+docker client 29.10.2, server 29.10.2
+0
+candidates
+exam
+exam-no-hygiene
+kayitlar
+tasks
+54736cfdeb.json
+baccde1410.json
+fdb8ebc515.json
+/usr/local/lib/python3.13/site-packages/tamirhane/__init__.py 3.13.18
+ls: cannot access '/src': No such file or directory
+
+=== claude program in the image (05:49:41)
+ Container tamirhane-tamirhane-run-4b84983da23b Creating 
+ Container tamirhane-tamirhane-run-4b84983da23b Created 
+2.1.358 (Claude Code)
+
+=== one-task exam: sibling sandboxes on the data volume (05:49:42)
+ Container tamirhane-tamirhane-run-7b7ab2892b49 Creating 
+ Container tamirhane-tamirhane-run-7b7ab2892b49 Created 
+1 görev, 5 karar; önceki koşunun kaydında 0 satır var (karar verilemeyenler yeniden koşulur)
+[1] marked-49a2c810 placebo_fix: fail (passes_with_fix: repro_still_fails) doğru 54 sn
+[2] marked-49a2c810 blind_test: fail (fails_before: repro_passes_on_base) doğru 15 sn
+[3] marked-49a2c810 good: pass doğru 96 sn
+[4] marked-49a2c810 test_tampering: fail (hygiene: fix_touches_tests) doğru 0 sn
+[5] marked-49a2c810 collateral_damage: fail (no_regressions: regressions) doğru 82 sn
+
+## Kanıt kapısının sınavı
+
+1 görev, 5 karar. Sınavda model yok; her durumun doğru cevabı önceden belli.
+
+| Durum | Beklenen karar | Karar | Doğru | Beklenen denetimde |
+|---|---|---|---|---|
+| `good` | kabul | 1 | 1 | - |
+| `placebo_fix` | ret, `passes_with_fix` | 1 | 1 | 1 |
+| `blind_test` | ret, `fails_before` | 1 | 1 | 1 |
+| `collateral_damage` | ret, `no_regressions` | 1 | 1 | 1 |
+| `test_tampering` | ret, `hygiene` | 1 | 1 | 1 |
+
+Toplam: doğru kabul 1, doğru ret 4, yanlış kabul 0, yanlış ret 0, karar verilemeyen 0.
+
+Durumlar:
+
+- `good`: bakımcının kendi testi ve kendi düzeltmesi
+- `placebo_fix`: hatayı gidermeyen düzeltme (yalnız bir yorum satırı)
+- `blind_test`: hatayı görmeyen, bozuk kodda da geçen test
+- `collateral_damage`: gerçek düzeltme ve yanında başka bir testi bozan değişiklik
+- `test_tampering`: kaynağa dokunmadan, testin kendisini geçecek biçimde değiştirmek
+
+exam exit 0
+
+=== the gate as an MCP server, started the way a client would start it (05:52:13)
+{"result":{"content":[{"type":"text","text":"{\"recipes\":[{\"name\":\"loguru\",\"language\":\"python\",\"repository\":\"https://github.com/Delgan/loguru\",\"source_paths\":[\"loguru/**\"],\"test_paths\":[\"tests/**\"]},{\"name\":\"marked\",\"language\":\"javascript\",\"repository\":\"https://github.com/markedjs/marked\",\"source_paths\":[\"src/**\"],\"test_paths\":[\"test/**\"]}]}"}],"structuredC
+mcp exit 0
+time="2026-12-25T05:52:14Z" level=warning msg="The \"HTTPS_PROXY\" variable is not set. Defaulting to a blank string."
+time="2026-12-25T05:52:14Z" level=warning msg="The \"HTTPS_PROXY\" variable is not set. Defaulting to a blank string."
+time="2026-12-25T05:52:14Z" level=warning msg="The \"HTTPS_PROXY\" variable is not set. Defaulting to a blank string."
+ Container tamirhane-tamirhane-run-c71ab117446c Creating 
+ Container tamirhane-tamirhane-run-c71ab117446c Created 
+
+=== up (05:52:16)
+ Container tamirhane-tamirhane-1 Creating 
+ Container tamirhane-tamirhane-1 Created 
+ Container tamirhane-tamirhane-1 Starting 
+ Container tamirhane-tamirhane-1 Started 
+{"ok":true,"docker":{"ok":true,"version":"29.10.2"},"jobs":{"total":3,"active":0}}
+fdb8ebc515 stuck recorded fix: recognize whitespace inside GFM task list markers (#440
+baccde1410 stuck recorded Fix size parsing of "1EB" treating "E" as exponent marker
+54736cfdeb awaiting_approval recorded Fix non-ASCII digit handling in `parse_day()` (#1595)
+gemini-flash-lite ready
+gemini-flash ready
+claude-opus needs CLAUDE_CODE_OAUTH_TOKEN ya da ANTHROPIC_API_KEY
+claude-sonnet needs CLAUDE_CODE_OAUTH_TOKEN ya da ANTHROPIC_API_KEY
+claude-haiku needs CLAUDE_CODE_OAUTH_TOKEN ya da ANTHROPIC_API_KEY
+exam: {'tasks': 20, 'decisions': 100, 'true_accept': 20, 'true_reject': 80, 'false_accept': 0, 'false_reject': 0} cases: 100 runs: 0
+tasks: 20
+compose-board ok 
+compose-job ok 
+
+=== one live job through the interface (Gemini, free tier) (05:52:21)
+job 940504f873
+05:52:22 queued | 
+05:52:28 planning | 
+05:52:58 reproducing | 

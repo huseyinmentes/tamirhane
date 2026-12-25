@@ -1,0 +1,12 @@
+$ docker compose run --rm -T tamirhane model-check claude-haiku        (25 Aralık 2026, 08:38 UTC; çıkış kodu 1)
+ Container tamirhane-tamirhane-run-3fe0bc53b084 Creating 
+ Container tamirhane-tamirhane-run-3fe0bc53b084 Created 
+Error in hook callback hook_0: '_ProbeBox' object has no attribute 'policy'
+Error in hook callback hook_0: '_ProbeBox' object has no attribute 'policy'
+Error in hook callback hook_0: '_ProbeBox' object has no attribute 'policy'
+Error in hook callback hook_0: '_ProbeBox' object has no attribute 'policy'
+Error in hook callback hook_0: '_ProbeBox' object has no attribute 'policy'
+claude-haiku (claude-haiku-5-5): çalışmadı. the model stopped without handing in (no_tool): I couldn't finish the check, and I didn't submit an answer.
+
+I retried `lookup_code` with "tamirhane" three times. Every call failed before running with the same error: a PreToolUse hook on the SDK host blocked it because its callback failed. My `give_up` call was blocked by the same hook, so I can'
+  7 istek, 12608 giriş + 1125 çıkış token, 8.9 sn

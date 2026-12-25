@@ -1,0 +1,33 @@
+[with-docker] daemon up (pid 28187) at 06:30:45
+
+=== stale state of the interrupted trial (06:30:45)
+ Container tamirhane-tamirhane-1 Removing 
+ Container tamirhane-tamirhane-1 Removed 
+tamirhane:0.1.0 2026-12-25 05:49:21 +0000 UTC
+
+=== up (06:30:46)
+ Container tamirhane-tamirhane-1 Created 
+ Container tamirhane-tamirhane-1 Starting 
+ Container tamirhane-tamirhane-1 Started 
+{"ok":true,"docker":{"ok":true,"version":"29.10.2"},"jobs":{"total":4,"active":0}}
+
+=== one live job through the interface (Gemini, free tier) (06:30:50)
+job be99840fd4
+06:30:50 queued | 
+06:30:56 planning | 
+06:31:08 reproducing | 
+06:33:39 fixing | 
+06:36:04 gating | 
+06:38:10 reviewing | 
+06:38:22 awaiting_approval | The fix correctly addresses the bug by changing `isdigit()` to `isdecimal()` in `parse_day()`, preventing non-decimal unicode digits (such as superscript digits
+{'id': 'be99840fd4', 'state': 'awaiting_approval', 'detail': 'The fix correctly addresses the bug by changing `isdigit()` to `isdecimal()` in `parse_day()`, preventing non-decimal unicode digits (such as superscript digits) from causing raw `ValueError`s while correctly preserving decimal digits of other scripts (like Devanagari). The tests thoroughly cover both valid and invalid digit cases, and all tests pass successfully without regressions.', 'seconds': 448.45}
+compose-live-job-2 ok 
+
+=== logs (06:38:26)
+tamirhane-1  | Tamirhane arayüzü: http://localhost:8321  (durdurmak için Ctrl+C)
+
+=== down (06:38:26)
+ Container tamirhane-tamirhane-1 Removing 
+ Container tamirhane-tamirhane-1 Removed 
+[with-docker] daemon stopped at 06:38:27; job exit 0
+exit 0

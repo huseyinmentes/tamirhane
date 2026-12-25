@@ -76,7 +76,7 @@ Kapı bir model değil, düz koddur. Temiz bir sandbox açar, komutları kendisi
 | Context | Hafıza | Her depo için kısa bir atölye defteri: testler nasıl çalışır, nelere takılındı |
 | Action | Tool'lar, agent'lar, Claude Agent SDK | Dört rol ve sandbox içinde komut çalıştıran araç |
 | Action | MCP | Kanıt kapısı ayrıca bir MCP sunucusu olarak açılır, başka ajanlar da kullanabilir |
-| Control | Hook'lar, harness | Zorunlu kurallar: klasör dışına çıkma yok, teste dokunma yok, deneme sınırları |
+| Control | Hook'lar, harness | Zorunlu kurallar: klasör dışına çıkma yok, kodlayıcı yalnız kaynağı yazar (teste ve test koşusunu yönlendiren dosyalara dokunma yok), deneme sınırları |
 | Control | Observability | Kontrol odası: iz kaydı, hook günlüğü, maliyet |
 | Control | Evaluation (derinlik) | Saklı testlerle puanlayan ölçüm düzeni ve kapının kendi sınavı |
 

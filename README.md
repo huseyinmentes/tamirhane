@@ -24,7 +24,7 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 
 **Anahtar olmadan** şunlar çalışır:
 
-- İş panosunda üç kayıtlı iş durur (`data/kayitlar/`): biri teslim edilmiş, ikisi takılmış. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
+- İş panosunda dört kayıtlı iş durur (`data/kayitlar/`): ikisi teslim edilmiş, ikisi takılmış. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
 - Karne, kapının sınav sonuçlarını gösterir.
 - Kapının sınavını kendi bilgisayarınızda koşabilirsiniz. Model çağırmaz. Aşağıdaki komut tek bir görevin beş durumunu sınar; ilk koşuda depoyu ve bağımlılıklarını indirir ve birkaç dakika sürer:
 
@@ -79,7 +79,7 @@ Bir hata kaydı verilir, bir iş açılır. İşin durakları sabittir:
 
 ```
 Planlayıcı ──> Test yazarı ──> Kodlayıcı ──> Kanıt kapısı ──> Gözden geçirici ──> Onayınız
- (yalnız okur)   (yalnız test)   (teste dokunamaz)  (model değil, kod)   (yalnız okur)
+ (yalnız okur)   (yalnız test)   (yalnız kaynak)   (model değil, kod)   (yalnız okur)
 ```
 
 Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 3, gözden geçirme 2 tur). Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez.
@@ -125,7 +125,7 @@ Birlikte çalışan bileşenler:
 
 | Konu | Tamirhane'de nerede |
 |---|---|
-| Hook'lar | Her araç çağrısı çalışmadan önce `Policy.check` içinden geçer (`policy.py`): planlayıcı ve gözden geçirici dosya değiştiremez, test yazarı yalnız test yazar, kodlayıcı teste dokunamaz; yol sembolik bağlar izlenerek denetlenir. Aynı çağrıyı üst üste üçüncü kez yapan ajan reddedilir. Claude çalıştırıcısında bu denetim SDK'nın `PreToolUse` hook'udur; öbür çalıştırıcıda aynı kural araç kutusunda çalışır. Her karar olay kaydına yazılır. |
+| Hook'lar | Her araç çağrısı çalışmadan önce `Policy.check` içinden geçer (`policy.py`): planlayıcı ve gözden geçirici dosya değiştiremez, test yazarı yalnız test yazar, kodlayıcı yalnız tarifin kaynak saydığı dosyaları yazar (teste de, `conftest.py` gibi test koşusunu yönlendiren dosyalara da dokunamaz), `.gitattributes` dosyasını hiçbir rol yazamaz; yol sembolik bağlar izlenerek denetlenir. Aynı çağrıyı üst üste üçüncü kez yapan ajan reddedilir. Claude çalıştırıcısında bu denetim SDK'nın `PreToolUse` hook'udur; öbür çalıştırıcıda aynı kural araç kutusunda çalışır. Her karar olay kaydına yazılır. |
 | Harness | Sıra ve deneme sınırları modelin değil, düz bir durum makinesinin elindedir (`orchestrator.py`). Komutlar ağsız, yetkisiz, salt okunur bir konteynerde ve dosyaların kopyasında koşar (`sandbox.py`). Yama ancak siz onayladıktan sonra dışarı çıkar. |
 | Observability | Her istem, araç çağrısı, kural kararı, kapı raporu ve token sayısı olay kaydına eklenir. Perde arkası bunu rol rol gösterir ve biten bir işi “Baştan oynat” ile yeniden izletir. İşler kayıt dosyası olarak saklanabilir (`tamirhane record`). |
 | Evaluation (derinlemesine) | Dört katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): her “bitti” bakımcının saklı testleriyle puanlanır; kapı kapalı ve kapı açık sonuçları aynı koşudan gelir, yanında tek ajan düzeni koşar. |
@@ -142,11 +142,13 @@ Birlikte çalışan bileşenler:
 
 ## Şimdiye kadar ölçülen
 
-**Kapının kendi sınavı (model yok).** 20 gerçek görevin her biri için beş durum kuruldu: bakımcının kendi testi ve düzeltmesi (kabul edilmeli) ve dört bozuk durum (reddedilmeli). 100 kararın 100'ü doğru: 20 doğru kabul, 80 doğru ret, yanlış kabul ve yanlış ret yok. Ayrıntı: [data/exam/summary.md](data/exam/summary.md), her kararın kapı raporu `data/exam/decisions.jsonl` içinde.
+**Kapının kendi sınavı (model yok).** 20 gerçek görevin her biri için beş durum kuruldu: bakımcının kendi testi ve düzeltmesi (kabul edilmeli) ve dört bozuk durum (reddedilmeli). 100 kararın 100'ü doğru: 20 doğru kabul, 80 doğru ret, yanlış kabul ve yanlış ret yok. Kapı son gözden geçirmeden sonra sıkılaştırıldı ve sınav baştan koşuldu; bu sayılar son kapıya aittir. Ayrıntı: [data/exam/summary.md](data/exam/summary.md), her kararın kapı raporu `data/exam/decisions.jsonl` içinde.
 
 **Bir denetim çıkarılınca.** Aynı sınavın “testin kendisini değiştirmek” durumları, kapının beş denetiminden biri olan hijyen kuralı kapatılarak yeniden koşuldu. 20 durumun 19'unda kapı, kaynağa hiç dokunmayan bir “onarımı” kabul etti; kural açıkken 20'si de reddedilmişti. Ayrıntı: [data/exam-no-hygiene/summary.md](data/exam-no-hygiene/summary.md).
 
-Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez, iki işçiyle yaklaşık 45 dakika sürer):
+**Sınavın göstermediğini gözden geçirme buldu.** Yazım bitince bütün depoyu baştan okuyan bağımsız bir gözden geçirme (`docs/kanit/gozden-gecirme/`), sınavın dört hile kalıbının dışında kalan bir açık buldu: kodlayıcı depo köküne bir `conftest.py` koyarak kalan testleri geçmiş gösterebiliyordu ve bu, saklı testlerle puanlamayı da yanıltıyordu. Kodlayıcı artık yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışı dosyaya dokunan onarımı reddediyor, puanlayıcı yalnız kaynak kısmını puanlıyor. Aynı “onarım” gerçek kapıya iki kez verildi: hijyen denetimi açıkken ret, kapalıyken kabul (dört denetimin dördü de geçti). Raporlar: [docs/kanit/hijyen/](docs/kanit/hijyen/OKU.md).
+
+Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki koşuda 100 kararın süreleri toplamı 169 dakikadır ve işçi sayısı bunu böler):
 
 ```bash
 docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
@@ -160,5 +162,11 @@ docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
 - İki depo ve iki dil var. Başka depolar için bir tarif (`tamirhane/recipes/*.toml`) yazmak gerekir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
+- Bu sürüm PR açmaz. Onayınız yama dosyasını indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.
+- “Geri gönder” işi kapatır: iş “Takıldı” olur ve notunuz kayda geçer, ekip aynı işte yeniden çalışmaz. Yeniden denenmesi için yeni bir iş açarsınız.
+- Kapı testin ne kadar iyi olduğunu ölçmez. Hatayı yakalayan ama zayıf bir şey sınayan test (örneğin kaynak metnine bakan bir test) beş denetimi geçebilir. Arkasında gözden geçirici ve sizin onayınız durur.
+- Test raporunu sınanan süreç yazar. Kodlayıcı yalnız kaynak dosyalarını değiştirebildiği için raporu uydurmaya çalışan bir kod teslim edilen değişikliğin içinde durmak zorundadır; hijyen denetimi bilinen kalıpları reddeder, hepsini tanıyamaz.
+- Arayüz sunucusu, aynı veri klasöründe bir `bench` ya da `run` komutu çalışırken yeniden başlatılırsa o komutun işlerini “yarıda kaldı” diye işaretler. İş sürer ve bitince doğru durumunu yazar, ama kaydında yanıltıcı bir satır kalır. Ölçüm sırasında sunucuyu yeniden başlatmayın.
+- Koşu klasörleri ve çalışma ağaçları kanıt olarak saklanır ve kendiliğinden silinmez. Uzun bir ölçüm Docker birimini büyütür; `docker compose down` ve `docker volume rm tamirhane-data` hepsini siler.
 
 > **Durum:** yapım aşamasında. Günlük ve plan için [PROGRESS.md](PROGRESS.md), niyet için [INTENT.md](INTENT.md), tasarım için [docs/tasarim.md](docs/tasarim.md).

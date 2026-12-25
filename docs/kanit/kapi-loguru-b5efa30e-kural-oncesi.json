@@ -37,7 +37,7 @@
      "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]",
      "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
     ],
-    "run_dir": "/home/user/tamirhane/var/runs/20261225-012524-fails-before-59e39228",
+    "run_dir": "<veri>/runs/20261225-012524-fails-before-59e39228",
     "duration_s": 2.07,
     "tests_run": 168,
     "log_tail": "rgs0-1-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[True]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]\n16 failed, 152 passed in 1.22s\n"
@@ -50,13 +50,13 @@
    "details": {
     "runs": [
      {
-      "run_dir": "/home/user/tamirhane/var/runs/20261225-012526-passes-1-e79a986f",
+      "run_dir": "<veri>/runs/20261225-012526-passes-1-e79a986f",
       "duration_s": 1.57,
       "tests_run": 168,
       "log_tail": "........................................................................ [ 42%]\n........................................................................ [ 85%]\n........................                                                 [100%]\n168 passed in 0.77s\n"
      },
      {
-      "run_dir": "/home/user/tamirhane/var/runs/20261225-012528-passes-2-62d813e1",
+      "run_dir": "<veri>/runs/20261225-012528-passes-2-62d813e1",
       "duration_s": 1.57,
       "tests_run": 168,
       "log_tail": "........................................................................ [ 42%]\n........................................................................ [ 85%]\n........................                                                 [100%]\n168 passed in 0.78s\n"
@@ -69,7 +69,7 @@
    "status": "pass",
    "reason": "",
    "details": {
-    "run_dir": "/home/user/tamirhane/var/runs/20261225-012530-reverted-25504f67",
+    "run_dir": "<veri>/runs/20261225-012530-reverted-25504f67",
     "duration_s": 2.72,
     "tests_run": 168,
     "log_tail": "rgs0-1-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[True]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]\n16 failed, 152 passed in 1.89s\n"
@@ -88,7 +88,7 @@
     ],
     "regression_count": 4,
     "flaky": [],
-    "run_dir": "/home/user/tamirhane/var/runs/20261225-012719-full-251fbbca",
+    "run_dir": "<veri>/runs/20261225-012719-full-251fbbca",
     "duration_s": 102.39,
     "tests_run": 1813,
     "log_tail": "....... [ 31%]\n........................................................................ [ 35%]\n........................................................................ [ 39%]\n........................................................................ [ 43%]\n....................................................ss.................. [ 47%]\n........................................................................ [ 51%]\n........................................................................ [ 55%]\n........................................................................ [ 59%]\n................sss..................................................... [ 63%]\n........................................................................ [ 67%]\n........................................................................ [ 71%]\n........................................................................ [ 75%]\n........................................................................ [ 79%]\n........................................................................ [ 83%]\n........................................................................ [ 87%]\n........................................................................ [ 91%]\n........................................................................ [ 95%]\n...........................................................sssssssssssss [ 99%]\nssss........s                                                            [100%]\n1766 passed, 47 skipped in 101.47s (0:01:41)\n"

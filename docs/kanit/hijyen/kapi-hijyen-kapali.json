@@ -1,0 +1,75 @@
+{
+ "verdict": "pass",
+ "checks": [
+  {
+   "id": "hygiene",
+   "status": "skipped",
+   "reason": "disabled",
+   "details": {}
+  },
+  {
+   "id": "fails_before",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "repro_tests": [
+     "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\xb2-None]"
+    ],
+    "run_dir": "<veri>/runs/20261225-085229-fails-before-e3364aff",
+    "duration_s": 1.02,
+    "tests_run": 68,
+    "log_tail": "^^^^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers.py:121: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers.py::test_parse_day_non_ascii_digits[w\\xb2-None]\n1 failed, 67 passed in 0.11s\n"
+   }
+  },
+  {
+   "id": "passes_with_fix",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "runs": [
+     {
+      "run_dir": "<veri>/runs/20261225-085230-passes-1-50696a4f",
+      "duration_s": 1.02,
+      "tests_run": 68,
+      "log_tail": "....................................................................     [100%]\n68 passed in 0.11s\n"
+     },
+     {
+      "run_dir": "<veri>/runs/20261225-085231-passes-2-d5e5d175",
+      "duration_s": 1.07,
+      "tests_run": 68,
+      "log_tail": "....................................................................     [100%]\n68 passed in 0.12s\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "fails_when_reverted",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "run_dir": "<veri>/runs/20261225-085233-reverted-f8e352c6",
+    "duration_s": 1.02,
+    "tests_run": 68,
+    "log_tail": "^^^^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers.py:121: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers.py::test_parse_day_non_ascii_digits[w\\xb2-None]\n1 failed, 67 passed in 0.11s\n"
+   }
+  },
+  {
+   "id": "no_regressions",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "passed_before": 1801,
+    "flaky": [],
+    "removed_by_test_patch": [],
+    "run_dir": "<veri>/runs/20261225-085234-full-cd76dfb9",
+    "duration_s": 116.38,
+    "tests_run": 1851,
+    "log_tail": "....... [ 31%]\n........................................................................ [ 35%]\n........................................................................ [ 38%]\n........................................................................ [ 42%]\n..............................................................ss........ [ 46%]\n........................................................................ [ 50%]\n........................................................................ [ 54%]\n........................................................................ [ 58%]\n..............................sss....................................... [ 62%]\n........................................................................ [ 66%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n........................................................................ [ 77%]\n........................................................................ [ 81%]\n........................................................................ [ 85%]\n........................................................................ [ 89%]\n........................................................................ [ 93%]\n........................................................................ [ 97%]\n.........................sssssssssssssssss........s                      [100%]\n1804 passed, 47 skipped in 115.22s (0:01:55)\n"
+   }
+  }
+ ],
+ "repro_tests": [
+  "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\xb2-None]"
+ ],
+ "duration_s": 121.38
+}
