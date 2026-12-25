@@ -1,0 +1,21 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index e7f4ebb..cb973cd 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -180,9 +180,15 @@ def parse_duration(duration: str) -> Optional[datetime.timedelta]:
+     if not re.fullmatch(reg + "+", duration, flags=re.I):
+         return None
+ 
++    matches = re.findall(reg, duration, flags=re.I)
++
++    # An AM/PM suffix means a time of day such as "1 PM", not a duration.
++    if any(re.fullmatch(r"[ap]m", unit, flags=re.I) for _, unit in matches):
++        return None
++
+     seconds = 0
+ 
+-    for value, unit in re.findall(reg, duration, flags=re.I):
++    for value, unit in matches:
+         try:
+             value = float(value)
+         except ValueError as e:

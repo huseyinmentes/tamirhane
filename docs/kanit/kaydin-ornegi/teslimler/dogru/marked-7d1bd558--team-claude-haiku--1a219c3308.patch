@@ -1,0 +1,45 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..e497784 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -206,10 +206,11 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // so move it there so that we don't get unnecessary paragraph tags.
++          // A single space or tab is kept as it is so that raw still adds up to the source.
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/rules.ts b/src/rules.ts
+index 3d67611..e698297 100644
+--- a/src/rules.ts
++++ b/src/rules.ts
+@@ -248,14 +248,18 @@ const listStartsBlock = / {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|\n|$)/;
+ const blockquoteParagraph = createParagraph(listStartsBlock);
+ 
+ // a line with only whitespace after the marker is blank, so it must not start a
+-// paragraph that lazily continues onto the next line
++// paragraph that lazily continues onto the next line. So is a line holding only
++// empty list items or quote markers (`- `, `* >`), or an html block after list
++// markers (`- <div>`): they hold no paragraph for a lazy line to continue.
++const markerNoParagraph = new RegExp('(?:[ \\t]*(?:[*+-]|\\d{1,9}[.)])(?=[ \\t\\n]|$)|[ \\t]*>)*[ \\t]*(?:\\n|$)'
++  + `|(?:[ \\t]*(?:[*+-]|\\d{1,9}[.)])[ \\t]+)+${_htmlInterrupt.source}`);
+ // Only a paragraph can lazily continue the first quoted line. Indented code
+ // must not scan the remaining document looking for paragraph continuation.
+ // Later quoted lines may continue an earlier paragraph and keep the old rule.
+ const blockquoteLine = / {0,3}> ?(?:(?!blank)(paragraph)|[^\n]*)(?:\n|$)/;
+ const createBlockquote = (paragraph: RegExp) => edit(/^(first)(?:next)*/)
+-  .replace('first', edit(blockquoteLine).replace('blank', /[ \t]*(?:\n|$)| {4}/).getRegex())
+-  .replace('next', edit(blockquoteLine).replace('blank', /[ \t]*(?:\n|$)/).getRegex())
++  .replace('first', edit(blockquoteLine).replace('blank', `${markerNoParagraph.source}| {4}`).getRegex())
++  .replace('next', edit(blockquoteLine).replace('blank', markerNoParagraph.source).getRegex())
+   .replace(/paragraph/g, paragraph)
+   .getRegex();
+ const blockquote = createBlockquote(blockquoteParagraph);

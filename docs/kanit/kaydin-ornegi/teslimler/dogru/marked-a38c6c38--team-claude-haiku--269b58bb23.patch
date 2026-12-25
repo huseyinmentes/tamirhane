@@ -1,0 +1,45 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 6257e03..c20853a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -130,6 +130,18 @@ function expandIndent(line: string, column: number, other: Rules['other']) {
+   return line.includes('\t') ? line.replace(other.leadingSpaceTab, ws => expandTabs(ws, column)) : line;
+ }
+ 
++// Remove an item indent by columns. A tab that the indent only partly covers leaves
++// its remaining columns as spaces, and a tab after the indent is kept as written.
++function removeIndent(line: string, indent: number) {
++  let column = 0;
++  let i = 0;
++  while (column < indent && (line[i] === ' ' || line[i] === '\t')) {
++    column = line[i] === ' ' ? column + 1 : column + 4 - (column % 4);
++    i++;
++  }
++  return ' '.repeat(Math.max(column - indent, 0)) + line.slice(i);
++}
++
+ function firstLine(src: string) {
+   const end = src.indexOf('\n');
+   return end < 0 ? src : src.slice(0, end);
+@@ -546,6 +558,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           let textChecked = 0;
+           // Code fence the item's lines leave open (see trackFence)
+           let fence = '';
++          // Code fence open at the current line, whose tabs are code content
++          let codeFence = pedantic ? '?' : trackFence('', line, this.rules);
+ 
+           // Check if following lines should be included in List Item
+           while (src) {
+@@ -559,7 +573,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+             const nextLineWithoutTabs = pedantic ? nextLine : expandIndent(nextLine, 0, other);
+ 
+             if (nextLineWithoutTabs.search(other.nonSpaceChar) >= indent || other.blankLine.test(nextLine)) { // Dedent if possible
+-              itemContents += '\n' + nextLineWithoutTabs.slice(indent);
++              const added = codeFence && codeFence !== '?'
++                ? removeIndent(nextLine, indent)
++                : nextLineWithoutTabs.slice(indent);
++              itemContents += '\n' + added;
++              codeFence = trackFence(codeFence, added, this.rules);
+               lineIsLazy = false;
+             } else {
+               // not enough indentation

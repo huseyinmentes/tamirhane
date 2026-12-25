@@ -1,0 +1,47 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 6257e03..e8695ba 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -125,6 +125,22 @@ function indentCodeCompensation(raw: string, text: string, rules: Rules, canExpa
+     .join('\n');
+ }
+ 
++// Remove `columns` columns of leading indentation. A tab that is only partly removed leaves
++// its remaining columns as spaces, and the rest of the line is kept as written.
++function removeIndentColumns(line: string, columns: number) {
++  let col = 0;
++  let i = 0;
++  while (col < columns && (line[i] === ' ' || line[i] === '\t')) {
++    const width = line[i] === '\t' ? 4 - (col % 4) : 1;
++    if (col + width > columns) {
++      return ' '.repeat(col + width - columns) + line.slice(i + 1);
++    }
++    col += width;
++    i++;
++  }
++  return line.slice(i);
++}
++
+ // Expand only leading tabs. The rest of a line can be literal code.
+ function expandIndent(line: string, column: number, other: Rules['other']) {
+   return line.includes('\t') ? line.replace(other.leadingSpaceTab, ws => expandTabs(ws, column)) : line;
+@@ -521,6 +537,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           line = line.slice(padding);
+           itemContents = line;
+         }
++        // Code fence left open by the item's own lines (see trackFence). Its code keeps leading tabs.
++        let codeFence = pedantic ? '' : trackFence('', line, this.rules);
+ 
+         if (blankLine && other.blankLine.test(nextLine)) { // Items begin with at most one blank line
+           // Consume every following blank line so a next item still continues the list
+@@ -559,7 +577,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+             const nextLineWithoutTabs = pedantic ? nextLine : expandIndent(nextLine, 0, other);
+ 
+             if (nextLineWithoutTabs.search(other.nonSpaceChar) >= indent || other.blankLine.test(nextLine)) { // Dedent if possible
+-              itemContents += '\n' + nextLineWithoutTabs.slice(indent);
++              const keepTabs = codeFence !== '' && codeFence !== '?' && nextLine.includes('\t');
++              itemContents += '\n' + (keepTabs ? removeIndentColumns(nextLine, indent) : nextLineWithoutTabs.slice(indent));
++              codeFence = trackFence(codeFence, nextLineWithoutTabs.slice(indent), this.rules);
+               lineIsLazy = false;
+             } else {
+               // not enough indentation

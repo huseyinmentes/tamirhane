@@ -1,0 +1,72 @@
+diff --git a/src/Instance.ts b/src/Instance.ts
+index 233f1bd..0769d18 100644
+--- a/src/Instance.ts
++++ b/src/Instance.ts
+@@ -67,6 +67,10 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+    * Run callback for every token
+    */
+   walkTokens(tokens: Token[] | TokensList, callback: (token: Token) => MaybePromise | MaybePromise[]) {
++    return this.#walkTokens(tokens, callback, this.defaults.extensions?.childTokens);
++  }
++
++  #walkTokens(tokens: Token[] | TokensList, callback: (token: Token) => MaybePromise | MaybePromise[], childTokensMap: Record<string, string[]> | undefined) {
+     const values: MaybePromise[] = [];
+     for (const token of tokens) {
+       pushValues(values, callback.call(this, token));
+@@ -74,31 +78,31 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+         case 'table': {
+           const tableToken = token as Tokens.Table;
+           for (const cell of tableToken.header) {
+-            pushValues(values, this.walkTokens(cell.tokens, callback));
++            pushValues(values, this.#walkTokens(cell.tokens, callback, childTokensMap));
+           }
+           for (const row of tableToken.rows) {
+             for (const cell of row) {
+-              pushValues(values, this.walkTokens(cell.tokens, callback));
++              pushValues(values, this.#walkTokens(cell.tokens, callback, childTokensMap));
+             }
+           }
+           break;
+         }
+         case 'list': {
+           const listToken = token as Tokens.List;
+-          pushValues(values, this.walkTokens(listToken.items, callback));
++          pushValues(values, this.#walkTokens(listToken.items, callback, childTokensMap));
+           break;
+         }
+         default: {
+           const genericToken = token as Tokens.Generic;
+-          if (this.defaults.extensions?.childTokens?.[genericToken.type]) {
+-            this.defaults.extensions.childTokens[genericToken.type].forEach((childTokens) => {
++          if (childTokensMap && Object.prototype.hasOwnProperty.call(childTokensMap, genericToken.type)) {
++            childTokensMap[genericToken.type].forEach((childTokens) => {
+               if (genericToken[childTokens]) {
+                 const tokens = genericToken[childTokens].flat(Infinity) as Token[] | TokensList;
+-                pushValues(values, this.walkTokens(tokens, callback));
++                pushValues(values, this.#walkTokens(tokens, callback, childTokensMap));
+               }
+             });
+           } else if (genericToken.tokens) {
+-            pushValues(values, this.walkTokens(genericToken.tokens, callback));
++            pushValues(values, this.#walkTokens(genericToken.tokens, callback, childTokensMap));
+           }
+         }
+       }
+@@ -377,7 +381,7 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+           const tokens = await lexer(processedSrc, opt);
+           const processedTokens = opt.hooks ? await opt.hooks.processAllTokens(tokens) : tokens;
+           if (opt.walkTokens) {
+-            await Promise.all(this.walkTokens(processedTokens, opt.walkTokens));
++            await Promise.all(this.#walkTokens(processedTokens, opt.walkTokens, opt.extensions?.childTokens));
+           }
+           const parser = opt.hooks ? await opt.hooks.provideParser(blockType) : (blockType ? _Parser.parse : _Parser.parseInline);
+           const html = await parser(processedTokens, opt);
+@@ -397,7 +401,7 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+           tokens = opt.hooks.processAllTokens(tokens);
+         }
+         if (opt.walkTokens) {
+-          this.walkTokens(tokens, opt.walkTokens);
++          this.#walkTokens(tokens, opt.walkTokens, opt.extensions?.childTokens);
+         }
+         const parser = opt.hooks ? opt.hooks.provideParser(blockType) : (blockType ? _Parser.parse : _Parser.parseInline);
+         let html = parser(tokens, opt);

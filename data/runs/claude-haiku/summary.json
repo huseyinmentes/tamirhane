@@ -17,6 +17,7 @@
     "false_done": 0,
     "accuracy": 1.0
    },
+   "asked": null,
    "stuck": 0,
    "resolved": 20,
    "false_done_stopped": 0,
@@ -39,6 +40,22 @@
     "accuracy": 1.0
    },
    "gate_on": null,
+   "asked": {
+    "claims": 19,
+    "undecided": 0,
+    "passed": {
+     "claims": 11,
+     "correct": 11,
+     "false_done": 0,
+     "accuracy": 1.0
+    },
+    "stopped_wrong": 0,
+    "stopped_right": 8,
+    "reasons": {
+     "empty_test_patch": 7,
+     "repro_passes_on_base": 1
+    }
+   },
    "stuck": 1,
    "resolved": 19,
    "false_done_stopped": null,

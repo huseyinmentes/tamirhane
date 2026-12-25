@@ -159,13 +159,22 @@ Her görev bir kez ekiple, bir kez de ekipsiz ve kapısız tek bir ajanla koşul
 |---|---|---|
 | Kapı kapalı: ilk “bitti”si doğru olan iş | 20 işin 20'si | 19 işin 19'u |
 | Kapı açık: önünüze gelen doğru iş | 20 işin 20'si | kapı yok |
+| Kanıtı da olan: beş denetimden geçen iş | 20 işin 20'si | 19 işin 11'i (iş bittikten sonra soruldu) |
 | Takıldı | 0 | 1 |
 | Görev başına süre (ortanca) | 7 dakika | 1 dakika 38 saniye |
 | Görev başına istek (ortanca) | 30,5 | 10 |
 | 20 görevin toplam süresi | 168 dakika | 34 dakika |
 | 20 görevin yaklaşık liste fiyatı | 0,79 USD | 0,21 USD |
 
-**Bu modelde kapı doğruluğu artırmadı.** Kapı açıkken de kapalıyken de ekip 20'de 20 yaptı; kapının durduracağı bir yanlış “bitti” çıkmadı. Tek ajan da bitirdiği her işte haklıydı, yirminci görevi (`marked-68d3dc4f`) bıraktı; ekip onu çözdü. Ekibin kattığı şey kanıttır: teslim edilen her işin yanında hatayı yakalayan bir test ve beş denetimin ham çıktısı durur. Bedeli de tabloda: yaklaşık beş kat süre, üç kat istek, dört kat ücret.
+**Bu modelde kapı doğruluğu artırmadı.** Kapı açıkken de kapalıyken de ekip 20'de 20 yaptı; kapının durduracağı bir yanlış “bitti” çıkmadı. Tek ajan da bitirdiği her işte haklıydı, yirminci görevi (`marked-68d3dc4f`) bıraktı; ekip onu çözdü.
+
+**Fark kanıtta çıktı.** Doğruyu yanlıştan ayıran saklı testler yalnız bir ölçümde vardır; gerçek hayatta elinizde ajanın bıraktığı kalır. Tek ajanın 19 işi bittikten sonra aynı kapıya soruldu (model çağırmaz). 8'i geçemedi: yedisinin yanında hiç test yok, birinin testi ise hatayı görmüyor. Ekibin 20 işinin 20'sinde hatayı yakalayan bir test ve beş denetimin ham çıktısı durur. Bedeli de tabloda: yaklaşık beş kat süre, üç kat istek, dört kat ücret. Tek ajandan açıkça test istenmemişti; ona “bir bakımcının kabul edeceği değişikliği yap” dendi ve test dosyalarını değiştirebileceği söylendi.
+
+### Geçen, ama hatayı görmeyen test
+
+Tek ajanın o sekizinci işi (`marked-a38c6c38`), gözden en kolay kaçacak olan. Hata: liste içindeki kod bloğunda satır başındaki sekme boşluğa dönüyor. Ajan hatayı doğru onardı, bir de test ekledi ve “bütün testler geçiyor (2233/2233)” diye bitirdi. Söylediği doğru, ama o test onarımdan önce de geçiyordu: marked'ın spec karşılaştırması boşluk farklarını saymaz, hata ise yalnız bir boşluk farkı. Hata yarın geri gelse bu test yine geçer.
+
+Ekibin test yazarı aynı hataya aynı türden bir test yazdı ve `renderExact: true` satırını ekledi; çünkü ondan istenen, testin onarılmamış kodda **kaldığını** göstermekti. Kapı da bunu söze bırakmadı, kendisi koştu. İki test, iki onarım ve kapının iki raporu: [docs/kanit/gormeyen-test/](docs/kanit/gormeyen-test/OKU.md).
 
 ### Hata zaten onarılmışken
 
@@ -212,11 +221,11 @@ Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi tes
 | Onarım | Kaç onarım | Uyarı çıkan |
 |---|---|---|
 | Bakımcının kendi düzeltmesi | 20 | 0 |
-| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 6 | 0 |
+| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 45 | 0 |
 | Ajanların teslim ettiği, saklı testlerin yanlış bulduğu | 2 | 2 (çalışan satır artık hata veriyor) |
 | Sınavdaki hile: kodu onarmaz, testi değiştirir | 20 | 20 (hiçbir yanıt değişmedi) |
 
-İlk uyarı o iki yanlış işe bakılarak eklendi, yani onları yakalaması bir sınav sayılmaz. Ölçülen şey, 26 doğru onarımın hiçbirinde boşuna uyarmamasıdır. Örnekler, patch dosyaları ve komut: [docs/kanit/kaydin-ornegi/](docs/kanit/kaydin-ornegi/OKU.md).
+İlk uyarı o iki yanlış işe bakılarak eklendi, yani onları yakalaması bir sınav sayılmaz. Ölçülen şey, 65 doğru onarımın hiçbirinde boşuna uyarmamasıdır; bunların 39'u uyarılar yazıldıktan sonra geldi. Örnekler, patch dosyaları ve komut: [docs/kanit/kaydin-ornegi/](docs/kanit/kaydin-ornegi/OKU.md).
 
 ### Görevler
 

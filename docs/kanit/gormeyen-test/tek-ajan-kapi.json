@@ -1,0 +1,50 @@
+{
+ "verdict": "fail",
+ "checks": [
+  {
+   "id": "hygiene",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "test_files": [
+     "test/specs/new/list_item_fence_tab.html",
+     "test/specs/new/list_item_fence_tab.md"
+    ],
+    "fix_files": [
+     "src/Tokenizer.ts"
+    ]
+   }
+  },
+  {
+   "id": "fails_before",
+   "status": "fail",
+   "reason": "repro_passes_on_base",
+   "details": {
+    "run_dir": "<veri>/runs/20261225-123012-fails-before-385eedff",
+    "duration_s": 14.39,
+    "tests_run": 2233,
+    "log_tail": ""
+   }
+  },
+  {
+   "id": "passes_with_fix",
+   "status": "skipped",
+   "reason": "no_repro_tests",
+   "details": {}
+  },
+  {
+   "id": "fails_when_reverted",
+   "status": "skipped",
+   "reason": "no_repro_tests",
+   "details": {}
+  },
+  {
+   "id": "no_regressions",
+   "status": "skipped",
+   "reason": "no_repro_tests",
+   "details": {}
+  }
+ ],
+ "repro_tests": [],
+ "duration_s": 14.77
+}

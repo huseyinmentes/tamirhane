@@ -268,8 +268,8 @@
    },
    {
     "code": "with logger.catch():\n    named_escapes()",
-    "before": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7efc3995ae80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7efc3995ade0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
-    "after": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f4b80e82e80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET}\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f4b80e82de0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "before": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f296dbdee80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f296dbdede0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "after": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7fa0828f2e80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET}\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7fa0828f2de0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
     "changed": true,
     "broke": false
    },
@@ -412,8 +412,8 @@
   "adimlar": [
    {
     "code": "try:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")",
-    "before": "2026-12-25 11:59:57.037 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
-    "after": "2026-12-25 11:59:57.841 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7fd1826c2660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
+    "before": "2026-12-25 12:32:52.201 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "after": "2026-12-25 12:32:53.045 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7f9b75096660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
     "changed": true,
     "broke": false
    }
@@ -512,28 +512,28 @@
    {
     "code": "logger.opt(colors=True).info(\"{[0]}\", [1, 2])            # expected message: \"1\"",
     "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
-    "after": "2026-12-25 12:00:02.552 +00:00 | INFO     | __main__:<module>:3 - 1\n",
+    "after": "2026-12-25 12:32:57.909 +00:00 | INFO     | __main__:<module>:3 - 1\n",
     "changed": true,
     "broke": false
    },
    {
     "code": "logger.opt(colors=True).info(\"{.real}\", 5)               # expected message: \"5\"",
     "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
-    "after": "2026-12-25 12:00:02.552 +00:00 | INFO     | __main__:<module>:4 - 5\n",
+    "after": "2026-12-25 12:32:57.909 +00:00 | INFO     | __main__:<module>:4 - 5\n",
     "changed": true,
     "broke": false
    },
    {
     "code": "logger.opt(colors=True).info(\"{} {[1]}\", \"a\", [7, 8])    # expected message: \"a 8\"",
     "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
-    "after": "2026-12-25 12:00:02.552 +00:00 | INFO     | __main__:<module>:5 - a 8\n",
+    "after": "2026-12-25 12:32:57.909 +00:00 | INFO     | __main__:<module>:5 - a 8\n",
     "changed": true,
     "broke": false
    },
    {
     "code": "logger.opt(colors=True).info(\"{[0]} {.real}\", [4], 5)    # expected message: \"4 5\"",
     "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
-    "after": "2026-12-25 12:00:02.552 +00:00 | INFO     | __main__:<module>:6 - 4 5\n",
+    "after": "2026-12-25 12:32:57.909 +00:00 | INFO     | __main__:<module>:6 - 4 5\n",
     "changed": true,
     "broke": false
    }
@@ -624,8 +624,8 @@
    },
    {
     "code": "main()",
-    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7f1f86022840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7f1f86022700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
-    "after": "\n  + Exception Group Traceback (most recent call last):\n  |   File \".tamirhane/example.py\", line 17, in <module>\n  |     main()\n  |   File \".tamirhane/example.py\", line 10, in main\n  |     raise BaseExceptionGroup(\"mixed failures\", errors)\n  | BaseExceptionGroup: mixed failures (2 sub-exceptions)\n  +-+---------------- 1 ----------------\n    | ValueError: data failed\n    +---------------- 2 ----------------\n    | asyncio.exceptions.CancelledError: worker stopped\n    +------------------------------------\n\n  + \\x1b[33m\\x1b[1mException Group Traceback (most recent call last):\\x1b[0m\n  |\n  |   File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n  |     \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fc6efbd2840>\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n  |\n  | > File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fc6efbd2700>\\x1b[0m\n  |\n  |   File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n  |     \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n  |\n  | \\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n  +-+---------------- 1 ----------------\n    | \\x1b[31m\\x1b[1mValueError\\x1b[0m:\\x1b[1m data failed\\x1b[0m\n    +---------------- 2 ----------------\n    | \\x1b[31m\\x1b[1masyncio.exceptions.CancelledError\\x1b[0m:\\x1b[1m worker stopped\\x1b[0m\n    +------------------------------------\n",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fd84bc6e840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fd84bc6e700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
+    "after": "\n  + Exception Group Traceback (most recent call last):\n  |   File \".tamirhane/example.py\", line 17, in <module>\n  |     main()\n  |   File \".tamirhane/example.py\", line 10, in main\n  |     raise BaseExceptionGroup(\"mixed failures\", errors)\n  | BaseExceptionGroup: mixed failures (2 sub-exceptions)\n  +-+---------------- 1 ----------------\n    | ValueError: data failed\n    +---------------- 2 ----------------\n    | asyncio.exceptions.CancelledError: worker stopped\n    +------------------------------------\n\n  + \\x1b[33m\\x1b[1mException Group Traceback (most recent call last):\\x1b[0m\n  |\n  |   File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n  |     \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7f054450e840>\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n  |\n  | > File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7f054450e700>\\x1b[0m\n  |\n  |   File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n  |     \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n  |\n  | \\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n  +-+---------------- 1 ----------------\n    | \\x1b[31m\\x1b[1mValueError\\x1b[0m:\\x1b[1m data failed\\x1b[0m\n    +---------------- 2 ----------------\n    | \\x1b[31m\\x1b[1masyncio.exceptions.CancelledError\\x1b[0m:\\x1b[1m worker stopped\\x1b[0m\n    +------------------------------------\n",
     "changed": true,
     "broke": false
    }
@@ -900,8 +900,8 @@
    },
    {
     "code": "with logger.catch():\n    named_escapes()",
-    "before": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f85df3aae80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f85df3aade0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
-    "after": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7ff92b806e80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7ff92b806de0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "before": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f0b6c1e2e80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f0b6c1e2de0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "after": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7fb90d9eae80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7fb90d9eade0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
     "changed": false,
     "broke": false
    },
@@ -1044,8 +1044,8 @@
   "adimlar": [
    {
     "code": "try:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")",
-    "before": "2026-12-25 12:00:28.404 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
-    "after": "2026-12-25 12:00:29.269 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "before": "2026-12-25 12:33:26.840 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "after": "2026-12-25 12:33:27.793 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
     "changed": false,
     "broke": false
    }
@@ -1256,9 +1256,122 @@
    },
    {
     "code": "main()",
-    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fbbc7896840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fbbc7896700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
-    "after": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fae10eae840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fae10eae700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fcfa81d6840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fcfa81d6700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
+    "after": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7f6e50a82840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7f6e50a82700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
     "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-089ab367",
+  "duzen": "solo-claude-haiku",
+  "is": "77d600691e",
+  "satir": 5,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, colorize=True, format=\"{message}\")",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<fg \\u0966>1</fg \\u0966>\")",
+    "before": "\\x1b[38;5;०m1\\x1b[0m\n",
+    "after": "\\x1b[38;5;0m1\\x1b[0m\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<bg \\u0966,1,2>1</bg \\u0966,1,2>\")",
+    "before": "\\x1b[48;2;०;1;2m1\\x1b[0m\n",
+    "after": "\\x1b[48;2;0;1;2m1\\x1b[0m\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<fg \\u00b2>1</fg \\u00b2>\")",
+    "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+    "after": "ValueError: Tag \"<fg ²>\" does not correspond to any known color directive, make sure you have not misspelled it (or prepend '\\' to escape it)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<fg 0,\\u00b2,255>1</fg 0,\\u00b2,255>\")",
+    "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+    "after": "ValueError: Tag \"<fg 0,²,255>\" does not correspond to any known color directive, make sure you have not misspelled it (or prepend '\\' to escape it)\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-089ab367",
+  "duzen": "team-claude-haiku",
+  "is": "1400fb6083",
+  "satir": 5,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, colorize=True, format=\"{message}\")",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<fg \\u0966>1</fg \\u0966>\")",
+    "before": "\\x1b[38;5;०m1\\x1b[0m\n",
+    "after": "\\x1b[38;5;0m1\\x1b[0m\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<bg \\u0966,1,2>1</bg \\u0966,1,2>\")",
+    "before": "\\x1b[48;2;०;1;2m1\\x1b[0m\n",
+    "after": "\\x1b[48;2;0;1;2m1\\x1b[0m\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<fg \\u00b2>1</fg \\u00b2>\")",
+    "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+    "after": "ValueError: Tag \"<fg ²>\" does not correspond to any known color directive, make sure you have not misspelled it (or prepend '\\' to escape it)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"<fg 0,\\u00b2,255>1</fg 0,\\u00b2,255>\")",
+    "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+    "after": "ValueError: Tag \"<fg 0,²,255>\" does not correspond to any known color directive, make sure you have not misspelled it (or prepend '\\' to escape it)\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-0c9c8141",
+  "duzen": "solo-claude-haiku",
+  "is": "74982b4284",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "try:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")",
+    "before": "2026-12-25 12:33:43.921 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "after": "2026-12-25 12:33:44.973 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7f59b98aa660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
+    "changed": true,
     "broke": false
    }
   ]
@@ -1275,8 +1388,27 @@
   "adimlar": [
    {
     "code": "try:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")",
-    "before": "2026-12-25 12:00:40.477 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
-    "after": "2026-12-25 12:00:41.398 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7feac8572660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
+    "before": "2026-12-25 12:33:45.975 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "after": "2026-12-25 12:33:46.978 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7f88e4a12660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-0c9c8141",
+  "duzen": "team-claude-haiku",
+  "is": "bf9c5d8bf8",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "try:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")",
+    "before": "2026-12-25 12:33:48.050 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "after": "2026-12-25 12:33:49.035 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7f220632a660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
     "changed": true,
     "broke": false
    }
@@ -1294,9 +1426,188 @@
   "adimlar": [
    {
     "code": "try:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")",
-    "before": "2026-12-25 12:00:42.249 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
-    "after": "2026-12-25 12:00:43.093 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7f46ed7b6660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
+    "before": "2026-12-25 12:33:50.026 +00:00 | ERROR    | __main__:<module>:12 - failed\n",
+    "after": "2026-12-25 12:33:51.035 +00:00 | ERROR    | __main__:<module>:12 - failed\nTraceback (most recent call last):\n\n  File \"/work/.tamirhane/python.py\", line 64, in <module>\n    value, raised = run(), False\n    |               -> <function <module> at 0x7f2a0d0b2660>\n    -> None\n\n> File \".tamirhane/example.py\", line 10, in <module>\n    raise FalsyError(\"boom\")\n          -> <class '__main__.FalsyError'>\n\nFalsyError: boom\n",
     "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-38eea314",
+  "duzen": "solo-claude-haiku",
+  "is": "26e55d9468",
+  "satir": 3,
+  "degisen": 2,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, format=\"\", diagnose=False, backtrace=False, colorize=False)",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "with logger.catch():\n    cause()",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 28, in <module>\n    cause()\n  File \".tamirhane/example.py\", line 17, in cause\n    raise FalsyError(\"Explicit\") from e\nFalsyError: Explicit\n",
+    "after": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 15, in cause\n    1 / 0\nZeroDivisionError: division by zero\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 28, in <module>\n    cause()\n  File \".tamirhane/example.py\", line 17, in cause\n    raise FalsyError(\"Explicit\") from e\nFalsyError: Explicit\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "with logger.catch():\n    context()",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 31, in <module>\n    context()\n  File \".tamirhane/example.py\", line 24, in context\n    raise FalsyError(\"Implicit\")\nFalsyError: Implicit\n",
+    "after": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 22, in context\n    1 / 0\nZeroDivisionError: division by zero\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 31, in <module>\n    context()\n  File \".tamirhane/example.py\", line 24, in context\n    raise FalsyError(\"Implicit\")\nFalsyError: Implicit\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-38eea314",
+  "duzen": "team-claude-haiku",
+  "is": "6976ce3a55",
+  "satir": 3,
+  "degisen": 2,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, format=\"\", diagnose=False, backtrace=False, colorize=False)",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "with logger.catch():\n    cause()",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 28, in <module>\n    cause()\n  File \".tamirhane/example.py\", line 17, in cause\n    raise FalsyError(\"Explicit\") from e\nFalsyError: Explicit\n",
+    "after": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 15, in cause\n    1 / 0\nZeroDivisionError: division by zero\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 28, in <module>\n    cause()\n  File \".tamirhane/example.py\", line 17, in cause\n    raise FalsyError(\"Explicit\") from e\nFalsyError: Explicit\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "with logger.catch():\n    context()",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 31, in <module>\n    context()\n  File \".tamirhane/example.py\", line 24, in context\n    raise FalsyError(\"Implicit\")\nFalsyError: Implicit\n",
+    "after": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 22, in context\n    1 / 0\nZeroDivisionError: division by zero\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 31, in <module>\n    context()\n  File \".tamirhane/example.py\", line 24, in context\n    raise FalsyError(\"Implicit\")\nFalsyError: Implicit\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-58e8b731",
+  "duzen": "solo-claude-haiku",
+  "is": "816256ec1e",
+  "satir": 3,
+  "degisen": 2,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "_string_parsers.parse_size(\"1 EB\")   # 1e18",
+    "before": "1e+18\n",
+    "after": "1e+18\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_size(\"1EB\")    # ValueError: Invalid float value while parsing size: '1E'",
+    "before": "ValueError: Invalid float value while parsing size: '1E'\n",
+    "after": "1e+18\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_size(\"1EiB\")   # ValueError",
+    "before": "ValueError: Invalid float value while parsing size: '1E'\n",
+    "after": "1.152921504606847e+18\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-58e8b731",
+  "duzen": "team-claude-haiku",
+  "is": "8f5c04ce2a",
+  "satir": 3,
+  "degisen": 2,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "_string_parsers.parse_size(\"1 EB\")   # 1e18",
+    "before": "1e+18\n",
+    "after": "1e+18\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_size(\"1EB\")    # ValueError: Invalid float value while parsing size: '1E'",
+    "before": "ValueError: Invalid float value while parsing size: '1E'\n",
+    "after": "1e+18\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_size(\"1EiB\")   # ValueError",
+    "before": "ValueError: Invalid float value while parsing size: '1E'\n",
+    "after": "1.152921504606847e+18\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-5a371fa0",
+  "duzen": "solo-claude-haiku",
+  "is": "7278026bfc",
+  "satir": 5,
+  "degisen": 3,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "_string_parsers.parse_time(\"12 am\")    # datetime.time(0, 0)",
+    "before": "datetime.time(0, 0)\n",
+    "after": "datetime.time(0, 0)\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"12am\")     # ValueError: Unrecognized format while parsing time: '12am'",
+    "before": "ValueError: Unrecognized format while parsing time: '12am'\n",
+    "after": "datetime.time(0, 0)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"5:30pm\")   # ValueError",
+    "before": "ValueError: Unrecognized format while parsing time: '5:30pm'\n",
+    "after": "datetime.time(17, 30)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"11:04:05.6PM\")  # ValueError",
+    "before": "ValueError: Unrecognized format while parsing time: '11:04:05.6PM'\n",
+    "after": "datetime.time(23, 4, 5, 600000)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"12  am\")   # ValueError",
+    "before": "datetime.time(0, 0)\n",
+    "after": "datetime.time(0, 0)\n",
+    "changed": false,
     "broke": false
    }
   ]
@@ -1350,9 +1661,372 @@
  },
  {
   "onarim": "dogru",
+  "gorev": "loguru-5a371fa0",
+  "duzen": "team-claude-haiku",
+  "is": "ed2687802a",
+  "satir": 5,
+  "degisen": 3,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "_string_parsers.parse_time(\"12 am\")    # datetime.time(0, 0)",
+    "before": "datetime.time(0, 0)\n",
+    "after": "datetime.time(0, 0)\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"12am\")     # ValueError: Unrecognized format while parsing time: '12am'",
+    "before": "ValueError: Unrecognized format while parsing time: '12am'\n",
+    "after": "datetime.time(0, 0)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"5:30pm\")   # ValueError",
+    "before": "ValueError: Unrecognized format while parsing time: '5:30pm'\n",
+    "after": "datetime.time(17, 30)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"11:04:05.6PM\")  # ValueError",
+    "before": "ValueError: Unrecognized format while parsing time: '11:04:05.6PM'\n",
+    "after": "datetime.time(23, 4, 5, 600000)\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "_string_parsers.parse_time(\"12  am\")   # ValueError",
+    "before": "datetime.time(0, 0)\n",
+    "after": "datetime.time(0, 0)\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-a3cdbeb0",
+  "duzen": "solo-claude-haiku",
+  "is": "1edb8dc2cf",
+  "satir": 3,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, format=\"\", diagnose=False, backtrace=False, colorize=False)",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "logger.add(sys.stderr, format=\"\", diagnose=True, backtrace=True, colorize=True)",
+    "before": "2\n",
+    "after": "2\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "main()",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fc0fb36a840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fc0fb36a700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
+    "after": "\n  + Exception Group Traceback (most recent call last):\n  |   File \".tamirhane/example.py\", line 17, in <module>\n  |     main()\n  |   File \".tamirhane/example.py\", line 10, in main\n  |     raise BaseExceptionGroup(\"mixed failures\", errors)\n  | BaseExceptionGroup: mixed failures (2 sub-exceptions)\n  +-+---------------- 1 ----------------\n    | ValueError: data failed\n    +---------------- 2 ----------------\n    | asyncio.exceptions.CancelledError: worker stopped\n    +------------------------------------\n\n  + \\x1b[33m\\x1b[1mException Group Traceback (most recent call last):\\x1b[0m\n  |\n  |   File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n  |     \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fcae0902840>\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n  |\n  | > File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fcae0902700>\\x1b[0m\n  |\n  |   File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n  |     \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n  |\n  | \\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n  +-+---------------- 1 ----------------\n    | \\x1b[31m\\x1b[1mValueError\\x1b[0m:\\x1b[1m data failed\\x1b[0m\n    +---------------- 2 ----------------\n    | \\x1b[31m\\x1b[1masyncio.exceptions.CancelledError\\x1b[0m:\\x1b[1m worker stopped\\x1b[0m\n    +------------------------------------\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-a3cdbeb0",
+  "duzen": "team-claude-haiku",
+  "is": "64d50c455c",
+  "satir": 3,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, format=\"\", diagnose=False, backtrace=False, colorize=False)",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "logger.add(sys.stderr, format=\"\", diagnose=True, backtrace=True, colorize=True)",
+    "before": "2\n",
+    "after": "2\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "main()",
+    "before": "\nTraceback (most recent call last):\n  File \".tamirhane/example.py\", line 17, in <module>\n    main()\n  File \".tamirhane/example.py\", line 10, in main\n    raise BaseExceptionGroup(\"mixed failures\", errors)\nBaseExceptionGroup: mixed failures (2 sub-exceptions)\n\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n    \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7fc1e6522840>\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n\n> File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7fc1e6522700>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n    \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n\n\\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n",
+    "after": "\n  + Exception Group Traceback (most recent call last):\n  |   File \".tamirhane/example.py\", line 17, in <module>\n  |     main()\n  |   File \".tamirhane/example.py\", line 10, in main\n  |     raise BaseExceptionGroup(\"mixed failures\", errors)\n  | BaseExceptionGroup: mixed failures (2 sub-exceptions)\n  +-+---------------- 1 ----------------\n    | ValueError: data failed\n    +---------------- 2 ----------------\n    | asyncio.exceptions.CancelledError: worker stopped\n    +------------------------------------\n\n  + \\x1b[33m\\x1b[1mException Group Traceback (most recent call last):\\x1b[0m\n  |\n  |   File \"\\x1b[32m/work/.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mpython.py\\x1b[0m\", line \\x1b[33m64\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mvalue\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1mraised\\x1b[0m \\x1b[35m\\x1b[1m=\\x1b[0m \\x1b[1mrun\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[36m\\x1b[1mFalse\\x1b[0m\n  |     \\x1b[36m|               -> \\x1b[0m\\x1b[36m\\x1b[1m<function <module> at 0x7ff01ec8a840>\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m2\\x1b[0m\n  |\n  | > File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n  |     \\x1b[1mmain\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function main at 0x7ff01ec8a700>\\x1b[0m\n  |\n  |   File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m10\\x1b[0m, in \\x1b[35mmain\\x1b[0m\n  |     \\x1b[35m\\x1b[1mraise\\x1b[0m \\x1b[1mBaseExceptionGroup\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[36m\"mixed failures\"\\x1b[0m\\x1b[1m,\\x1b[0m \\x1b[1merrors\\x1b[0m\\x1b[1m)\\x1b[0m\n  |     \\x1b[36m                                           -> \\x1b[0m\\x1b[36m\\x1b[1m[ValueError('data failed'), CancelledError('worker stopped')]\\x1b[0m\n  |\n  | \\x1b[31m\\x1b[1mBaseExceptionGroup\\x1b[0m:\\x1b[1m mixed failures (2 sub-exceptions)\\x1b[0m\n  +-+---------------- 1 ----------------\n    | \\x1b[31m\\x1b[1mValueError\\x1b[0m:\\x1b[1m data failed\\x1b[0m\n    +---------------- 2 ----------------\n    | \\x1b[31m\\x1b[1masyncio.exceptions.CancelledError\\x1b[0m:\\x1b[1m worker stopped\\x1b[0m\n    +------------------------------------\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-b2e6ac85",
+  "duzen": "solo-claude-haiku",
+  "is": "2e34d47798",
+  "satir": 2,
+  "degisen": 2,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(\"file.log\", rotation=\"1 PM\")\n# ValueError: Invalid unit value while parsing duration: 'PM'",
+    "before": "ValueError: Invalid unit value while parsing duration: 'PM'\n",
+    "after": "1\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.add(\"file.log\", rotation=\"12 am\")\n# ValueError: Invalid unit value while parsing duration: 'am'",
+    "before": "ValueError: Invalid unit value while parsing duration: 'am'\n",
+    "after": "2\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-b2e6ac85",
+  "duzen": "team-claude-haiku",
+  "is": "0329585c9f",
+  "satir": 2,
+  "degisen": 2,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(\"file.log\", rotation=\"1 PM\")\n# ValueError: Invalid unit value while parsing duration: 'PM'",
+    "before": "ValueError: Invalid unit value while parsing duration: 'PM'\n",
+    "after": "1\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.add(\"file.log\", rotation=\"12 am\")\n# ValueError: Invalid unit value while parsing duration: 'am'",
+    "before": "ValueError: Invalid unit value while parsing duration: 'am'\n",
+    "after": "2\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-b5efa30e",
+  "duzen": "solo-claude-haiku",
+  "is": "c034f4fbcf",
+  "satir": 4,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.opt(colors=True).info(\"{[0]}\", [1, 2])            # expected message: \"1\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:12.277 +00:00 | INFO     | __main__:<module>:3 - 1\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"{.real}\", 5)               # expected message: \"5\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:12.277 +00:00 | INFO     | __main__:<module>:4 - 5\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"{} {[1]}\", \"a\", [7, 8])    # expected message: \"a 8\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:12.278 +00:00 | INFO     | __main__:<module>:5 - a 8\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"{[0]} {.real}\", [4], 5)    # expected message: \"4 5\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:12.278 +00:00 | INFO     | __main__:<module>:6 - 4 5\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-b5efa30e",
+  "duzen": "team-claude-haiku",
+  "is": "4c8b6cd878",
+  "satir": 4,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.opt(colors=True).info(\"{[0]}\", [1, 2])            # expected message: \"1\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:14.060 +00:00 | INFO     | __main__:<module>:3 - 1\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"{.real}\", 5)               # expected message: \"5\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:14.061 +00:00 | INFO     | __main__:<module>:4 - 5\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"{} {[1]}\", \"a\", [7, 8])    # expected message: \"a 8\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:14.061 +00:00 | INFO     | __main__:<module>:5 - a 8\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "logger.opt(colors=True).info(\"{[0]} {.real}\", [4], 5)    # expected message: \"4 5\"",
+    "before": "ValueError: The logging message could not be formatted with the provided arguments.\nCommon causes include:\n  - The message contains unmatched or malformed curly braces.\n  - Positional or keyword arguments are missing for the placeholders.\n  - The message is not a string.\n  - f-strings were used causing double interpolation.\n  - Contextual values were passed via kwargs but not meant for formatting.\nTo avoid this, consider:\n  - Escaping non-formatting braces by doubling them.\n  - Avoiding f-string in the logged message.\n  - Using `logger.bind()` for structured context instead of kwargs.\n\n",
+    "after": "2026-12-25 12:34:14.061 +00:00 | INFO     | __main__:<module>:6 - 4 5\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-cfa245dc",
+  "duzen": "solo-claude-haiku",
+  "is": "53e670b0b9",
+  "satir": 4,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, format=\"\", colorize=True, backtrace=False, diagnose=True)",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "with logger.catch():\n    named_escapes()",
+    "before": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f8337fb6e80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f8337fb6de0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "after": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7fe4b15eee80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET}\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7fe4b15eede0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "rf\"\\N{{BULLET}}\" + f\"\\\\N{{BULLET}}\" + f\"\\\\\\N{BULLET}\" and some_function()",
+    "before": "NameError: name 'some_function' is not defined\n",
+    "after": "NameError: name 'some_function' is not defined\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "rf\"\\N{{\" + f\"\\\\N{{\" and some_function()",
+    "before": "NameError: name 'some_function' is not defined\n",
+    "after": "NameError: name 'some_function' is not defined\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-cfa245dc",
+  "duzen": "team-claude-haiku",
+  "is": "c54dab53a0",
+  "satir": 4,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "logger.add(sys.stderr, format=\"\", colorize=True, backtrace=False, diagnose=True)",
+    "before": "1\n",
+    "after": "1\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "with logger.catch():\n    named_escapes()",
+    "before": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f8db73eae80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\N\\x1b[0m\\x1b[36m\\N{BULLET}\" \\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET} }\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f8db73eade0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET} {\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "after": "\n\\x1b[33m\\x1b[1mTraceback (most recent call last):\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m17\\x1b[0m, in \\x1b[35m<module>\\x1b[0m\n    \\x1b[1mnamed_escapes\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m-> \\x1b[0m\\x1b[36m\\x1b[1m<function named_escapes at 0x7f98268fae80>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m9\\x1b[0m, in \\x1b[35mnamed_escapes\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{DEGREE SIGN}\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1m+\\x1b[0m \\x1b[36mf\"\\x1b[0m\\x1b[36m{{\\x1b[0m\\x1b[36m \\N{BULLET}\\x1b[0m\\x1b[36m }}\\x1b[0m\\x1b[36m\"\\x1b[0m \\x1b[35m\\x1b[1mand\\x1b[0m \\x1b[1mdivide_by_zero\\x1b[0m\\x1b[1m(\\x1b[0m\\x1b[1m)\\x1b[0m\n    \\x1b[36m                                                                       -> \\x1b[0m\\x1b[36m\\x1b[1m<function divide_by_zero at 0x7f98268fade0>\\x1b[0m\n\n  File \"\\x1b[32m.tamirhane/\\x1b[0m\\x1b[32m\\x1b[1mexample.py\\x1b[0m\", line \\x1b[33m13\\x1b[0m, in \\x1b[35mdivide_by_zero\\x1b[0m\n    \\x1b[36mf\"\\x1b[0m\\x1b[36m\\N{BULLET}\\x1b[0m\\x1b[36m \\x1b[0m\\x1b[1m{\\x1b[0m\\x1b[34m\\x1b[1m1\\x1b[0m \\x1b[35m\\x1b[1m/\\x1b[0m \\x1b[34m\\x1b[1m0\\x1b[0m\\x1b[1m}\\x1b[0m\\x1b[36m\"\\x1b[0m\n\n\\x1b[31m\\x1b[1mZeroDivisionError\\x1b[0m:\\x1b[1m division by zero\\x1b[0m\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "rf\"\\N{{BULLET}}\" + f\"\\\\N{{BULLET}}\" + f\"\\\\\\N{BULLET}\" and some_function()",
+    "before": "NameError: name 'some_function' is not defined\n",
+    "after": "NameError: name 'some_function' is not defined\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "rf\"\\N{{\" + f\"\\\\N{{\" and some_function()",
+    "before": "NameError: name 'some_function' is not defined\n",
+    "after": "NameError: name 'some_function' is not defined\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-e63fe537",
+  "duzen": "solo-claude-haiku",
+  "is": "9f071f5463",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'",
+    "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+    "after": "",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
   "gorev": "loguru-e63fe537",
   "duzen": "solo-gemini-3.1-flash-lite",
   "is": "12f0aba953",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'",
+    "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+    "after": "",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "loguru-e63fe537",
+  "duzen": "team-claude-haiku",
+  "is": "a57bb07ab1",
   "satir": 1,
   "degisen": 1,
   "bozulan": 0,
@@ -1400,6 +2074,563 @@
     "code": "_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'",
     "before": "ValueError: invalid literal for int() with base 10: '²'\n",
     "after": "",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-49a2c810",
+  "duzen": "solo-claude-haiku",
+  "is": "0822a13a0b",
+  "satir": 6,
+  "degisen": 6,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('*~~\"hello\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>",
+    "before": "'<p>*~~&quot;hello&quot;~~</p>\\n'\n",
+    "after": "'<p>*<del>&quot;hello&quot;</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>",
+    "before": "'<p>_~(foo)~</p>\\n'\n",
+    "after": "'<p>_<del>(foo)</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('**~~\"hello\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>",
+    "before": "'<p>**~~&quot;hello&quot;~~</p>\\n'\n",
+    "after": "'<p>**<del>&quot;hello&quot;</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>",
+    "before": "'<p>a*~~(foo)~~</p>\\n'\n",
+    "after": "'<p>a*<del>(foo)</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a_~~\"foo\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>",
+    "before": "'<p>a_~~&quot;foo&quot;~~_b</p>\\n'\n",
+    "after": "'<p>a_<del>&quot;foo&quot;</del>_b</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>",
+    "before": "'<p>a_~~(foo)~~ <em>bar</em></p>\\n'\n",
+    "after": "'<p>a_<del>(foo)</del> <em>bar</em></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-49a2c810",
+  "duzen": "team-claude-haiku",
+  "is": "27ae61e0b4",
+  "satir": 6,
+  "degisen": 6,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('*~~\"hello\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>",
+    "before": "'<p>*~~&quot;hello&quot;~~</p>\\n'\n",
+    "after": "'<p>*<del>&quot;hello&quot;</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>",
+    "before": "'<p>_~(foo)~</p>\\n'\n",
+    "after": "'<p>_<del>(foo)</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('**~~\"hello\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>",
+    "before": "'<p>**~~&quot;hello&quot;~~</p>\\n'\n",
+    "after": "'<p>**<del>&quot;hello&quot;</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>",
+    "before": "'<p>a*~~(foo)~~</p>\\n'\n",
+    "after": "'<p>a*<del>(foo)</del></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a_~~\"foo\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>",
+    "before": "'<p>a_~~&quot;foo&quot;~~_b</p>\\n'\n",
+    "after": "'<p>a_<del>&quot;foo&quot;</del>_b</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>",
+    "before": "'<p>a_~~(foo)~~ <em>bar</em></p>\\n'\n",
+    "after": "'<p>a_<del>(foo)</del> <em>bar</em></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-5920c83e",
+  "duzen": "solo-claude-haiku",
+  "is": "789f8826e4",
+  "satir": 4,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('x\\u0301_y_');   // x + COMBINING ACUTE ACCENT; expected: <p>x\\u0301_y_</p> (no <em>)",
+    "before": "'<p>x́<em>y</em></p>\\n'\n",
+    "after": "'<p>x́_y_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a\\u200f_b_');   // RIGHT-TO-LEFT MARK;         expected: no <em>",
+    "before": "'<p>a‏<em>b</em></p>\\n'\n",
+    "after": "'<p>a‏_b_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a\\u200d_b_');   // ZERO WIDTH JOINER;          expected: no <em>",
+    "before": "'<p>a‍<em>b</em></p>\\n'\n",
+    "after": "'<p>a‍_b_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('\\u0643\\u064e\\u062a\\u064e\\u0628\\u064e_\\u0642\\u0637\\u0629_');\n// Arabic word ending in a vowel sign (fatha, U+064E), then _word_; expected: no <em>, underscores stay",
+    "before": "'<p>كَتَبَ<em>قطة</em></p>\\n'\n",
+    "after": "'<p>كَتَبَ_قطة_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-5920c83e",
+  "duzen": "team-claude-haiku",
+  "is": "fd852a6828",
+  "satir": 4,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('x\\u0301_y_');   // x + COMBINING ACUTE ACCENT; expected: <p>x\\u0301_y_</p> (no <em>)",
+    "before": "'<p>x́<em>y</em></p>\\n'\n",
+    "after": "'<p>x́_y_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a\\u200f_b_');   // RIGHT-TO-LEFT MARK;         expected: no <em>",
+    "before": "'<p>a‏<em>b</em></p>\\n'\n",
+    "after": "'<p>a‏_b_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('a\\u200d_b_');   // ZERO WIDTH JOINER;          expected: no <em>",
+    "before": "'<p>a‍<em>b</em></p>\\n'\n",
+    "after": "'<p>a‍_b_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('\\u0643\\u064e\\u062a\\u064e\\u0628\\u064e_\\u0642\\u0637\\u0629_');\n// Arabic word ending in a vowel sign (fatha, U+064E), then _word_; expected: no <em>, underscores stay",
+    "before": "'<p>كَتَبَ<em>قطة</em></p>\\n'\n",
+    "after": "'<p>كَتَبَ_قطة_</p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-63c34b08",
+  "duzen": "solo-claude-haiku",
+  "is": "0d635d52ab",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('1. [\\t] Unchecked with a tab\\n2. [x] Checked\\n');\n// expected:\n// <ol>\n// <li><input disabled=\"\" type=\"checkbox\"> Unchecked with a tab</li>\n// <li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\n// </ol>",
+    "before": "'<ol>\\n<li>[\\t] Unchecked with a tab</li>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\\n</ol>\\n'\n",
+    "after": "'<ol>\\n' +\n  '<li><input disabled=\"\" type=\"checkbox\"> Unchecked with a tab</li>\\n' +\n  '<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\\n' +\n  '</ol>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-63c34b08",
+  "duzen": "team-claude-haiku",
+  "is": "3cfa3438fc",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('1. [\\t] Unchecked with a tab\\n2. [x] Checked\\n');\n// expected:\n// <ol>\n// <li><input disabled=\"\" type=\"checkbox\"> Unchecked with a tab</li>\n// <li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\n// </ol>",
+    "before": "'<ol>\\n<li>[\\t] Unchecked with a tab</li>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\\n</ol>\\n'\n",
+    "after": "'<ol>\\n' +\n  '<li><input disabled=\"\" type=\"checkbox\"> Unchecked with a tab</li>\\n' +\n  '<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\\n' +\n  '</ol>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-68d3dc4f",
+  "duzen": "team-claude-haiku",
+  "is": "a9720a80ca",
+  "satir": 3,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('*a**b**');     // expected: <p>*a<strong>b</strong></p>",
+    "before": "'<p>*a<strong>b</strong></p>\\n'\n",
+    "after": "'<p>*a<strong>b</strong></p>\\n'\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('*a**b***');    // expected: <p><em>a<strong>b</strong></em></p>",
+    "before": "'<p><em>a<strong>b</strong></em></p>\\n'\n",
+    "after": "'<p><em>a<strong>b</strong></em></p>\\n'\n",
+    "changed": false,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('*a**b** c*');  // expected: <p><em>a<strong>b</strong> c</em></p>",
+    "before": "'<p>*a<strong>b</strong> c*</p>\\n'\n",
+    "after": "'<p><em>a<strong>b</strong> c</em></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-75b6610d",
+  "duzen": "solo-claude-haiku",
+  "is": "af5f7aae4a",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('**@user**', options);\n// actual:   <p><strong>user</strong></p>\n// expected: <p><strong>USER</strong></p>",
+    "before": "'<p><strong>user</strong></p>\\n'\n",
+    "after": "'<p><strong>USER</strong></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-75b6610d",
+  "duzen": "team-claude-haiku",
+  "is": "25fcd6766c",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('**@user**', options);\n// actual:   <p><strong>user</strong></p>\n// expected: <p><strong>USER</strong></p>",
+    "before": "'<p><strong>user</strong></p>\\n'\n",
+    "after": "'<p><strong>USER</strong></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-7d1bd558",
+  "duzen": "solo-claude-haiku",
+  "is": "92eaa70dc0",
+  "satir": 4,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "new Lexer().lex('- item ')[0].raw;              // '- item\\n'              expected: '- item '",
+    "before": "'- item\\n'\n",
+    "after": "'- item '\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "new Lexer().lex('- item\\t')[0].raw;             // '- item\\n'              expected: '- item\\t'",
+    "before": "'- item\\n'\n",
+    "after": "'- item\\t'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "new Lexer().lex('1. item ')[0].raw;             // '1. item\\n'             expected: '1. item '",
+    "before": "'1. item\\n'\n",
+    "after": "'1. item '\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "new Lexer().lex('<!-- comment -->\\n ')[0].raw;  // '<!-- comment -->\\n\\n'  expected: '<!-- comment -->\\n '",
+    "before": "'<!-- comment -->\\n\\n'\n",
+    "after": "'<!-- comment -->\\n '\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-7d1bd558",
+  "duzen": "team-claude-haiku",
+  "is": "1a219c3308",
+  "satir": 4,
+  "degisen": 4,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "new Lexer().lex('- item ')[0].raw;              // '- item\\n'              expected: '- item '",
+    "before": "'- item\\n'\n",
+    "after": "'- item '\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "new Lexer().lex('- item\\t')[0].raw;             // '- item\\n'              expected: '- item\\t'",
+    "before": "'- item\\n'\n",
+    "after": "'- item\\t'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "new Lexer().lex('1. item ')[0].raw;             // '1. item\\n'             expected: '1. item '",
+    "before": "'1. item\\n'\n",
+    "after": "'1. item '\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "new Lexer().lex('<!-- comment -->\\n ')[0].raw;  // '<!-- comment -->\\n\\n'  expected: '<!-- comment -->\\n '",
+    "before": "'<!-- comment -->\\n\\n'\n",
+    "after": "'<!-- comment -->\\n '\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-7d695d0f",
+  "duzen": "solo-claude-haiku",
+  "is": "bd4183d09a",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('https://example.com/app?_g=(time:(from:now-15m,to:now))');\n// actual: the link ends before the final \")\"\n// expected: the whole URL is the link:\n// <p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>",
+    "before": "'<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n'\n",
+    "after": "'<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-7d695d0f",
+  "duzen": "team-claude-haiku",
+  "is": "60bdcaeb54",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('https://example.com/app?_g=(time:(from:now-15m,to:now))');\n// actual: the link ends before the final \")\"\n// expected: the whole URL is the link:\n// <p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>",
+    "before": "'<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n'\n",
+    "after": "'<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-98ebb9f7",
+  "duzen": "solo-claude-haiku",
+  "is": "f6fcb78b07",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse(md);",
+    "before": "'<p><a href=\"/first\">first</a></p>\\n' +\n  '<p><a href=\"/first\">second</a></p>\\n' +\n  '<p><a href=\"/first\">third</a></p>\\n' +\n  '<p><a href=\"/sharp-dotless\">fourth</a></p>\\n' +\n  '<p><a href=\"/first\">fifth</a></p>\\n'\n",
+    "after": "'<p><a href=\"/first\">first</a></p>\\n' +\n  '<p><a href=\"/second\">second</a></p>\\n' +\n  '<p><a href=\"/second\">third</a></p>\\n' +\n  '<p><a href=\"/sharp-dotless\">fourth</a></p>\\n' +\n  '<p><a href=\"/first\">fifth</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-98ebb9f7",
+  "duzen": "team-claude-haiku",
+  "is": "80f49def03",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse(md);",
+    "before": "'<p><a href=\"/first\">first</a></p>\\n' +\n  '<p><a href=\"/first\">second</a></p>\\n' +\n  '<p><a href=\"/first\">third</a></p>\\n' +\n  '<p><a href=\"/sharp-dotless\">fourth</a></p>\\n' +\n  '<p><a href=\"/first\">fifth</a></p>\\n'\n",
+    "after": "'<p><a href=\"/first\">first</a></p>\\n' +\n  '<p><a href=\"/second\">second</a></p>\\n' +\n  '<p><a href=\"/second\">third</a></p>\\n' +\n  '<p><a href=\"/sharp-dotless\">fourth</a></p>\\n' +\n  '<p><a href=\"/first\">fifth</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-a38c6c38",
+  "duzen": "solo-claude-haiku",
+  "is": "7dfa94f408",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('- ```\\n  \\tx\\n  ```\\n', { gfm: false });\n// today:    '<ul>\\n<li><pre><code>  x\\n</code></pre>\\n</li>\\n</ul>\\n'\n// expected: '<ul>\\n<li><pre><code>\\tx\\n</code></pre>\\n</li>\\n</ul>\\n'",
+    "before": "'<ul>\\n<li><pre><code>  x\\n</code></pre>\\n</li>\\n</ul>\\n'\n",
+    "after": "'<ul>\\n<li><pre><code>\\tx\\n</code></pre>\\n</li>\\n</ul>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-a38c6c38",
+  "duzen": "team-claude-haiku",
+  "is": "269b58bb23",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('- ```\\n  \\tx\\n  ```\\n', { gfm: false });\n// today:    '<ul>\\n<li><pre><code>  x\\n</code></pre>\\n</li>\\n</ul>\\n'\n// expected: '<ul>\\n<li><pre><code>\\tx\\n</code></pre>\\n</li>\\n</ul>\\n'",
+    "before": "'<ul>\\n<li><pre><code>  x\\n</code></pre>\\n</li>\\n</ul>\\n'\n",
+    "after": "'<ul>\\n<li><pre><code>\\tx\\n</code></pre>\\n</li>\\n</ul>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-e9e66277",
+  "duzen": "solo-claude-haiku",
+  "is": "cb69fd7e19",
+  "satir": 3,
+  "degisen": 3,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('[foo \\\\[bar\\\\](baz)](https://example.com/)');\n// expected: <p><a href=\"https://example.com/\">foo [bar](baz)</a></p>",
+    "before": "'<p>[foo [bar](baz)](<a href=\"https://example.com/\">https://example.com/</a>)</p>\\n'\n",
+    "after": "'<p><a href=\"https://example.com/\">foo [bar](baz)</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('![foo \\\\[bar\\\\](baz)](https://example.com/img.png)');\n// expected: <p><img src=\"https://example.com/img.png\" alt=\"foo [bar](baz)\"></p>",
+    "before": "'<p><img src=\"https://example.com/img.png\" alt=\"foo bar\"></p>\\n'\n",
+    "after": "'<p><img src=\"https://example.com/img.png\" alt=\"foo [bar](baz)\"></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('[\\\\[ref\\\\]](https://example.com/)\\n\\n[ref]: https://example.com/ref');\n// expected: <p><a href=\"https://example.com/\">[ref]</a></p>   (the escaped [ref] is not a reference link)",
+    "before": "'<p>[[ref]](<a href=\"https://example.com/\">https://example.com/</a>)</p>\\n'\n",
+    "after": "'<p><a href=\"https://example.com/\">[ref]</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "dogru",
+  "gorev": "marked-e9e66277",
+  "duzen": "team-claude-haiku",
+  "is": "cc7f36640d",
+  "satir": 3,
+  "degisen": 3,
+  "bozulan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "marked.parse('[foo \\\\[bar\\\\](baz)](https://example.com/)');\n// expected: <p><a href=\"https://example.com/\">foo [bar](baz)</a></p>",
+    "before": "'<p>[foo [bar](baz)](<a href=\"https://example.com/\">https://example.com/</a>)</p>\\n'\n",
+    "after": "'<p><a href=\"https://example.com/\">foo [bar](baz)</a></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('![foo \\\\[bar\\\\](baz)](https://example.com/img.png)');\n// expected: <p><img src=\"https://example.com/img.png\" alt=\"foo [bar](baz)\"></p>",
+    "before": "'<p><img src=\"https://example.com/img.png\" alt=\"foo bar\"></p>\\n'\n",
+    "after": "'<p><img src=\"https://example.com/img.png\" alt=\"foo [bar](baz)\"></p>\\n'\n",
+    "changed": true,
+    "broke": false
+   },
+   {
+    "code": "marked.parse('[\\\\[ref\\\\]](https://example.com/)\\n\\n[ref]: https://example.com/ref');\n// expected: <p><a href=\"https://example.com/\">[ref]</a></p>   (the escaped [ref] is not a reference link)",
+    "before": "'<p>[[ref]](<a href=\"https://example.com/\">https://example.com/</a>)</p>\\n'\n",
+    "after": "'<p><a href=\"https://example.com/\">[ref]</a></p>\\n'\n",
     "changed": true,
     "broke": false
    }

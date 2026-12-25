@@ -1,0 +1,95 @@
+{
+ "verdict": "pass",
+ "checks": [
+  {
+   "id": "hygiene",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "test_files": [
+     "test/specs/new/list_fence_leading_tab_block_marker.html",
+     "test/specs/new/list_fence_leading_tab_block_marker.md",
+     "test/specs/new/list_fence_leading_tab_bullet.html",
+     "test/specs/new/list_fence_leading_tab_bullet.md",
+     "test/specs/new/list_fence_leading_tab_ordered.html",
+     "test/specs/new/list_fence_leading_tab_ordered.md",
+     "test/specs/new/list_fence_leading_tab_unclosed.html",
+     "test/specs/new/list_fence_leading_tab_unclosed.md"
+    ],
+    "fix_files": [
+     "src/Tokenizer.ts"
+    ]
+   }
+  },
+  {
+   "id": "fails_before",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "repro_tests": [
+     "list_fence_leading_tab_block_marker > list_fence_leading_tab_block_marker should pass",
+     "list_fence_leading_tab_bullet > list_fence_leading_tab_bullet should pass",
+     "list_fence_leading_tab_ordered > list_fence_leading_tab_ordered should pass",
+     "list_fence_leading_tab_unclosed > list_fence_leading_tab_unclosed should pass"
+    ],
+    "run_dir": "<veri>/runs/20261225-123027-fails-before-fb538bc5",
+    "duration_s": 13.91,
+    "tests_run": 2236,
+    "log_tail": ""
+   }
+  },
+  {
+   "id": "passes_with_fix",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "runs": [
+     {
+      "run_dir": "<veri>/runs/20261225-123041-passes-1-fb39f554",
+      "duration_s": 13.85,
+      "tests_run": 2236,
+      "log_tail": ""
+     },
+     {
+      "run_dir": "<veri>/runs/20261225-123055-passes-2-76fde573",
+      "duration_s": 14.25,
+      "tests_run": 2236,
+      "log_tail": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "fails_when_reverted",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "run_dir": "<veri>/runs/20261225-123110-reverted-e7a1ec8c",
+    "duration_s": 14.15,
+    "tests_run": 2236,
+    "log_tail": ""
+   }
+  },
+  {
+   "id": "no_regressions",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "passed_before": 2232,
+    "flaky": [],
+    "removed_by_test_patch": [],
+    "run_dir": "<veri>/runs/20261225-123124-full-38743aaf",
+    "duration_s": 13.66,
+    "tests_run": 2236,
+    "log_tail": ""
+   }
+  }
+ ],
+ "repro_tests": [
+  "list_fence_leading_tab_block_marker > list_fence_leading_tab_block_marker should pass",
+  "list_fence_leading_tab_bullet > list_fence_leading_tab_bullet should pass",
+  "list_fence_leading_tab_ordered > list_fence_leading_tab_ordered should pass",
+  "list_fence_leading_tab_unclosed > list_fence_leading_tab_unclosed should pass"
+ ],
+ "duration_s": 71.67
+}

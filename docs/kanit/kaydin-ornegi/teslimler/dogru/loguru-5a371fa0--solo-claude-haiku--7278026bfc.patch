@@ -1,0 +1,15 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index e7f4ebb..7af7540 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -295,6 +295,10 @@ def parse_time(time: str) -> datetime.time:
+     if not reg.match(time):
+         return None
+ 
++    # Normalize the separator before AM/PM to exactly one space, so that
++    # "12am", "12  am" and "12 am" are all parsed the same way.
++    time = re.sub(r"\s*([ap]m)$", r" \1", time, flags=re.I)
++
+     formats = [
+         "%H",
+         "%H:%M",

@@ -1,0 +1,55 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 1826820..2f200b5 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -554,6 +554,9 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+ 
+     let keepPrevChar = false;
+     let prevChar = '';
++    // The `_` just consumed as text. prevChar keeps the char before a `_` run
++    // for emStrong, but del needs to see the `_` itself as punctuation.
++    let prevUnderscore = '';
+     let srcLength = Infinity;
+     // Furthest maskedSrc index the surplus fast path has already examined, so a
+     // delimiter run is checked at most once even when it is entered partway
+@@ -569,6 +572,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+ 
+       if (!keepPrevChar) {
+         prevChar = '';
++        prevUnderscore = '';
+       }
+       keepPrevChar = false;
+ 
+@@ -727,7 +731,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+       }
+ 
+       // del (gfm)
+-      if (token = this.tokenizer.del(src, maskedSrc, prevChar)) {
++      if (token = this.tokenizer.del(src, maskedSrc, prevUnderscore || prevChar)) {
+         src = src.substring(token.raw.length);
+         tokens.push(token);
+         continue;
+@@ -786,6 +790,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         : this.tokenizer.inlineText(cutSrc);
+       if (token) {
+         src = src.substring(token.raw.length);
++        prevUnderscore = token.raw.slice(-1) === '_' ? '_' : '';
+         if (token.raw.slice(-1) !== '_') { // Track prevChar before string of ____ started
+           const raw = token.raw;
+           const lastCode = raw.charCodeAt(raw.length - 1);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..d66fc03 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1456,7 +1456,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+ 
+     const nextChar = match[1] || '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    // `*` and `_` are punctuation here too (`*~~"a"~~`), even though the
++    // shared `punctuation` rule excludes them for emphasis.
++    const prevIsPunct = prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
++    if (!nextChar || !prevChar || prevIsPunct) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

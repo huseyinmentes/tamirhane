@@ -1,0 +1,33 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..6ba3885 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -74,13 +74,23 @@ class SyntaxHighlighter:
+         row, column = 0, 0
+         output = ""
+ 
+-        for token in self.tokenize(source):
+-            type_, string, (start_row, start_column), (_, end_column), line = token
++        tokens = list(self.tokenize(source))
++
++        for index, token in enumerate(tokens):
++            type_, string, (start_row, start_column), (end_row, end_column), line = token
+ 
+             if type_ in self._string_middles:
+-                # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+-                # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                # The "string" of an f-string middle has "{{" and "}}" collapsed to "{" and "}",
++                # and escapes such as "\N{BULLET}" are kept verbatim: the number of characters
++                # in the source cannot be derived from the "string" attribute. Instead, the source
++                # is contiguous up to the next token, so its start gives the real end column.
++                next_token = tokens[index + 1] if index + 1 < len(tokens) else None
++                if next_token is not None and next_token[2][0] == end_row:
++                    end_column = next_token[2][1]
++                elif end_row == start_row:
++                    end_column = len(line.rstrip("\r\n"))
++                else:
++                    end_column += string.count("{") + string.count("}")
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:

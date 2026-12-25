@@ -1,0 +1,14 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..6f63559 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -54,7 +54,8 @@ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[
+   const outerInRawBlock = lexer.state.inRawBlock;
+   lexer.state.inLink = true;
+   lexer.state.linkEmitted = false;
+-  const tokens = lexer.inlineTokens(text);
++  // lex the raw label so that its backslash escapes are handled by the escape rule
++  const tokens = lexer.inlineTokens(cap[1]);
+   const textHasLink = lexer.state.linkEmitted;
+   lexer.state.linkEmitted = outerLinkEmitted;
+   lexer.state.inLink = outerInLink;

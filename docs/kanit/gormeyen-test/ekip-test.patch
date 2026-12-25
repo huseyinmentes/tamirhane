@@ -1,0 +1,169 @@
+diff --git a/test/specs/new/list_fence_leading_tab_block_marker.html b/test/specs/new/list_fence_leading_tab_block_marker.html
+new file mode 100644
+index 0000000..a1a17c2
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_block_marker.html
+@@ -0,0 +1,10 @@
++<ol>
++<li>a<pre><code>&gt; ```
++	x
++</code></pre>
++</li>
++<li>a<pre><code>- ```
++	x
++</code></pre>
++</li>
++</ol>
+diff --git a/test/specs/new/list_fence_leading_tab_block_marker.md b/test/specs/new/list_fence_leading_tab_block_marker.md
+new file mode 100644
+index 0000000..7f61dcf
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_block_marker.md
+@@ -0,0 +1,14 @@
++---
++gfm: false
++renderExact: true
++---
++1. a
++   ```
++   > ```
++   	x
++   ```
++2. a
++   ```
++   - ```
++   	x
++   ```
+diff --git a/test/specs/new/list_fence_leading_tab_bullet.html b/test/specs/new/list_fence_leading_tab_bullet.html
+new file mode 100644
+index 0000000..70c2d73
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_bullet.html
+@@ -0,0 +1,23 @@
++<ul>
++<li><pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++</ul>
+diff --git a/test/specs/new/list_fence_leading_tab_bullet.md b/test/specs/new/list_fence_leading_tab_bullet.md
+new file mode 100644
+index 0000000..a113ba8
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_bullet.md
+@@ -0,0 +1,31 @@
++---
++gfm: false
++renderExact: true
++---
++- ```
++  	x
++  ```
++- a
++   ```
++   	x
++   ```
++- a
++    ```
++    	x
++    ```
++- a
++     ```
++     	x
++     ```
++- a
++	```
++		x
++	```
++- a
++ 	```
++ 		x
++ 	```
++- a
++  ~~~
++  	x
++  ~~~
+diff --git a/test/specs/new/list_fence_leading_tab_ordered.html b/test/specs/new/list_fence_leading_tab_ordered.html
+new file mode 100644
+index 0000000..9af2060
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_ordered.html
+@@ -0,0 +1,8 @@
++<ol>
++<li>a<pre><code>	x
++</code></pre>
++para</li>
++<li>b<pre><code> x
++</code></pre>
++</li>
++</ol>
+diff --git a/test/specs/new/list_fence_leading_tab_ordered.md b/test/specs/new/list_fence_leading_tab_ordered.md
+new file mode 100644
+index 0000000..1de51b6
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_ordered.md
+@@ -0,0 +1,13 @@
++---
++gfm: false
++renderExact: true
++---
++1. a
++   ```
++   	x
++   ```
++   para
++2. b
++   ```
++  	x
++   ```
+diff --git a/test/specs/new/list_fence_leading_tab_unclosed.html b/test/specs/new/list_fence_leading_tab_unclosed.html
+new file mode 100644
+index 0000000..777609a
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_unclosed.html
+@@ -0,0 +1,10 @@
++<ul>
++<li>a<pre><code>	x
++~~~
++</code></pre>
++</li>
++<li>a<pre><code>	x
++```
++</code></pre>
++</li>
++</ul>
+diff --git a/test/specs/new/list_fence_leading_tab_unclosed.md b/test/specs/new/list_fence_leading_tab_unclosed.md
+new file mode 100644
+index 0000000..8eab8ec
+--- /dev/null
++++ b/test/specs/new/list_fence_leading_tab_unclosed.md
+@@ -0,0 +1,12 @@
++---
++gfm: false
++renderExact: true
++---
++- a
++  ```
++  	x
++  ~~~
++- a
++  ````
++  	x
++  ```

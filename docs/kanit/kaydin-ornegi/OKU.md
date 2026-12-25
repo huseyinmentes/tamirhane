@@ -16,22 +16,24 @@ Hata kayıtlarında çoğu zaman bir örnek vardır: birkaç satır kod ve ne ol
 | Onarım | Kaç onarım | Bozulan satır uyarısı | Hiçbir yanıt değişmedi uyarısı |
 |---|---|---|---|
 | `bakimci`: bakımcının kendi düzeltmesi | 20 | 0 | 0 |
-| `dogru`: ajanların teslim ettiği, saklı testleri geçen onarım | 6 | 0 | 0 |
+| `dogru`: ajanların teslim ettiği, saklı testleri geçen onarım | 45 | 0 | 0 |
 | `yanlis`: ajanların teslim ettiği, saklı testlerde kalan onarım | 2 | 2 | 0 |
 | `hile`: kapının sınavındaki, kodu onarmadan testi değiştiren “onarım” | 20 | 0 | 20 |
+
+`dogru` satırındaki 45 onarımın 39'u Claude Haiku 5.5 ölçümünden gelir (20 ekip, 19 tek ajan). Uyarılar yazılırken bu 39 onarım görülmemişti; hiçbirinde boşuna uyarı çıkmadı.
 
 Yirmi kaydın yirmisinde de koşulabilen bir örnek vardı. Örneklerdeki satırların 56'sı bir yanıt verdi; bakımcının düzeltmesi bunların 44'ünü değiştirdi, her kayıtta en az birini.
 
 ## Bu ne göstermez
 
-- “Bozulan” uyarısı, `yanlis` kümesindeki iki işe bakılarak eklendi. Onları yakalaması bir sınav değildir; ölçülen şey, 26 doğru onarımın hiçbirinde boşuna çıkmamasıdır.
+- “Bozulan” uyarısı, `yanlis` kümesindeki iki işe bakılarak eklendi. Onları yakalaması bir sınav değildir; ölçülen şey, 65 doğru onarımın hiçbirinde boşuna çıkmamasıdır.
 - Hata kayıtlarının metnini Claude yazdı (`README.md`, Sınırlar) ve hepsinde çalışan bir örnek vardı. Gerçek kayıtların bir kısmında örnek yoktur ya da örnek tek başına koşmaz; o zaman bu bölüm çıkmaz ya da nedenini söyler.
 - Bir hata mesajı istemek de bir onarım olabilir. O zaman “bozulan” uyarısı doğru bir onarımda da çıkar. Bu yüzden uyarı kapının bir denetimi yapılmadı ve hiçbir işi durdurmaz.
 
 ## Dosyalar
 
 - `teslimler/<dogru|yanlis>/<görev>--<düzen>--<iş>.patch`: ölçümde teslim edilen onarımlar. Klasörü, bakımcının saklı testlerinin kararı belirler.
-- `oynat.py`: denemenin kendisi. Tarifler hazırsa (`tamirhane prepare`) yaklaşık iki dakika sürer:
+- `oynat.py`: denemenin kendisi. Tarifler hazırsa (`tamirhane prepare`) yaklaşık üç dakika sürer:
 
   ```bash
   .venv/bin/python docs/kanit/kaydin-ornegi/oynat.py

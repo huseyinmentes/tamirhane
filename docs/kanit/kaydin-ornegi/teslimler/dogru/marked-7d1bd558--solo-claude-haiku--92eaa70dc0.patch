@@ -1,0 +1,64 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..7dbd17a 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -206,10 +206,11 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // so move it there so that we don't get unnecessary paragraph tags.
++          // A single space or tab is kept as it was written, so raw still adds up to the source.
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..03be04a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,31 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++/**
++ * Whether a line without a quote marker after this block continues it. Only an open
++ * paragraph is continued lazily, so the block must end in a paragraph that no blank
++ * line has closed. A link reference definition leaves its paragraph open too.
++ */
++function endsWithOpenParagraph(token: Token | undefined): boolean {
++  switch (token?.type) {
++    case 'paragraph':
++    case 'text':
++    case 'def':
++      return true;
++    case 'list': {
++      const item = (token as Tokens.List).items.at(-1);
++      return endsWithOpenParagraph(item?.tokens.at(-1));
++    }
++    case 'blockquote': {
++      // A blank quoted line closes the paragraph and is kept at the end of the quote's text
++      const quote = token as Tokens.Blockquote;
++      return !quote.text.endsWith('\n') && endsWithOpenParagraph(quote.tokens.at(-1));
++    }
++    default:
++      return false;
++  }
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -484,6 +509,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
+           if (type === 'blockquote' || type === 'list') {
++            // A line after the block is lazy only if it continues an open paragraph
++            if (!endsWithOpenParagraph(tokens[index])) break;
+             replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+             tokens.length = index;
+           }

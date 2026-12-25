@@ -1,0 +1,60 @@
+diff --git a/test/specs/new/list_item_fence_tab.html b/test/specs/new/list_item_fence_tab.html
+new file mode 100644
+index 0000000..4f2791f
+--- /dev/null
++++ b/test/specs/new/list_item_fence_tab.html
+@@ -0,0 +1,22 @@
++<ul>
++<li><pre><code>	x
++</code></pre>
++</li>
++</ul>
++<ol>
++<li>a<pre><code>	x
++</code></pre>
++para</li>
++</ol>
++<ul>
++<li>a<pre><code>	x
++~~~
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++<li>a<pre><code>	x
++</code></pre>
++</li>
++</ul>
+diff --git a/test/specs/new/list_item_fence_tab.md b/test/specs/new/list_item_fence_tab.md
+new file mode 100644
+index 0000000..987e32d
+--- /dev/null
++++ b/test/specs/new/list_item_fence_tab.md
+@@ -0,0 +1,26 @@
++---
++gfm: false
++---
++
++- ```
++  	x
++  ```
++
++1. a
++   ```
++   	x
++   ```
++   para
++
++- a
++  ```
++  	x
++  ~~~
++- a
++	```
++		x
++	```
++- a
++  ```
++   	x
++  ```

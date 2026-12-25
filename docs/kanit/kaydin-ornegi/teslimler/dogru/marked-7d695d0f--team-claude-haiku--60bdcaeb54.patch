@@ -1,0 +1,62 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..af5544b 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1491,11 +1491,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
++        cap[0] = trimExtendedAutolink(cap[0]);
+         text = cap[0];
+         if (cap[1] === 'www.') {
+           href = 'http://' + cap[0];
+@@ -1525,6 +1521,44 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+   }
+ }
+ 
++/**
++ * Removes trailing characters that GFM does not count as part of an extended
++ * autolink: trailing punctuation, a trailing entity reference such as `&amp;`,
++ * and a trailing `)` while the link has more closing than opening parentheses.
++ * Works in one backwards pass so the time is linear in the length of the link.
++ */
++function trimExtendedAutolink(link: string): string {
++  let opens = 0;
++  let closes = 0;
++  for (const ch of link) {
++    if (ch === '(') opens++;
++    else if (ch === ')') closes++;
++  }
++  let end = link.length;
++  while (end > 0) {
++    const ch = link[end - 1];
++    if (ch === ';') {
++      // entity reference at the end: &name;
++      let i = end - 1;
++      while (i > 0 && /[a-zA-Z0-9]/.test(link[i - 1])) i--;
++      if (i < end - 1 && i > 0 && link[i - 1] === '&') {
++        end = i - 1;
++        continue;
++      }
++      end--;
++    } else if (ch === ')') {
++      if (closes <= opens) break;
++      closes--;
++      end--;
++    } else if ('?!.,:*_\'"~'.includes(ch)) {
++      end--;
++    } else {
++      break;
++    }
++  }
++  return link.slice(0, end);
++}
++
+ export function tokenizeText(src: string, rule: RegExp, escaped: boolean): Tokens.Text | undefined {
+   const cap = rule.exec(src);
+   if (cap) {

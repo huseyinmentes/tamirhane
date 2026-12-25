@@ -1,0 +1,52 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..ec79cc3 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1205,7 +1205,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     if (!nextChar || !prevChar || prevPunct) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count (used multiple times below)
+       const lLength = [...match[0]].length - 1;
+-      let rDelim, rLength, delimTotal = lLength, midDelimTotal = 0, midOpenTotal = 0, midOpenLength = 0, otherDelimIndex = 0;
++      let rDelim, rLength, delimTotal = lLength, midDelimTotal = 0, midOpenTotal = 0, midOpenLength = 0, otherDelimIndex = 0, midConsumed = false;
+       const otherDelim = delimChar === '*' ? '_' : '*';
+ 
+       // Rules 9-10 count the whole run, and also apply when the opener could
+@@ -1241,9 +1241,13 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         // character can remove that opener, so then keep the old pairing.
+         let closesMid = rLength <= midOpenTotal
+           && !!((midOpenLength + rLength) % 3 || !(midOpenLength % 3 || rLength % 3));
++        // The closer matches a mid-run opener, but a span of the other
++        // delimiter sits between them and may have removed that opener
++        let midBlockedByOther = false;
+         if (closesMid) {
+           while (otherDelimIndex < match.index && maskedSrc[otherDelimIndex] !== otherDelim) otherDelimIndex++;
+           closesMid = otherDelimIndex >= match.index;
++          midBlockedByOther = !closesMid;
+         }
+ 
+         if (match[3] || match[4]) { // found another Left Delim
+@@ -1271,12 +1275,18 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           }
+         }
+ 
+-        // shortcut: where this closer would end the scan, this run stays
+-        // unmatched even if a later closer could close it. Known gap:
+-        // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives
+-        // `<em>a<strong>b</strong> c</em>`; scanning on would make emphasis
+-        // quadratic.
+-        if (closesMid && delimTotal <= rLength) break;
++        if (closesMid && delimTotal <= rLength) {
++          // The mid-run opener closes here as its own span; keep scanning so a
++          // later closer can still pair with the outer run.
++          midDelimTotal -= rLength;
++          midOpenTotal -= rLength;
++          midConsumed = true;
++          continue;
++        }
++        // Once a mid-run opener has been used as its own span, a closer that
++        // was blocked from it only by another delimiter's span must not pair
++        // with the outer run across it: `*b*****a**__**` stays `*b*` + strong.
++        if (midConsumed && midBlockedByOther && delimTotal <= rLength) break;
+ 
+         delimTotal -= rLength;
+         // Closing part of this run also closes the openers inside it
