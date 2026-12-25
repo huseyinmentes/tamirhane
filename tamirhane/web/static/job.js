@@ -3,7 +3,7 @@
 import {modelName, origin, tone} from "./board.js";
 import {changed, diff} from "./diff.js";
 import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, exampleTrouble, reasonText, stateText} from "./labels.js";
-import {ApiError, api, count, duration, expandable, h, post, prose, tokens, when} from "./util.js";
+import {ApiError, api, count, duration, expandable, h, inline, plain, post, prose, tokens, when} from "./util.js";
 
 function found(check) {
   // One line of what the gate actually saw, when there is something worth saying.
@@ -283,7 +283,7 @@ function render(main, page, ctx, reload) {
   main.replaceChildren(h("article", {class: "job-page"},
     h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("span", null, job.id)),
     h("header", null,
-      h("h1", null, job.title),
+      h("h1", null, inline(job.title)),
       h("p", {class: "meta"}, `${job.recipe}, taban `, h("span", {class: "mono"}, page.base_commit.slice(0, 10)),
         `, ${modelName(job, ctx.models)}, ${MODE[job.mode] || job.mode}`, job.task_id ? [", görev ", h("span", {class: "mono"}, job.task_id)] : null),
       h("div", {class: `verdict ${tone(job)}`.trim()}, h("span", {class: "state"}, stateText(job)), h("p", {class: "why"}, why(page)))),
@@ -336,7 +336,7 @@ export async function jobPage(main, ctx, jobId) {
       const fresh = spend(page);
       if (old && fresh) old.replaceWith(fresh);
     }
-    document.title = `${page.job.title} · Tamirhane`;
+    document.title = `${plain(page.job.title)} · Tamirhane`;
     if (ACTIVE.includes(page.job.state) || page.job.state === "queued") timer = setTimeout(load, 1500);
   }
 

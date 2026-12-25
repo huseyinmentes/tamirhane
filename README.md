@@ -167,7 +167,7 @@ Birlikte çalışan bileşenler:
 - **MCP ve MCP Inspector.** Kapıyı başka ajanların da kullanabilmesi için. Inspector, sunucuyu model olmadan sınamaya yarar; iki sorunu da o gösterdi (PROGRESS.md).
 - **FastAPI, SSE ve derleme adımı olmayan HTML/JS.** Tek süreç, ön yüz için ayrı bir araç zinciri yok; canlı akış için SSE yeter.
 - **SQLite.** Tek dosya, sunucusuz; yalnız ekleme yapılan bir olay kaydı için yeterli.
-- **pytest.** Kapı, kurallar, iş akışı ve arayüzün sunucu tarafı testlerle korunur; Docker gerektirenler ayrı işaretlidir.
+- **pytest.** Kapı, kurallar, iş akışı, arayüzün sunucusu ve sayfaları testlerle korunur. Sayfalar tarayıcı açmadan, node içinde gerçek kayıtlarla çizilir; Docker gerektiren testler ayrı işaretlidir.
 
 ## Şimdiye kadar ölçülen
 

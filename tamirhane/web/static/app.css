@@ -75,6 +75,7 @@ h3 { font-size: var(--step-0); font-weight: 650; }
 }
 span.mono { overflow-wrap: anywhere; }
 code { background: rgba(15, 76, 100, 0.09); padding: 1px 4px; border-radius: 2px; font-size: 0.86em; overflow-wrap: anywhere; }
+h1 code { background: none; padding: 0; }  /* the lines of a heading stand too close for a box */
 .prose p { white-space: pre-line; max-width: 78ch; overflow-wrap: anywhere; }
 .prose > * + * { margin-top: 10px; }
 .prose pre.code { background: var(--paper-2); border: 1px solid var(--line); padding: 10px 12px; overflow-x: auto; white-space: pre; line-height: 1.55; }

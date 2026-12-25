@@ -89,7 +89,7 @@ export function expandable(text, {lines = 12, mono = true} = {}) {
 // `code`, **bold** and a heading line. Asterisks that are not wrapped around words, as in 2 ** 3, stay as they are.
 const MARKS = /`([^`\n]+)`|(?<![^\s(])\*\*(?=\S)([^\n]*?\S)\*\*(?![^\s.,:;!?)])|^#{1,6} +([^\n]+)$/gm;
 
-function inline(text) {
+export function inline(text) {
   const out = [];
   let last = 0;
   for (const match of text.matchAll(MARKS)) {
@@ -100,6 +100,9 @@ function inline(text) {
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
+
+// The same words where no element can stand: the title of the window, a choice of a list.
+export const plain = (text) => text.replace(/`([^`\n]+)`/g, "$1");
 
 // Text written by a model or a maintainer, with the bits of markdown that matter for reading it: fenced code and
 // the marks above. Everything still enters the page as text.

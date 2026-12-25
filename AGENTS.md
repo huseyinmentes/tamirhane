@@ -20,7 +20,7 @@ Bir modelle iş çalıştırmak için `.env.example` dosyası `.env` adıyla kop
 
 ```bash
 uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[dev,claude]"
-.venv/bin/python -m pytest                            # birim testleri (Docker istemez)
+.venv/bin/python -m pytest                            # birim testleri (Docker istemez; sayfa testleri node 21+ yoksa atlanır)
 .venv/bin/python -m pytest -m "docker or not docker"  # hepsi (Docker ister)
 .venv/bin/python -m tamirhane --help
 ```

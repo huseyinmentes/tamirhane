@@ -1,7 +1,7 @@
 // The board: every job on the same line of seven stations.
 
 import {ACTIVE, CHECK, CHECK_IDS, CHECK_STATUS, MODE, STATION_NAME, STATIONS, forShow, stateText} from "./labels.js";
-import {api, clip, count, duration, h, s, tokens} from "./util.js";
+import {api, clip, count, duration, h, inline, s, tokens} from "./util.js";
 
 const CROSS = () => s("svg", {viewBox: "0 0 22 22", "aria-hidden": "true"},
   s("path", {d: "M6.5 6.5l9 9M15.5 6.5l-9 9", stroke: "#fff", "stroke-width": "2.6", "stroke-linecap": "square", fill: "none"}));
@@ -70,7 +70,7 @@ function cost(row, now) {
 function jobRow(row, models, now) {
   return h("a", {class: `job ${tone(row)}`.trim(), href: `#/is/${row.id}`, role: "row"},
     h("span", {class: "job-what", role: "cell"},
-      h("span", {class: "job-title"}, row.title, row.bench ? h("span", {class: "tag"}, "ölçüm") : row.recorded ? h("span", {class: "tag"}, "kayıt") : null),
+      h("span", {class: "job-title"}, inline(row.title), row.bench ? h("span", {class: "tag"}, "ölçüm") : row.recorded ? h("span", {class: "tag"}, "kayıt") : null),
       h("div", {class: "job-meta"}, `${row.recipe}, ${modelName(row, models)}, ${MODE[row.mode] || row.mode}`),
       h("div", {class: "job-says"}, says(row)),
       h("div", {class: "job-narrow"}, row.mode === "solo" ? null : strip(row.checks))),

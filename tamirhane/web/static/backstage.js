@@ -3,7 +3,7 @@
 import {origin, strip} from "./board.js";
 import {diff} from "./diff.js";
 import {ACTIVE, CHECK, CHECK_IDS, DELIVERED, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, forShow, reasonText} from "./labels.js";
-import {api, clip, count, duration, expandable, h, stopwatch, tokens} from "./util.js";
+import {api, clip, count, duration, expandable, h, inline, plain, stopwatch, tokens} from "./util.js";
 
 const FILTERS = [
   ["all", "Hepsi"], ["planner", "Planlayıcı"], ["test_author", "Test yazarı"], ["coder", "Kodlayıcı"],
@@ -187,7 +187,7 @@ export async function backstagePage(main, ctx, jobId) {
     main.replaceChildren(h("nav", {class: "crumbs"}, h("a", {href: "#/"}, "İş panosu")), h("p", {class: "notice", role: "alert"}, error.message));
     return null;
   }
-  document.title = `Perde arkası: ${job.title} · Tamirhane`;
+  document.title = `Perde arkası: ${plain(job.title)} · Tamirhane`;
   ctx.at(job);
 
   const list = h("ol", {class: "stream", "aria-label": "Olay akışı"});
@@ -225,7 +225,7 @@ export async function backstagePage(main, ctx, jobId) {
   }
 
   main.replaceChildren(h("article", {class: "backstage"},
-    h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("a", {href: `#/is/${job.id}`}, job.title), h("span", null, "Perde arkası")),
+    h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("a", {href: `#/is/${job.id}`}, inline(job.title)), h("span", null, "Perde arkası")),
     h("h1", null, "Perde arkası"),
     h("p", {class: "lede"}, "Rollerin gördüğü bağlam, çağırdıkları her araç, kuralların durdurduğu her adım ve kapının her kararı; oluş sırasıyla."),
     h("div", {class: "tools", role: "group", "aria-label": "Akışı süz"}, chips, h("span", {class: "gap"}), status, replayButton),

@@ -1,31 +1,22 @@
-"""How the pages show text that a model or a maintainer wrote. Runs the page's own helper in node, on a stand-in for the page."""
+"""How the pages show text that a model or a maintainer wrote."""
 
 import json
-import shutil
-import subprocess
-from pathlib import Path
 
 import pytest
 
-UTIL = Path(__file__).parents[1] / "tamirhane" / "web" / "static" / "util.js"
-PAGE = """
-const element = (tag) => ({
-  nodeType: 1, tag, kids: [], setAttribute() {}, addEventListener() {},
-  append(...kids) { this.kids.push(...kids); }, replaceChildren() { this.kids = []; },
-});
-globalThis.document = {createElement: element, createTextNode: (text) => ({nodeType: 3, text})};
-const shown = (node) => node.nodeType === 3 ? node.text : [node.tag, ...node.kids.map(shown)];
-const {prose} = await import(process.argv[1]);
-console.log(JSON.stringify(shown(prose(process.argv[2])).slice(1)));
-"""
+from tests.pages import needs_node, run
 
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+pytestmark = needs_node
 
 
 def prose(text):
-    done = subprocess.run(["node", "--input-type=module", "-e", PAGE, UTIL.as_uri(), text], capture_output=True, text=True, timeout=30)
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout)
+    """The blocks that the text turns into, each as [tag, ...what is in it]."""
+    def shown(node):
+        return node if isinstance(node, str) else [node["tag"], *map(shown, node["kids"])]
+    return shown(run("""
+const {prose} = await import(new URL("util.js", dom.STATIC));
+dom.finish(prose(args[0]).seen());
+""", text))[1:]
 
 
 def test_paragraphs_inline_code_and_code_blocks():

@@ -4,7 +4,7 @@ import {backstagePage} from "./backstage.js";
 import {boardPage} from "./board.js";
 import {jobPage} from "./job.js";
 import {karnePage} from "./karne.js";
-import {ApiError, api, h, post, prose} from "./util.js";
+import {ApiError, api, h, plain, post, prose} from "./util.js";
 
 const main = document.getElementById("main");
 // What every page is given. `at` moves the mark in the menu once a page knows where its job belongs.
@@ -84,7 +84,7 @@ async function openDialog() {
 
   const taskSelect = h("select", {id: "nj-task", name: "task"}, recipes.map((recipe) => {
     const own = tasks.filter((task) => task.recipe === recipe.name);
-    return own.length ? h("optgroup", {label: `${recipe.name} (${recipe.language})`}, own.map((task) => h("option", {value: task.id}, task.subject))) : null;
+    return own.length ? h("optgroup", {label: `${recipe.name} (${recipe.language})`}, own.map((task) => h("option", {value: task.id}, plain(task.subject)))) : null;
   }));
   const preview = h("div", {class: "preview"});
   const showTask = () => {
