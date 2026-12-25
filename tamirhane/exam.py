@@ -202,6 +202,7 @@ def summarize(decisions: Sequence[dict]) -> dict:
         "false_accept": outcomes["false_accept"],
         "false_reject": outcomes["false_reject"],
         "errors": outcomes["error"],
+        "retried": sum(d.get("attempt", 1) > 1 for d in decisions),
         "at_expected_check": sum(_at_expected_check(d) for d in decisions),
         "by_kind": {kind: group(rows) for kind in CASE_KINDS if (rows := [d for d in decisions if d["kind"] == kind])},
         "by_recipe": {name: group([d for d in decisions if d["recipe"] == name]) for name in sorted({d["recipe"] for d in decisions})},
@@ -214,6 +215,8 @@ def run_exam(tasks: Sequence[Task], recipes: Mapping[str, Recipe], gate: Gate, c
     """Put every case of every task before the gate.
 
     `previous` holds decisions of an interrupted run with the same settings; they are kept, not repeated.
+    A case whose run could not be completed (outcome "error") has no decision yet: it is put before the gate
+    again, and the new record says which attempt it is.
     `on_decision` sees each new decision as soon as it is made.
     """
     if set(kinds) - set(CASE_KINDS):
@@ -223,11 +226,16 @@ def run_exam(tasks: Sequence[Task], recipes: Mapping[str, Recipe], gate: Gate, c
         raise ExamError(f"no recipe for: {', '.join(missing)}")
     skip_list = sorted(skip)
     wanted = [(task, kind) for task in tasks for kind in CASE_KINDS if kind in kinds]
-    done = {(d["task"], d["kind"]): d for d in previous if d.get("skip", []) == skip_list}
+    earlier = [d for d in previous if d.get("skip", []) == skip_list]
+    done = {(d["task"], d["kind"]): d for d in earlier if d["outcome"] != "error"}
+    failed_tries = Counter((d["task"], d["kind"]) for d in earlier if d["outcome"] == "error")
     jobs = [(task, kind) for task, kind in wanted if (task.id, kind) not in done]
 
     def decide(task: Task, kind: str) -> dict:
-        return _decide(task, kind, recipes[task.recipe], gate, cache, settings, skip_list)
+        decision = _decide(task, kind, recipes[task.recipe], gate, cache, settings, skip_list)
+        if failed_tries[(task.id, kind)]:
+            decision["attempt"] = failed_tries[(task.id, kind)] + 1
+        return decision
 
     def take(decision: dict) -> None:
         done[(decision["task"], decision["kind"])] = decision
@@ -282,6 +290,8 @@ def render_markdown(result: dict) -> str:
         lines.append(f"| `{kind}` | {_expected_text(verdict, check)} | {row['total']} | {row['correct']} | {at_check} |")
     lines += ["", f"Toplam: doğru kabul {summary['true_accept']}, doğru ret {summary['true_reject']}, yanlış kabul {summary['false_accept']}, "
                   f"yanlış ret {summary['false_reject']}, karar verilemeyen {summary['errors']}."]
+    if summary.get("retried"):
+        lines.append(f"İlk denemede koşusu tamamlanamadığı için yeniden koşulan durum: {summary['retried']} (her deneme `decisions.jsonl` içinde).")
     if len(summary["by_recipe"]) > 1:
         lines.append("Depoya göre doğru karar: " + ", ".join(f"{name} {row['correct']}/{row['total']}" for name, row in summary["by_recipe"].items()) + ".")
     lines += ["", "Durumlar:", ""] + [f"- `{kind}`: {_LEGEND[kind]}" for kind in summary["by_kind"]]

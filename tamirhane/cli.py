@@ -215,7 +215,7 @@ def cmd_exam(args: argparse.Namespace) -> int:
             where = f" ({decision['failed_check']}: {decision['reason']})" if decision["failed_check"] else ""
             _say(f"[{seen}] {decision['task']} {decision['kind']}: {decision['verdict']}{where} {mark} {decision['duration_s']:.0f} sn")
 
-        _say(f"{len(tasks)} görev, {total} karar; {len(previous)} karar önceki koşudan okunabilir")
+        _say(f"{len(tasks)} görev, {total} karar; önceki koşunun kaydında {len(previous)} satır var (karar verilemeyenler yeniden koşulur)")
         result = run_exam(tasks, recipes, rt.gate, rt.cache, rt.settings, workers=args.workers, skip=args.skip, kinds=kinds,
                           previous=previous, on_decision=on_decision)
     result["meta"] = {
@@ -435,7 +435,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--skip", action="append", default=[], choices=[c for c in CHECK_IDS if c != "fails_before"], help="kapatılacak denetim")
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--out", default="data/exam", help="sonuç klasörü (varsayılan: data/exam)")
-    p.add_argument("--resume", action="store_true", help="yarıda kalan koşunun kararlarını yeniden üretme")
+    p.add_argument("--resume", action="store_true", help="yarıda kalan koşunun kararlarını koru; karar verilemeyen durumları yeniden koş")
     data(p)
 
     p = add("run", cmd_run, "Bir görevi ajan ekibine (ya da tek ajana) verir, olanları yazar. Kapı ve kurallar devrededir.")
