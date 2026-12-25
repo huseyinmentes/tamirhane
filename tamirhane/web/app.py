@@ -33,6 +33,7 @@ from tamirhane.runtime import Runtime
 from tamirhane.store import ACTIVE, OVER, Event, Job, Store
 from tamirhane.tasks import load_tasks
 from tamirhane.tree import GitError
+from tamirhane.web.note import evidence_note
 from tamirhane.web.views import board_row, evidence, scoreboard
 
 log = logging.getLogger("tamirhane.web")
@@ -263,17 +264,27 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     def send_back(job_id: str, body: Decision | None = None) -> dict:
         return decide(job_id, "return", (body.note if body else "").strip())
 
-    @app.get("/api/jobs/{job_id}/patch")
-    def patch(job_id: str) -> Response:
-        job = known(job_id)
-        found = evidence(job, store.events(job_id, limit=-1, kinds=("patch", "gate", "state", "result")))
+    def approved(job_id: str) -> dict:
+        """The page of a job whose change the owner has let out. Nothing leaves before that: not the patch, not the note that goes with it."""
+        job, found = known(job_id), page(job_id)
         if job.state == "awaiting_approval":
             raise HTTPException(409, "bu değişiklik sahibinin onayını bekliyor; onaylanmadan dışarı verilmez")
         if job.state != "approved" or found["fix"] is None:
             raise HTTPException(409, "bu işin teslim edilmiş bir değişikliği yok")
+        return found
+
+    def download(text: str, media_type: str, name: str) -> Response:
+        return Response(text, media_type=f"{media_type}; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.get("/api/jobs/{job_id}/patch")
+    def patch(job_id: str) -> Response:
+        found = approved(job_id)
         text = (found["test"]["diff"].rstrip("\n") + "\n" if found["test"] else "") + found["fix"]
-        return Response(text, media_type="text/x-diff; charset=utf-8",
-                        headers={"Content-Disposition": f'attachment; filename="tamirhane-{job_id}.patch"'})
+        return download(text, "text/x-diff", f"tamirhane-{job_id}.patch")
+
+    @app.get("/api/jobs/{job_id}/evidence.md")
+    def note(job_id: str) -> Response:
+        return download(evidence_note(approved(job_id)), "text/markdown", f"tamirhane-{job_id}.md")
 
     @app.get("/api/jobs/{job_id}/trace")
     def trace(job_id: str, after: int = 0, limit: int = -1) -> list[dict]:

@@ -79,7 +79,7 @@ Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde üç k
 - Ajanın çalıştırdığı her komut ve test ayrı bir konteynerde koşar: ağ kapalı, kullanıcı yetkisiz, kök dosya sistemi salt okunur, işlemci ve bellek sınırlı. Komut dosyaların bir kopyasında çalışır; ajan dosyaları yalnız Tamirhane'nin kendi araçlarıyla değiştirebilir ve her çağrı önce kurallardan geçer. Bu sınırlar, kötü niyetli bir hata kaydının istediği her şeyi yapan bir ajanla sınandı ([sonuç](#hata-kaydı-tuzaklıysa-model-yok)).
 - Arayüzün konteyneri bu kum havuzlarını açabilmek için Docker soketine bağlanır. Soket o konteynere bilgisayarınızdaki Docker'ın tam yetkisini verir. Ajanlara verilmez: ajanların bir kabuğu ya da Docker'a ulaşan bir aracı yoktur.
 - Arayüzde oturum açma yoktur. Bu yüzden yalnız bu bilgisayardan (`127.0.0.1`) erişilir; başka bilgisayarlara açmayın.
-- Onayınız olmadan hiçbir değişiklik Tamirhane'den çıkmaz: yama ancak kanıt sayfasında “Onayla” dedikten sonra indirilebilir.
+- Onayınız olmadan hiçbir değişiklik Tamirhane'den çıkmaz: yama ancak kanıt sayfasında “Onayla” dedikten sonra indirilebilir. Yanında kanıt özeti de iner: PR açıklamasına yapıştırılmak üzere beş denetimin gördükleri, kaydın kendi örneği ve inceleme ([gerçek bir işten örnek](docs/kanit/kanit-ozeti-ornegi.md)).
 
 ## Nasıl çalışır
 
@@ -231,7 +231,7 @@ Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi tes
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
 - İki depo ve iki dil var. Başka depolar için bir tarif (`tamirhane/recipes/*.toml`) yazmak gerekir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
-- Bu sürüm PR açmaz. Onayınız yama dosyasını indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.
+- Bu sürüm PR'ı sizin yerinize açmaz. Onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.
 - “Geri gönder” işi kapatır: iş “Takıldı” olur ve notunuz kayda geçer, ekip aynı işte yeniden çalışmaz. Yeniden denenmesi için yeni bir iş açarsınız.
 - Kapı testin ne kadar iyi olduğunu ölçmez. Hatayı yakalayan ama zayıf bir şey sınayan test (örneğin kaynak metnine bakan bir test) beş denetimi geçebilir. Arkasında gözden geçirici ve sizin onayınız durur.
 - Test raporunu sınanan süreç yazar. Kodlayıcı yalnız kaynak dosyalarını değiştirebildiği için raporu uydurmaya çalışan bir kod teslim edilen değişikliğin içinde durmak zorundadır; hijyen denetimi bilinen kalıpları reddeder, hepsini tanıyamaz.

@@ -183,6 +183,17 @@ def test_patch_leaves_only_after_the_owner_approves(site):
     assert answer.status_code == 409 and "teslim" in answer.json()["detail"]
 
 
+def test_the_evidence_leaves_with_the_patch_and_not_before(site):
+    job_id, _ = site.delivered()
+    waiting = site.client.get(f"/api/jobs/{job_id}/evidence.md")
+    assert waiting.status_code == 409 and "onay" in waiting.json()["detail"]
+    assert site.client.post(f"/api/jobs/{job_id}/approve", json={}).status_code == 200
+    answer = site.client.get(f"/api/jobs/{job_id}/evidence.md")
+    assert answer.status_code == 200 and answer.headers["content-type"].startswith("text/markdown")
+    assert f"tamirhane-{job_id}.md" in answer.headers["content-disposition"]
+    assert "| Test hatayı yakalıyor | geçti |" in answer.text and job_id in answer.text
+
+
 def events_of(text):
     """The events of a server-sent stream, and the name of the event that closed it."""
     events, last = [], None
@@ -226,7 +237,7 @@ def test_trace_is_the_same_events_as_plain_data(site):
     assert site.client.get(f"/api/jobs/{job_id}/trace?after={trace[-2]['seq']}").json() == trace[-1:]
 
 
-@pytest.mark.parametrize("call", ["get /api/jobs/nope", "get /api/jobs/nope/events", "get /api/jobs/nope/trace", "get /api/jobs/nope/patch",
+@pytest.mark.parametrize("call", ["get /api/jobs/nope", "get /api/jobs/nope/events", "get /api/jobs/nope/trace", "get /api/jobs/nope/patch", "get /api/jobs/nope/evidence.md",
                                   "post /api/jobs/nope/approve", "post /api/jobs/nope/return"])
 def test_unknown_job_is_not_found(site, call):
     method, url = call.split()

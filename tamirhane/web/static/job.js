@@ -207,7 +207,9 @@ function decide(page, reload) {
     return h("section", {class: "decide approved"}, h("h2", null, "Onayladınız"),
       h("p", null, page.decision ? `${when(page.decision.ts)}. ` : "", "Yama artık alınabilir. Deponuzda şu komutla uygulanır:"),
       h("pre", {class: "text mono"}, `git apply tamirhane-${job.id}.patch`),
-      h("div", {class: "after"}, patch));
+      h("p", null, "Değişikliği bir PR ile gönderecekseniz kanıt özetini açıklamasına yapıştırın."),
+      h("div", {class: "actions after"}, patch,
+        h("a", {class: "button", href: `/api/jobs/${job.id}/evidence.md`, download: ""}, "Kanıt özetini indir")));
   }
   if (job.state === "stuck") {
     const returned = page.decision && page.decision.action === "return";

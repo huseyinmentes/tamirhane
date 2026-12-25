@@ -113,3 +113,28 @@ def before_and_after(rt: Runtime, recipe: Recipe, base_commit: str, statement: s
             sides.append(_play(rt, recipe, base_commit, tree, code))
     (before, trouble_before), (after, trouble_after) = sides
     return {"steps": pair(before, after), "error": trouble_after or trouble_before}
+
+
+def _answer(text: str | None) -> str:
+    if text is None:
+        return "bu satıra gelinmedi"
+    return (text.strip() or "hatasız koştu, çıktı vermedi").replace("\n", "\n         ")  # under its label
+
+
+def in_words(steps: Sequence[dict]) -> str:
+    """The example as plain text: every statement with its answer before the fix and after it."""
+    told = []
+    for step in steps:
+        after = "aynı kaldı" if step["before"] == step["after"] else _answer(step["after"])
+        mark = "\n         (önce çalışıyordu, şimdi hata veriyor)" if step["broke"] else ""
+        told.append(f"{step['code']}\n  önce : {_answer(step['before'])}\n  sonra: {after}{mark}")
+    return "\n\n".join(told)
+
+
+def warning(shown: dict) -> str:
+    """What the reader should look at first; "" when nothing stands out. Half an answer is no sign that nothing changed."""
+    if worse := sum(step["broke"] for step in shown["steps"]):
+        return f"örneğin {worse} satırı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de."
+    if shown["steps"] and not shown["error"] and not any(step["changed"] for step in shown["steps"]):
+        return "örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir."
+    return ""

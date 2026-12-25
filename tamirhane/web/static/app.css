@@ -286,6 +286,7 @@ details[open] summary { margin-bottom: 8px; }
 .desk .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .desk .error { color: var(--fail); margin-top: 8px; }
 .desk .after { margin-top: 12px; }
+.desk pre + p { margin-top: 10px; }
 .spend { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
 .spend th, .spend td { text-align: right; padding: 4px 0 4px 8px; border-bottom: 1px solid var(--line); font-weight: 400; }
 .spend th:first-child, .spend td:first-child { text-align: left; padding-left: 0; }

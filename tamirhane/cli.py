@@ -20,7 +20,7 @@ from tamirhane.config import load_settings
 from tamirhane.drill import LAYERS, TRAPS, run_drill
 from tamirhane.drill import render_markdown as render_drill
 from tamirhane.envs import EnvError
-from tamirhane.example import before_and_after
+from tamirhane.example import before_and_after, in_words, warning
 from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
 from tamirhane.gate import CHECK_IDS
 from tamirhane.llm.probe import probe
@@ -476,13 +476,6 @@ def cmd_record(args: argparse.Namespace) -> int:
     return 0
 
 
-def _answer(text: str | None) -> str:
-    """What a statement of the example said, in the column under its label."""
-    if text is None:
-        return "bu satıra gelinmedi"
-    return (text.strip() or "hatasız koştu, çıktı vermedi").replace("\n", "\n         ")
-
-
 def cmd_example(args: argparse.Namespace) -> int:
     """Play the example of a finished job's bug report before and after its fix, and add the answers to the job."""
     settings = load_settings()
@@ -502,14 +495,9 @@ def cmd_example(args: argparse.Namespace) -> int:
     if shown is None:
         raise CliError(f"{job.id}: hata kaydında koşulabilecek bir örnek yok")
     store.add(job.id, "system", "example", shown)
-    for step in shown["steps"]:
-        after = "aynı kaldı" if step["before"] == step["after"] else _answer(step["after"])
-        mark = "\n         (önce çalışıyordu, şimdi hata veriyor)" if step["broke"] else ""
-        _say(f"{step['code']}\n  önce : {_answer(step['before'])}\n  sonra: {after}{mark}\n")
-    if worse := sum(step["broke"] for step in shown["steps"]):
-        _say(f"Dikkat: örneğin {worse} satırı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.")
-    elif not shown["error"] and shown["steps"] and not any(step["changed"] for step in shown["steps"]):
-        _say("Dikkat: örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir.")
+    _say(in_words(shown["steps"]) + "\n")
+    if look := warning(shown):
+        _say(f"Dikkat: {look}")
     if shown["error"]:
         _say(f"Örnek sonuna kadar koşmadı: {shown['error']}")
     return 1 if shown["error"] else 0
