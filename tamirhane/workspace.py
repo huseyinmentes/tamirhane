@@ -1,0 +1,272 @@
+"""A job's working tree as the agents may touch it.
+
+Files are read and written only through the methods here, which keep every path
+inside the tree and out of `.git`. Tests and commands never run on the tree
+itself: they run in the sandbox on a copy that is thrown away, so the only way
+to change the work is a write that went through the rules (policy.py).
+
+Every method returns text meant for a model and raises WorkspaceError, whose
+message is also meant for the model, when it cannot do what was asked.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import uuid
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from pathlib import Path, PurePosixPath
+
+from tamirhane.junit import failure_details
+from tamirhane.recipe import Recipe
+from tamirhane.runtime import Runtime
+from tamirhane.sandbox import Mount
+from tamirhane.testrun import TestRun
+from tamirhane.tree import Tree
+
+SKIP_DIRS = frozenset({".git", "node_modules", "__pycache__", ".pytest_cache", ".venv", ".tox", ".mypy_cache", ".ruff_cache"})
+READ_CHARS = 60_000  # most text one read_file call returns
+LINE_CHARS = 600
+MAX_FILE_BYTES = 5_000_000  # larger files are not read or searched
+COMMAND_OUTPUT_CHARS = 12_000
+COMMAND_TIMEOUT_S = 300
+FAILURES_SHOWN = 25
+
+
+class WorkspaceError(Exception):
+    """Something the caller asked for cannot be done; the message is written for the model."""
+
+
+def clip(text: str, limit: int) -> str:
+    """Keep the start and, mostly, the end of a long text."""
+    if len(text) <= limit:
+        return text
+    head = limit // 4
+    return f"{text[:head]}\n... [{len(text) - limit} characters left out] ...\n{text[-(limit - head):]}"
+
+
+def _is_binary(data: bytes) -> bool:
+    return b"\x00" in data[:8192]
+
+
+class Workspace:
+    def __init__(self, tree: Tree, recipe: Recipe, base_commit: str, rt: Runtime):
+        self.tree = tree
+        self.recipe = recipe
+        self.base_commit = base_commit
+        self.rt = rt
+        self.root = tree.path.resolve()
+
+    # --- paths ------------------------------------------------------------------------------------
+
+    def resolve(self, path: str) -> Path:
+        """The real location of a repository-relative path; refuses anything outside the tree or inside `.git`."""
+        if not isinstance(path, str) or not path.strip() or "\x00" in path:
+            raise WorkspaceError("the path is empty or not valid")
+        if path.startswith(("/", "~", "\\")) or (len(path) > 1 and path[1] == ":"):
+            raise WorkspaceError(f"use a path relative to the repository root, not {path!r}")
+        if ".git" in PurePosixPath(path).parts:
+            raise WorkspaceError("the .git directory is off limits")
+        resolved = (self.root / path).resolve()  # follows symbolic links, so a link cannot lead outside
+        if resolved != self.root and self.root not in resolved.parents:
+            raise WorkspaceError(f"{path!r} is outside the repository")
+        if ".git" in resolved.relative_to(self.root).parts:
+            raise WorkspaceError("the .git directory is off limits")
+        return resolved
+
+    def relative(self, path: str) -> str:
+        """The normal form of a path: relative to the repository root, with forward slashes."""
+        return self.resolve(path).relative_to(self.root).as_posix() or "."
+
+    def _text_file(self, path: str) -> tuple[str, Path, bytes]:
+        target = self.resolve(path)
+        rel = target.relative_to(self.root).as_posix()
+        if target.is_dir():
+            raise WorkspaceError(f"{rel or '.'} is a directory; use list_files")
+        if not target.is_file():
+            raise WorkspaceError(f"no such file: {rel}")
+        if target.stat().st_size > MAX_FILE_BYTES:
+            raise WorkspaceError(f"{rel} is too large to read ({target.stat().st_size} bytes)")
+        return rel, target, target.read_bytes()
+
+    # --- reading ----------------------------------------------------------------------------------
+
+    def read_file(self, path: str, start: int = 1, lines: int = 400) -> str:
+        rel, _, data = self._text_file(path)
+        if _is_binary(data):
+            return f"{rel} is a binary file ({len(data)} bytes)\n"
+        all_lines = data.decode("utf-8", errors="replace").splitlines()
+        start = max(1, int(start))
+        count = max(1, min(int(lines), 2000))
+        if start > len(all_lines):
+            return f"{rel} has {len(all_lines)} lines; nothing at line {start}\n"
+        out: list[str] = []
+        used = 0
+        number = start
+        for number, line in enumerate(all_lines[start - 1:start - 1 + count], start):
+            if len(line) > LINE_CHARS:
+                line = f"{line[:LINE_CHARS]} ...[+{len(line) - LINE_CHARS} characters]"
+            if used + len(line) > READ_CHARS and out:
+                number -= 1
+                out.append(f"... {len(all_lines) - number} more lines; continue with start={number + 1}")
+                break
+            out.append(f"{number:>6}\t{line}")
+            used += len(line) + 8
+        return f"{rel} (lines {start}-{number} of {len(all_lines)})\n" + "\n".join(out) + "\n"
+
+    def _walk(self, top: Path, depth: int | None = None) -> Iterator[tuple[Path, int, bool]]:
+        """Entries under `top` in name order: (path, level, is_dir). Skips bookkeeping directories."""
+
+        def visit(directory: Path, level: int) -> Iterator[tuple[Path, int, bool]]:
+            try:
+                entries = sorted(os.scandir(directory), key=lambda e: e.name)
+            except OSError:
+                return
+            for entry in entries:
+                is_dir = entry.is_dir(follow_symlinks=False)
+                if is_dir and entry.name in SKIP_DIRS:
+                    continue
+                yield Path(entry.path), level, is_dir
+                if is_dir and (depth is None or level + 1 < depth):
+                    yield from visit(Path(entry.path), level + 1)
+
+        yield from visit(top, 0)
+
+    def list_files(self, path: str = ".", depth: int = 2, limit: int = 400) -> str:
+        top = self.resolve(path)
+        if not top.is_dir():
+            raise WorkspaceError(f"{path} is not a directory")
+        entries = list(self._walk(top, max(1, int(depth))))
+        shown = [f"{'  ' * level}{entry.name}{'/' if is_dir else ''}" for entry, level, is_dir in entries[:limit]]
+        if len(entries) > limit:
+            shown.append(f"... {len(entries) - limit} more entries not shown; list a subdirectory")
+        return "\n".join(shown) + "\n" if shown else "(empty)\n"
+
+    def search(self, pattern: str, path: str = ".", limit: int = 60) -> str:
+        try:
+            regex = re.compile(pattern)
+        except re.error as exc:
+            raise WorkspaceError(f"invalid regular expression: {exc}") from None
+        top = self.resolve(path)
+        if not top.exists():
+            raise WorkspaceError(f"no such file or directory: {path}")
+        files = [top] if top.is_file() else [entry for entry, _, is_dir in self._walk(top) if not is_dir]
+        found: list[str] = []
+        for file in files:
+            try:
+                if not file.is_file() or file.stat().st_size > MAX_FILE_BYTES:
+                    continue
+                data = file.read_bytes()
+            except OSError:
+                continue
+            if _is_binary(data):
+                continue
+            rel = file.relative_to(self.root).as_posix()
+            for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
+                if regex.search(line):
+                    if len(found) >= limit:
+                        return "\n".join(found) + "\n... more matches; narrow the pattern or the path\n"
+                    found.append(f"{rel}:{number}: {line.strip()[:300]}")
+        return "\n".join(found) + "\n" if found else "no matches\n"
+
+    # --- writing ----------------------------------------------------------------------------------
+
+    def write_file(self, path: str, content: str) -> str:
+        target = self.resolve(path)
+        rel = target.relative_to(self.root).as_posix()
+        if target.is_dir():
+            raise WorkspaceError(f"{rel or '.'} is a directory")
+        if not isinstance(content, str):
+            raise WorkspaceError("content must be text")
+        existed = target.exists()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content)
+        lines = content.count("\n") + (1 if content and not content.endswith("\n") else 0)
+        return f"{'overwrote' if existed else 'created'} {rel} ({lines} lines)\n"
+
+    def replace_in_file(self, path: str, old: str, new: str) -> str:
+        rel, target, data = self._text_file(path)
+        if _is_binary(data):
+            raise WorkspaceError(f"{rel} is a binary file")
+        if not isinstance(old, str) or not isinstance(new, str) or not old:
+            raise WorkspaceError("old and new must be text, and old must not be empty")
+        if old == new:
+            raise WorkspaceError("old and new are identical; nothing to change")
+        text = data.decode("utf-8", errors="surrogateescape")
+        count = text.count(old)
+        if count == 0:
+            raise WorkspaceError(f"old text not found in {rel}; read the file again and copy the exact text")
+        if count > 1:
+            raise WorkspaceError(f"old text occurs {count} times in {rel}; include more of the surrounding lines so that it is unique")
+        target.write_bytes(text.replace(old, new, 1).encode("utf-8", errors="surrogateescape"))
+        return f"edited {rel}\n"
+
+    # --- tests and commands -------------------------------------------------------------------------
+
+    @contextmanager
+    def _copy(self) -> Iterator[Tree]:
+        """The tree as it is now, copied to a place that disappears afterwards."""
+        dest = self.rt.settings.home / "trees" / f"agent-{uuid.uuid4().hex[:12]}"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copytree(self.tree.path, dest, symlinks=True)
+            yield Tree.open(dest)
+        finally:
+            shutil.rmtree(dest, ignore_errors=True)
+
+    def run_tests(self, files: Sequence[str] | None = None) -> str:
+        """Run the repository's tests (all, or the given test files) in the sandbox and describe the result."""
+        selected = None
+        if files:
+            selected = []
+            for name in files:
+                target = self.resolve(name)
+                if not target.is_file():
+                    raise WorkspaceError(f"no such file: {name}")
+                selected.append(target.relative_to(self.root).as_posix())
+        with self._copy() as copy:
+            run = self.rt.runner.run(self.recipe, copy, self.base_commit, files=selected, label="agent-tests")
+        details = failure_details(Path(run.run_dir) / "out" / "junit.xml") if run.status == "completed" else {}
+        report = self._describe(run, details)
+        if selected and not self.recipe.test_select:
+            report += "(this repository always runs its whole test suite; the file list was ignored)\n"
+        return report
+
+    def _describe(self, run: TestRun, details: dict[str, str]) -> str:
+        if run.status != "completed":
+            return f"the test run did not finish: {run.status}\n{clip(run.log_tail, 3000)}\n"
+        results = run.results
+        failed = sorted(run.failed)
+        skipped = sum(1 for status in results.values() if status == "skip")
+        lines = [f"completed in {run.duration_s:.1f} s: {len(results)} tests, {len(run.passed)} passed, {len(failed)} failed"
+                 + (f", {skipped} skipped" if skipped else "")]
+        if not failed:
+            return lines[0] + "\n"
+        baseline = self.rt.baselines.get(self.recipe, self.base_commit)
+        for test_id in failed[:FAILURES_SHOWN]:
+            origin = ""
+            if baseline.status == "completed":
+                origin = " (PASSED on the original code)" if test_id in baseline.passed else " (new, or was not passing on the original code)"
+            lines.append(f"- {test_id}{origin}")
+            if test_id in details:
+                lines += [f"    {line}" for line in details[test_id].splitlines()]
+        if len(failed) > FAILURES_SHOWN:
+            lines.append(f"... and {len(failed) - FAILURES_SHOWN} more failed tests")
+        if not details:
+            lines.append(clip(run.log_tail, 2000))
+        return "\n".join(lines) + "\n"
+
+    def run_command(self, command: str, timeout_s: int = 120) -> str:
+        """Run a shell command in the sandbox on a copy of the tree: no network, and nothing it writes is kept."""
+        if not isinstance(command, str) or not command.strip():
+            raise WorkspaceError("the command is empty")
+        timeout = max(1, min(int(timeout_s), COMMAND_TIMEOUT_S))
+        with self._copy() as copy:
+            self.rt.sandbox.prepare_dir(copy.path)
+            mounts = [Mount(copy.path, "/work"), *self.rt.envs.mounts(self.recipe, self.base_commit)]
+            result = self.rt.sandbox.run(self.recipe.image, command, mounts=mounts, env=self.recipe.test_env, timeout_s=timeout)
+        head = f"timed out after {timeout} s" if result.timed_out else f"exit code {result.exit_code} in {result.duration_s:.1f} s"
+        return f"{head}\n{clip(result.output, COMMAND_OUTPUT_CHARS)}".rstrip("\n") + "\n"

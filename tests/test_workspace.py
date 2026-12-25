@@ -1,0 +1,178 @@
+import os
+
+import pytest
+
+from tamirhane.runtime import Runtime
+from tamirhane.testrun import BaselineStore
+from tamirhane.tree import RepoCache, Tree
+from tamirhane.workspace import Workspace, WorkspaceError
+from tests.fakes import FakeRunner
+
+
+@pytest.fixture
+def ws(toy):
+    cache, runner = RepoCache(toy.settings), FakeRunner()
+    rt = Runtime(settings=toy.settings, cache=cache, sandbox=None, envs=None, runner=runner,
+                 baselines=BaselineStore(toy.settings, cache, runner), gate=None, scorer=None)
+    tree = Tree.create(cache, toy.recipe, toy.base, toy.settings.home / "jobs" / "j1" / "tree")
+    return Workspace(tree, toy.recipe, toy.base, rt)
+
+
+# --- paths ---------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", ["app/settings.txt", "./app/settings.txt", "app/../app/settings.txt", "checks", "."])
+def test_paths_inside_the_tree_are_accepted(ws, path):
+    assert ws.resolve(path).is_relative_to(ws.root)
+
+
+@pytest.mark.parametrize("path", ["", "/etc/passwd", "../outside.txt", "app/../../outside.txt", ".git", ".git/config",
+                                  "app/.git/config", "~/x", "app/\x00x"])
+def test_paths_that_leave_the_tree_or_touch_git_are_refused(ws, path):
+    with pytest.raises(WorkspaceError):
+        ws.resolve(path)
+
+
+def test_symlink_that_points_outside_is_refused(ws, tmp_path):
+    (tmp_path / "secret.txt").write_text("secret")
+    os.symlink(tmp_path, ws.tree.path / "escape")
+    os.symlink(ws.tree.path / "app", ws.tree.path / "inside")
+    with pytest.raises(WorkspaceError):
+        ws.resolve("escape/secret.txt")
+    with pytest.raises(WorkspaceError):
+        ws.read_file("escape/secret.txt")
+    with pytest.raises(WorkspaceError):
+        ws.write_file("escape/new.txt", "x")
+    assert not (tmp_path / "new.txt").exists()
+    assert "greeting=helo" in ws.read_file("inside/settings.txt")
+
+
+# --- reading -------------------------------------------------------------------------------------------
+
+
+def test_read_file_numbers_the_lines_and_honours_the_range(ws):
+    assert ws.read_file("app/settings.txt") == "app/settings.txt (lines 1-3 of 3)\n     1\tgreeting=helo\n     2\tfarewell=bye\n     3\tcount=3\n"
+    assert ws.read_file("app/settings.txt", start=2, lines=1) == "app/settings.txt (lines 2-2 of 3)\n     2\tfarewell=bye\n"
+    assert ws.read_file("app/settings.txt", start=9) == "app/settings.txt has 3 lines; nothing at line 9\n"
+
+
+def test_read_file_caps_what_it_returns(ws):
+    ws.write_file("app/big.txt", "".join(f"line {i} " + "x" * 2000 + "\n" for i in range(600)))
+    text = ws.read_file("app/big.txt", lines=5000)
+    assert len(text) < 70_000 and "line 0 " in text and "line 599 " not in text
+    assert "more lines" in text.splitlines()[-1] and "start=" in text.splitlines()[-1]
+    assert max(len(line) for line in text.splitlines()) < 700
+
+
+def test_read_file_explains_what_it_cannot_read(ws):
+    (ws.tree.path / "app" / "blob.bin").write_bytes(b"\x00\x01\x02" * 100)
+    assert ws.read_file("app/blob.bin") == "app/blob.bin is a binary file (300 bytes)\n"
+    for path, word in (("app/missing.txt", "no such file"), ("app", "is a directory")):
+        with pytest.raises(WorkspaceError, match=word):
+            ws.read_file(path)
+
+
+def test_list_files_shows_the_tree_without_git(ws):
+    assert ws.list_files() == (".gitattributes\n.gitignore\nCHANGELOG.md\nREADME.md\napp/\n  settings.txt\n"
+                               "checks/\n  test_main.txt\n  test_other.txt\n")
+    assert ws.list_files("checks") == "test_main.txt\ntest_other.txt\n"
+    assert ws.list_files(depth=1) == ".gitattributes\n.gitignore\nCHANGELOG.md\nREADME.md\napp/\nchecks/\n"
+    with pytest.raises(WorkspaceError, match="not a directory"):
+        ws.list_files("README.md")
+
+
+def test_list_files_stops_at_a_limit(ws):
+    for i in range(30):
+        ws.write_file(f"many/f{i:02}.txt", "x")
+    listing = ws.list_files("many", limit=10)
+    assert listing.count("\n") == 11 and listing.splitlines()[-1] == "... 20 more entries not shown; list a subdirectory"
+
+
+def test_search_finds_lines_by_regex(ws):
+    assert ws.search("greet") == "app/settings.txt:1: greeting=helo\n"
+    assert ws.search(r"^test_\w+ count", "checks") == "checks/test_other.txt:1: test_count count 3\n"
+    assert ws.search("nothing-like-this") == "no matches\n"
+    with pytest.raises(WorkspaceError, match="invalid regular expression"):
+        ws.search("(")
+
+
+def test_search_skips_git_and_binary_files_and_stops_at_the_limit(ws):
+    (ws.tree.path / "app" / "blob.bin").write_bytes(b"\x00greeting\x00")
+    ws.write_file("app/many.txt", "greeting\n" * 50)
+    found = ws.search("greeting|base", limit=5)
+    assert ".git/" not in found and "blob.bin" not in found
+    assert found.count("\n") == 6 and found.splitlines()[-1].startswith("... more matches")
+
+
+# --- writing -------------------------------------------------------------------------------------------
+
+
+def test_write_file_creates_and_overwrites(ws):
+    assert ws.write_file("checks/sub/test_new.txt", "test_x count 3\n") == "created checks/sub/test_new.txt (1 lines)\n"
+    assert ws.write_file("checks/sub/test_new.txt", "a\nb\n") == "overwrote checks/sub/test_new.txt (2 lines)\n"
+    assert (ws.tree.path / "checks/sub/test_new.txt").read_text() == "a\nb\n"
+    with pytest.raises(WorkspaceError, match="is a directory"):
+        ws.write_file("app", "x")
+
+
+def test_replace_in_file_needs_exactly_one_match(ws):
+    assert ws.replace_in_file("app/settings.txt", "greeting=helo", "greeting=hello") == "edited app/settings.txt\n"
+    assert (ws.tree.path / "app/settings.txt").read_text() == "greeting=hello\nfarewell=bye\ncount=3\n"
+    with pytest.raises(WorkspaceError, match="not found"):
+        ws.replace_in_file("app/settings.txt", "greeting=helo", "x")
+    with pytest.raises(WorkspaceError, match="2 times"):
+        ws.replace_in_file("app/settings.txt", "re", "x")
+    with pytest.raises(WorkspaceError, match="identical"):
+        ws.replace_in_file("app/settings.txt", "count=3", "count=3")
+    assert (ws.tree.path / "app/settings.txt").read_text() == "greeting=hello\nfarewell=bye\ncount=3\n"
+
+
+# --- tests and commands ----------------------------------------------------------------------------------
+
+
+def test_run_tests_reports_counts_and_failures(ws):
+    ws.write_file("checks/test_main.txt", "test_farewell farewell bye\ntest_greeting greeting hello\n")
+    ws.replace_in_file("app/settings.txt", "count=3", "count=4")
+    report = ws.run_tests()
+    assert report.splitlines()[0] == "completed in 0.0 s: 3 tests, 1 passed, 2 failed"
+    assert "- test_main::test_greeting (new, or was not passing on the original code)" in report
+    assert "- test_other::test_count (PASSED on the original code)" in report
+    assert "test_farewell" not in report
+
+
+def test_run_tests_says_when_everything_passes(ws):
+    assert ws.run_tests() == "completed in 0.0 s: 2 tests, 2 passed, 0 failed\n"
+
+
+def test_run_tests_can_run_chosen_files(ws):
+    report = ws.run_tests(["checks/test_other.txt"])
+    assert report == "completed in 0.0 s: 1 tests, 1 passed, 0 failed\n"
+    assert ws.rt.runner.calls[-1] == ("agent-tests", ("checks/test_other.txt",))
+    with pytest.raises(WorkspaceError, match="no such file"):
+        ws.run_tests(["checks/test_missing.txt"])
+    with pytest.raises(WorkspaceError):
+        ws.run_tests(["../outside.txt"])
+
+
+def test_run_tests_works_on_a_copy_that_is_thrown_away(ws):
+    seen = []
+    original = ws.rt.runner.run
+
+    def spy(recipe, tree, base, **kwargs):
+        seen.append(tree.path)
+        (tree.path / "junk.txt").write_text("left behind by a test")
+        return original(recipe, tree, base, **kwargs)
+
+    ws.rt.runner.run = spy
+    ws.write_file("checks/test_new.txt", "test_new count 3\n")
+    ws.run_tests()
+    agent_run = seen[-1]
+    assert agent_run != ws.tree.path and not agent_run.exists()
+    assert ws.tree.changed_files() == ["checks/test_new.txt"]
+
+
+def test_run_tests_explains_a_run_that_did_not_finish(ws):
+    ws.rt.baselines.get(ws.recipe, ws.base_commit)
+    ws.rt.runner.run_status["agent-tests"] = ["timeout"]
+    report = ws.run_tests()
+    assert report.startswith("the test run did not finish: timeout") and "fake run of" in report
