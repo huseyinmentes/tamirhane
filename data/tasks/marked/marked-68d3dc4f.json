@@ -1,0 +1,19 @@
+{
+  "id": "marked-68d3dc4f",
+  "recipe": "marked",
+  "fix_commit": "68d3dc4fd94350b3af75222f6b46c26cc083b211",
+  "base_commit": "2aaa8b6b6e50d15f244be6d55fd54ec5f29d2bcb",
+  "date": "2026-12-21",
+  "subject": "fix: let a both-flanking run skipped by rules 9-10 open its own span (#4303)",
+  "statement": "Emphasis: a `**` run that is skipped as a closer can no longer open its own strong span\n\nIn `*a**b**` the first `**` sits between two letters, so it can both open and close. It cannot close the leading `*` (CommonMark rules 9 and 10, the \"multiple of 3\" rule), but it must still be available as an opener for the final `**`. marked loses it, and the output differs from the CommonMark reference implementation.\n\n```js\nimport { marked } from 'marked';\n\nmarked.parse('*a**b**');     // expected: <p>*a<strong>b</strong></p>\nmarked.parse('*a**b***');    // expected: <p><em>a<strong>b</strong></em></p>\nmarked.parse('*a**b** c*');  // expected: <p><em>a<strong>b</strong> c</em></p>\n```\n\nA run with no matching closer stays literal as before: `*a**b*` gives `<p><em>a**b</em></p>`.\n",
+  "test_files": [
+    "test/specs/new/em_both_flanking_strong_opener.html",
+    "test/specs/new/em_both_flanking_strong_opener.md"
+  ],
+  "src_files": [
+    "src/Tokenizer.ts"
+  ],
+  "fail_to_pass": [
+    "em_both_flanking_strong_opener > em_both_flanking_strong_opener should pass"
+  ]
+}

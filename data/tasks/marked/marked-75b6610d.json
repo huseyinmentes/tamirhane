@@ -1,0 +1,21 @@
+{
+  "id": "marked-75b6610d",
+  "recipe": "marked",
+  "fix_commit": "75b6610d14ed1e2e65e2d96fd486b4b9644d97f1",
+  "base_commit": "507b647b0c2ce4d574c1c57878a9e705f2d1907e",
+  "date": "2026-12-14",
+  "subject": "fix: walk extension child tokens using the current parse options (#4399)",
+  "statement": "`walkTokens` ignores the child tokens of extensions that are passed for a single call\n\nAn extension can declare `childTokens` so that `walkTokens` also visits tokens stored under custom properties. This works when the extension is installed with `marked.use()`. It does not work when the extensions are given in the options of one `parse()` / `parseInline()` call: the walk uses the instance defaults instead of the options of the current call, so the custom child tokens are never visited.\n\n```js\nimport { Marked } from 'marked';\n\nconst custom = new Marked({\n  extensions: [{\n    name: 'mention',\n    level: 'inline',\n    childTokens: ['label'],\n    tokenizer(src) {\n      if (src.startsWith('@user')) {\n        return { type: 'mention', raw: '@user', label: this.lexer.inlineTokens('user') };\n      }\n    },\n    renderer(token) {\n      return this.parser.parseInline(token.label);\n    },\n  }],\n});\n\nconst marked = new Marked();\nconst options = {\n  extensions: custom.defaults.extensions,\n  walkTokens(token) {\n    if (token.type === 'text') token.text = token.text.toUpperCase();\n  },\n};\n\nmarked.parse('**@user**', options);\n// actual:   <p><strong>user</strong></p>\n// expected: <p><strong>USER</strong></p>\n```\n\nExpected behaviour: the walk uses the extensions of the current call. That must hold for `parse` and `parseInline`, with `async: true` as well as synchronously, and wherever the token sits (inside a list item, inside table header and body cells). A later call without these options is not affected: `marked.parseInline('@user')` still returns `@user`.\n\nTwo details that must hold after the change:\n\n- An explicit `extensions: undefined` in the options of a call means \"no extensions for this call\"; the instance defaults must not be used for the walk in that case. With `custom.defaults.extensions = { renderers: {}, childTokens: { paragraph: ['missing'] } }`, the call `custom.parse('hello', { extensions: undefined, walkTokens })` (same `walkTokens` as above) returns `<p>HELLO</p>\\n` and does not throw.\n- Only the extension's own `childTokens` entries count. A token whose `type` is the name of an inherited object property, such as `toString` or `constructor`, has no child token list: with `custom.defaults.extensions = { renderers: {}, childTokens: {} }`, walking two tokens of those types, each with one text token in `tokens`, and returning `token.type` from the callback gives `['toString', 'text', 'constructor', 'text']`.\n\nThe signature and return value of the public `walkTokens(tokens, callback)` must stay as they are.\n",
+  "test_files": [
+    "test/unit/marked.test.js"
+  ],
+  "src_files": [
+    "src/Instance.ts"
+  ],
+  "fail_to_pass": [
+    "marked unit > walkTokens > should ignore inherited childTokens entries",
+    "marked unit > walkTokens > should respect explicitly undefined per-call extensions",
+    "marked unit > walkTokens > should walk childTokens from per-call extensions (async: false)",
+    "marked unit > walkTokens > should walk childTokens from per-call extensions (async: true)"
+  ]
+}

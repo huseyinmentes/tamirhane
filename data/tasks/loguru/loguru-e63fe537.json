@@ -1,0 +1,18 @@
+{
+  "id": "loguru-e63fe537",
+  "recipe": "loguru",
+  "fix_commit": "e63fe53769b66cc9ae0a89835cadbbfb94ba5b76",
+  "base_commit": "089ab3674cdc3af55f9dea14a67af3e3583d9ee1",
+  "date": "2026-12-24",
+  "subject": "Fix non-ASCII digit handling in `parse_day()` (#1595)",
+  "statement": "Weekday strings with a non-decimal digit crash with a raw ValueError\n\nA weekday can be written as \"w0\" ... \"w6\" (for example in the `rotation` argument of a file sink). When the character after the \"w\" is a Unicode digit that is not a decimal digit, such as SUPERSCRIPT TWO (U+00B2), parsing crashes inside `int()`:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'\n```\n\nExpected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise.\n\nDecimal digits of other scripts must keep working: `parse_day(\"w\\u0966\")` (DEVANAGARI DIGIT ZERO) returns `0` and `parse_day(\"w\\u0967\")` returns `1`.\n",
+  "test_files": [
+    "tests/test_string_parsers.py"
+  ],
+  "src_files": [
+    "loguru/_string_parsers.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\xb2-None]"
+  ]
+}

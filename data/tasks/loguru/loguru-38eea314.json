@@ -1,0 +1,20 @@
+{
+  "id": "loguru-38eea314",
+  "recipe": "loguru",
+  "fix_commit": "38eea314bd2e8bffa6700aa15d91e5e70b498662",
+  "base_commit": "649335816df493b90aff379996c120cde5d1392f",
+  "date": "2026-12-04",
+  "subject": "Fix chained exceptions missing when the exception is falsy (#1567)",
+  "statement": "The chain of causes is missing from the traceback when the logged exception is falsy\n\nWhen the exception being formatted evaluates to `False` (its class defines `__bool__` returning `False`, for instance), loguru prints only that exception. The exceptions it was raised from (`__cause__`) or during (`__context__`) are left out.\n\n```python\nimport sys\nfrom loguru import logger\n\nlogger.remove()\nlogger.add(sys.stderr, format=\"\", diagnose=False, backtrace=False, colorize=False)\n\n\nclass FalsyError(Exception):\n    def __bool__(self):\n        return False\n\n\ndef cause():\n    try:\n        1 / 0\n    except ZeroDivisionError as e:\n        raise FalsyError(\"Explicit\") from e\n\n\ndef context():\n    try:\n        1 / 0\n    except ZeroDivisionError:\n        raise FalsyError(\"Implicit\")\n\n\nwith logger.catch():\n    cause()\n\nwith logger.catch():\n    context()\n```\n\nActual output: two tracebacks that show only `FalsyError: Explicit` and `FalsyError: Implicit`.\n\nExpected output: the same as for a normal exception class. The first traceback starts with the `ZeroDivisionError: division by zero` traceback, then the line `The above exception was the direct cause of the following exception:`, then the `FalsyError: Explicit` traceback. The second one has the `ZeroDivisionError` traceback, then `During handling of the above exception, another exception occurred:`, then `FalsyError: Implicit`.\n",
+  "test_files": [
+    "tests/exceptions/output/others/falsy_exception_chaining.txt",
+    "tests/exceptions/source/others/falsy_exception_chaining.py",
+    "tests/test_exceptions_formatting.py"
+  ],
+  "src_files": [
+    "loguru/_better_exceptions.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_exceptions_formatting::test_exception_others[falsy_exception_chaining]"
+  ]
+}

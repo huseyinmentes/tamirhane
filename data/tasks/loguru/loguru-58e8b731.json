@@ -1,0 +1,21 @@
+{
+  "id": "loguru-58e8b731",
+  "recipe": "loguru",
+  "fix_commit": "58e8b7318efee74eb226b516ac626fcca54cacfe",
+  "base_commit": "54a8986954c0d611606e7ce10f22a9c07192daeb",
+  "date": "2026-11-24",
+  "subject": "Fix size parsing of \"1EB\" treating \"E\" as exponent marker",
+  "statement": "Sizes in exabytes cannot be parsed when there is no space before the unit\n\n`\"1 EB\"` is understood, `\"1EB\"` is not: the `E` of the unit is read as the exponent marker of the number.\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_size(\"1 EB\")   # 1e18\n_string_parsers.parse_size(\"1EB\")    # ValueError: Invalid float value while parsing size: '1E'\n_string_parsers.parse_size(\"1EiB\")   # ValueError\n```\n\nThe same happens for `logger.add(\"file.log\", rotation=\"1EB\")`.\n\nExpected behaviour: `parse_size(\"1EB\")` is `1e18` and `parse_size(\"1EiB\")` is `1024**6`. Numbers that really use an exponent must keep working, also directly in front of the exabyte unit: `parse_size(\"1.5e1 KB\")` is `15000`, `parse_size(\"1.5e1EB\")` is `1.5e19` and `parse_size(\"1e-1EB\")` is `1e17`.\n",
+  "test_files": [
+    "tests/test_string_parsers.py"
+  ],
+  "src_files": [
+    "loguru/_string_parsers.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_string_parsers::test_parse_size[1.5e1EB-1.5e+19]",
+    "tests.test_string_parsers::test_parse_size[1EB-1e+18]",
+    "tests.test_string_parsers::test_parse_size[1EiB-1152921504606846976]",
+    "tests.test_string_parsers::test_parse_size[1e-1EB-1e+17]"
+  ]
+}

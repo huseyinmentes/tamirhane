@@ -1,0 +1,19 @@
+{
+  "id": "loguru-b2e6ac85",
+  "recipe": "loguru",
+  "fix_commit": "b2e6ac85a005c002ac9c057964a8a602cd14b734",
+  "base_commit": "e695c954089944fcd47a6e866fd25fe3fccb9ea8",
+  "date": "2026-11-26",
+  "subject": "Fix rotation strings such as \"5 PM\" being parsed as durations (#1556)",
+  "statement": "Rotation times such as \"1 PM\" are rejected as invalid durations\n\nA file sink accepts a time of day for `rotation`, and `\"1:30 PM\"` works. A time given as an hour with AM/PM only does not:\n\n```python\nfrom loguru import logger\n\nlogger.add(\"file.log\", rotation=\"1 PM\")\n# ValueError: Invalid unit value while parsing duration: 'PM'\n\nlogger.add(\"file.log\", rotation=\"12 am\")\n# ValueError: Invalid unit value while parsing duration: 'am'\n```\n\nThe string looks like \"number followed by a unit\", so it is taken for a duration and never tried as a time of day.\n\nExpected behaviour: `rotation=\"1 PM\"` rotates the file every day at 13:00 and `rotation=\"12 am\"` every day at midnight, exactly like `\"13:00\"` and `\"00:00\"`. Real durations (`\"1 h\"`, `\"2 days\"`), sizes (`\"500 MB\"`), frequencies (`\"daily\"`) and weekdays (`\"w0\"`) must behave as before.\n",
+  "test_files": [
+    "tests/test_filesink_rotation.py"
+  ],
+  "src_files": [
+    "loguru/_file_sink.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_filesink_rotation::test_time_rotation[1 PM-hours6]",
+    "tests.test_filesink_rotation::test_time_rotation[12 am-hours7]"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "loguru-5a371fa0",
+  "recipe": "loguru",
+  "fix_commit": "5a371fa0ee42d884aaa761906bd4b842f6037c61",
+  "base_commit": "24e0d718e2447fd704629c50f42e1f763131b259",
+  "date": "2026-12-07",
+  "subject": "Fix `parse_time` rejecting 12-hour times without space before AM/PM (#1573)",
+  "statement": "12-hour times are only understood with exactly one space before AM/PM\n\nTimes of day such as `\"1:30 PM\"` or `\"12 am\"` are accepted (for example for `rotation`), but the same times written without the space, or with more than one space, are rejected:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_time(\"12 am\")    # datetime.time(0, 0)\n_string_parsers.parse_time(\"12am\")     # ValueError: Unrecognized format while parsing time: '12am'\n_string_parsers.parse_time(\"5:30pm\")   # ValueError\n_string_parsers.parse_time(\"11:04:05.6PM\")  # ValueError\n_string_parsers.parse_time(\"12  am\")   # ValueError\n```\n\nThe same happens through the public API: `logger.add(\"file.log\", rotation=\"1:30pm\")` fails, while `rotation=\"1:30 PM\"` works.\n\nExpected behaviour: whitespace before the AM/PM marker is optional and may be of any length. `parse_time(\"12am\")` is `datetime.time(0)`, `parse_time(\"5:30pm\")` is `datetime.time(17, 30)`, `parse_time(\"11:04:05pm\")` is `datetime.time(23, 4, 5)`, `parse_time(\"11:04:05.6PM\")` is `datetime.time(23, 4, 5, 600000)` and `parse_time(\"12  am\")` is `datetime.time(0)`. A file sink with `rotation=\"12am\"` or `rotation=\"1:30pm\"` rotates at the same moments as with `\"12 am\"` and `\"1:30 PM\"`.\n",
+  "test_files": [
+    "tests/test_filesink_rotation.py",
+    "tests/test_string_parsers.py"
+  ],
+  "src_files": [
+    "loguru/_string_parsers.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_filesink_rotation::test_time_rotation[12am-hours8]",
+    "tests.test_filesink_rotation::test_time_rotation[1:30pm-hours9]",
+    "tests.test_string_parsers::test_parse_time[11:04:05.6PM-expected11]",
+    "tests.test_string_parsers::test_parse_time[11:04:05pm-expected9]",
+    "tests.test_string_parsers::test_parse_time[12am-expected5]",
+    "tests.test_string_parsers::test_parse_time[5:30pm-expected7]"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "loguru-cfa245dc",
+  "recipe": "loguru",
+  "fix_commit": "cfa245dc29ca09ed9f325e726eb5dbb7243d6ad3",
+  "base_commit": "5c87bd49b2c7f7ff439105ac7befa8b70b9f7be0",
+  "date": "2026-12-21",
+  "subject": "Fix traceback of f-strings containing named Unicode escapes (#1577)",
+  "statement": "Traceback highlighting is shifted on lines that contain f-strings with named Unicode escapes\n\nWith `diagnose=True` and `colorize=True`, a traceback line containing an f-string with a named Unicode escape such as `\\N{BULLET}` is formatted wrongly on Python 3.12 and later: from the escape onwards the colours are applied at the wrong columns, and the `└` annotations under the line point at the wrong place.\n\n```python\nimport sys\nfrom loguru import logger\n\nlogger.remove()\nlogger.add(sys.stderr, format=\"\", colorize=True, backtrace=False, diagnose=True)\n\n\ndef named_escapes():\n    f\"\\N{BULLET}\" + f\"\\N{DEGREE SIGN}\\N{BULLET}\" + f\"{{ \\N{BULLET} }}\" and divide_by_zero()\n\n\ndef divide_by_zero():\n    f\"\\N{BULLET} {1 / 0}\"\n\n\nwith logger.catch():\n    named_escapes()\n```\n\nExpected behaviour: the line is highlighted exactly as it would be without the named escapes. Every string part is coloured as a string, `+` and `and` as operators, and the annotation `└ <function divide_by_zero at 0x...>` sits under the first character of `divide_by_zero`. In the last frame, `{1 / 0}` is highlighted as code (braces, numbers and operator), not as part of the string.\n\nDoubled braces must keep working, also next to backslashes. These lines must be highlighted correctly too:\n\n```python\nrf\"\\N{{BULLET}}\" + f\"\\\\N{{BULLET}}\" + f\"\\\\\\N{BULLET}\" and some_function()\nrf\"\\N{{\" + f\"\\\\N{{\" and some_function()\n```\n\nIn the first two strings of each line `\\N` is not a named escape (raw string, or escaped backslash), so `{{` and `}}` are ordinary doubled braces there; in `f\"\\\\\\N{BULLET}\"` it is one.\n",
+  "test_files": [
+    "tests/exceptions/output/modern/f_string_named_unicode.txt",
+    "tests/exceptions/source/modern/f_string_named_unicode.py",
+    "tests/test_exceptions_formatting.py"
+  ],
+  "src_files": [
+    "loguru/_better_exceptions.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_exceptions_formatting::test_exception_modern[f_string_named_unicode-minimum_python_version18]"
+  ]
+}

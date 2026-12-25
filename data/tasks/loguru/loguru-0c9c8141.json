@@ -1,0 +1,18 @@
+{
+  "id": "loguru-0c9c8141",
+  "recipe": "loguru",
+  "fix_commit": "0c9c8141f065cea8be9fa83153b1cb076be778f7",
+  "base_commit": "5a371fa0ee42d884aaa761906bd4b842f6037c61",
+  "date": "2026-12-09",
+  "subject": "Fix falsy `BaseException` instances ignored by `.opt(exception=...)` (#1576)",
+  "statement": "`logger.opt(exception=exc)` logs no traceback when the exception object is falsy\n\nIf an exception instance evaluates to `False` (for example because its class defines `__bool__` or `__len__`), passing it to `opt(exception=...)` is treated as \"no exception\" and the traceback is silently dropped:\n\n```python\nfrom loguru import logger\n\n\nclass FalsyError(Exception):\n    def __bool__(self):\n        return False\n\n\ntry:\n    raise FalsyError(\"boom\")\nexcept FalsyError as exc:\n    logger.opt(exception=exc).error(\"failed\")\n```\n\nActual output: only the message `failed`.\n\nExpected output: the message followed by the traceback, whose last line is `FalsyError: boom`, exactly as for any other exception instance.\n\n`exception=False`, `exception=None` and `exception=()` must keep meaning \"do not log an exception\", even when the call is made inside an `except` block.\n",
+  "test_files": [
+    "tests/test_opt.py"
+  ],
+  "src_files": [
+    "loguru/_logger.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_opt::test_exception_falsy_instance"
+  ]
+}

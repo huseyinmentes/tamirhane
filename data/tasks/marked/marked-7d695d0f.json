@@ -1,0 +1,23 @@
+{
+  "id": "marked-7d695d0f",
+  "recipe": "marked",
+  "fix_commit": "7d695d0faed13c37babd4b5933c0e87a3b43ff3a",
+  "base_commit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+  "date": "2026-12-15",
+  "subject": "fix: keep balanced parentheses in GFM autolinks (#4323)",
+  "statement": "GFM autolinks cut off balanced parentheses, and trailing entities make them slow\n\nAn extended autolink (a bare URL in GFM mode) ends at the wrong place when the URL contains parentheses. It stops at a `(` that has no `)` after it, and it loses its last `)` when parentheses are nested:\n\n```js\nimport { marked } from 'marked';\n\nmarked.parse('https://example.com/app?_g=(time:(from:now-15m,to:now))');\n// actual: the link ends before the final \")\"\n// expected: the whole URL is the link:\n// <p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\n```\n\nExpected behaviour is what the GFM spec describes: a trailing `)` is left out of the link only while the link has more closing than opening parentheses.\n\n| Markdown | Link target | Text left after the link |\n| --- | --- | --- |\n| `(see https://example.com/app?_g=(time:(from:now-15m,to:now)))` | `https://example.com/app?_g=(time:(from:now-15m,to:now))` | `)` |\n| `http://example.com/a(b` | `http://example.com/a(b` | |\n| `www.example.com/a(b c` | `http://www.example.com/a(b` (shown as `www.example.com/a(b`) | ` c` |\n| `http://example.com/a(b))` | `http://example.com/a(b)` | `)` |\n| `http://example.com/a)b(c)` | `http://example.com/a)b(c` | `)` |\n\nTrailing punctuation and a trailing entity reference such as `&amp;` are still not part of the link.\n\nSecond problem: the end of the link is found by re-scanning the whole link once for every trailing piece that is removed, which is quadratic. A URL followed by 20,000 entity references, ``'http://a.b/' + '&a;'.repeat(20000)``, takes far too long. It must be handled in about linear time and give `<p><a href=\"http://a.b/\">http://a.b/</a>` followed by the 20,000 `&a;` as text.\n",
+  "test_files": [
+    "test/specs/new/autolink_parentheses.html",
+    "test/specs/new/autolink_parentheses.md",
+    "test/specs/redos/quadratic_autolink_trailing.cjs"
+  ],
+  "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts",
+    "src/rules.ts"
+  ],
+  "fail_to_pass": [
+    "autolink_parentheses > autolink_parentheses should pass",
+    "quadratic_autolink_trailing[0] > quadratic_autolink_trailing[0] should pass"
+  ]
+}

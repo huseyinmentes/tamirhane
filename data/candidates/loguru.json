@@ -1,0 +1,260 @@
+{
+ "recipe": "loguru",
+ "repo_url": "https://github.com/Delgan/loguru",
+ "upstream_head": "4633610b8b1c9323c1676605a449ac4d9ab6d866",
+ "since": "2026-10-01",
+ "limit": 10,
+ "max_seconds": 90.0,
+ "max_src_lines": 100,
+ "excluded": [],
+ "candidates": [
+  {
+   "fix_commit": "e63fe53769b66cc9ae0a89835cadbbfb94ba5b76",
+   "date": "2026-12-24",
+   "subject": "Fix non-ASCII digit handling in `parse_day()` (#1595)",
+   "src_files": [
+    "loguru/_string_parsers.py"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "tests/test_string_parsers.py"
+   ],
+   "result": "ok",
+   "task": "loguru-e63fe537"
+  },
+  {
+   "fix_commit": "089ab3674cdc3af55f9dea14a67af3e3583d9ee1",
+   "date": "2026-12-24",
+   "subject": "Fix non-ASCII digit handling in color tags (#1596)",
+   "src_files": [
+    "loguru/_colorizer.py"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "tests/test_ansimarkup_extended.py"
+   ],
+   "result": "ok",
+   "task": "loguru-089ab367"
+  },
+  {
+   "fix_commit": "cfa245dc29ca09ed9f325e726eb5dbb7243d6ad3",
+   "date": "2026-12-21",
+   "subject": "Fix traceback of f-strings containing named Unicode escapes (#1577)",
+   "src_files": [
+    "loguru/_better_exceptions.py"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "tests/exceptions/output/modern/f_string_named_unicode.txt",
+    "tests/exceptions/source/modern/f_string_named_unicode.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "result": "ok",
+   "task": "loguru-cfa245dc"
+  },
+  {
+   "fix_commit": "5c87bd49b2c7f7ff439105ac7befa8b70b9f7be0",
+   "date": "2026-12-21",
+   "subject": "Fix catastrophic backtracking when parsing duration (#1582)",
+   "src_files": [
+    "loguru/_string_parsers.py"
+   ],
+   "src_lines": 16,
+   "test_files": [
+    "tests/test_string_parsers.py"
+   ],
+   "result": "too_slow",
+   "task": null
+  },
+  {
+   "fix_commit": "b99159b37b7bae671379017113f477ef53f18996",
+   "date": "2026-12-20",
+   "subject": "Skip elapsed fixed rotation intervals in constant time (#1586)",
+   "src_files": [
+    "loguru/_file_sink.py"
+   ],
+   "src_lines": 14,
+   "test_files": [
+    "tests/test_filesink_rotation.py"
+   ],
+   "result": "tests_pass_without_fix",
+   "task": null
+  },
+  {
+   "fix_commit": "0c9c8141f065cea8be9fa83153b1cb076be778f7",
+   "date": "2026-12-09",
+   "subject": "Fix falsy `BaseException` instances ignored by `.opt(exception=...)` (#1576)",
+   "src_files": [
+    "loguru/_logger.py"
+   ],
+   "src_lines": 9,
+   "test_files": [
+    "tests/test_opt.py"
+   ],
+   "result": "ok",
+   "task": "loguru-0c9c8141"
+  },
+  {
+   "fix_commit": "5a371fa0ee42d884aaa761906bd4b842f6037c61",
+   "date": "2026-12-07",
+   "subject": "Fix `parse_time` rejecting 12-hour times without space before AM/PM (#1573)",
+   "src_files": [
+    "loguru/_string_parsers.py"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "tests/test_filesink_rotation.py",
+    "tests/test_string_parsers.py"
+   ],
+   "result": "ok",
+   "task": "loguru-5a371fa0"
+  },
+  {
+   "fix_commit": "38eea314bd2e8bffa6700aa15d91e5e70b498662",
+   "date": "2026-12-04",
+   "subject": "Fix chained exceptions missing when the exception is falsy (#1567)",
+   "src_files": [
+    "loguru/_better_exceptions.py"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "tests/exceptions/output/others/falsy_exception_chaining.txt",
+    "tests/exceptions/source/others/falsy_exception_chaining.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "result": "ok",
+   "task": "loguru-38eea314"
+  },
+  {
+   "fix_commit": "b5efa30e7e26090439e1b28e878026fb0b244ad8",
+   "date": "2026-11-29",
+   "subject": "Fix `opt(colors=True)` rejecting key/attributes on unnumbered fields (#1560)",
+   "src_files": [
+    "loguru/_colorizer.py"
+   ],
+   "src_lines": 19,
+   "test_files": [
+    "tests/test_opt.py"
+   ],
+   "result": "ok",
+   "task": "loguru-b5efa30e"
+  },
+  {
+   "fix_commit": "b2e6ac85a005c002ac9c057964a8a602cd14b734",
+   "date": "2026-11-26",
+   "subject": "Fix rotation strings such as \"5 PM\" being parsed as durations (#1556)",
+   "src_files": [
+    "loguru/_file_sink.py"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "tests/test_filesink_rotation.py"
+   ],
+   "result": "ok",
+   "task": "loguru-b2e6ac85"
+  },
+  {
+   "fix_commit": "58e8b7318efee74eb226b516ac626fcca54cacfe",
+   "date": "2026-11-24",
+   "subject": "Fix size parsing of \"1EB\" treating \"E\" as exponent marker",
+   "src_files": [
+    "loguru/_string_parsers.py"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "tests/test_string_parsers.py"
+   ],
+   "result": "ok",
+   "task": "loguru-58e8b731"
+  },
+  {
+   "fix_commit": "a3cdbeb0bc91af69810424c7249928447e365037",
+   "date": "2026-11-21",
+   "subject": "Fix incomplete tracebacks of BaseExceptionGroup errors (#1543)",
+   "src_files": [
+    "loguru/_better_exceptions.py"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "tests/exceptions/output/modern/grouped_base_exception.txt",
+    "tests/exceptions/source/modern/grouped_base_exception.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "result": "ok",
+   "task": "loguru-a3cdbeb0"
+  },
+  {
+   "fix_commit": "896978884eb8411bb374621ea0c5a0f018cc31ed",
+   "date": "2026-11-21",
+   "subject": "Fix unrecoverable invalid state of rotated file on close failure",
+   "src_files": [
+    "loguru/_file_sink.py"
+   ],
+   "src_lines": 17,
+   "test_files": [
+    "tests/test_filesink_rotation.py"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "f85a973c06d73e3dc9affe8a95e507c1ecf175d9",
+   "date": "2026-11-11",
+   "subject": "Fix formatting of truncated \"ExceptionGroup\" to match traceback (#1541)",
+   "src_files": [
+    "loguru/_better_exceptions.py"
+   ],
+   "src_lines": 12,
+   "test_files": [
+    "tests/exceptions/output/modern/grouped_max_length_nested.txt",
+    "tests/exceptions/source/modern/grouped_max_length_nested.py",
+    "tests/test_exceptions_formatting.py"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "26fc3e4a15f2a24d363c62b89c4d8651e4fdfb94",
+   "date": "2026-11-06",
+   "subject": "Fix logger.parse() decoding paths with the locale encoding (#1540)",
+   "src_files": [
+    "loguru/_logger.py"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "tests/test_parse.py"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "4e7762bcb44862fce877b1f90f19063834509575",
+   "date": "2026-11-03",
+   "subject": "Fix greedy regex causing quadratic scans and possible reDoS (#1538)",
+   "src_files": [
+    "loguru/_colorizer.py",
+    "loguru/_logger.py"
+   ],
+   "src_lines": 5,
+   "test_files": [
+    "tests/test_add_option_colorize.py"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "bce5dfd3b435b1d1658507d7e095ad7a9919bf1c",
+   "date": "2026-10-17",
+   "subject": "Fix thread/process info in standard handlers with `enqueue=True` (#1529)",
+   "src_files": [
+    "loguru/_simple_sinks.py"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "tests/test_standard_handler.py"
+   ],
+   "result": "not_needed",
+   "task": null
+  }
+ ]
+}

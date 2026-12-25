@@ -1,0 +1,23 @@
+{
+  "id": "loguru-089ab367",
+  "recipe": "loguru",
+  "fix_commit": "089ab3674cdc3af55f9dea14a67af3e3583d9ee1",
+  "base_commit": "c3e4e602a056c3d4b8aa5cb858632157ef2bc38b",
+  "date": "2026-12-24",
+  "subject": "Fix non-ASCII digit handling in color tags (#1596)",
+  "statement": "Colour tags written with non-ASCII digits give broken escape codes or a raw `int()` error\n\nColour markup accepts 8-bit colours (`<fg 200>`) and RGB colours (`<bg 0,1,2>`). Two problems appear when the numbers are not written with ASCII digits.\n\n1. Decimal digits of another script are accepted, but they are copied into the escape sequence as they are. With DEVANAGARI DIGIT ZERO (U+0966):\n\n```python\nfrom loguru import logger\nimport sys\n\nlogger.remove()\nlogger.add(sys.stderr, colorize=True, format=\"{message}\")\nlogger.opt(colors=True).info(\"<fg \\u0966>1</fg \\u0966>\")\nlogger.opt(colors=True).info(\"<bg \\u0966,1,2>1</bg \\u0966,1,2>\")\n```\n\nThe first message should start with `\\x1b[38;5;0m` and the second with `\\x1b[48;2;0;1;2m`. Instead the Devanagari character ends up inside the escape sequence, which no terminal understands.\n\n2. Characters that are digits but not decimal digits, such as SUPERSCRIPT TWO (U+00B2), crash with `ValueError: invalid literal for int() with base 10: '²'`:\n\n```python\nlogger.opt(colors=True).info(\"<fg \\u00b2>1</fg \\u00b2>\")\nlogger.opt(colors=True).info(\"<fg 0,\\u00b2,255>1</fg 0,\\u00b2,255>\")\n```\n\nExpected behaviour: these are not colours at all, so they must be rejected like any other unknown tag, with the usual error:\n\n```\nValueError: Tag \"<fg ²>\" does not correspond to any known color directive, make sure you have not misspelled it (or prepend '\\' to escape it)\n```\n",
+  "test_files": [
+    "tests/test_ansimarkup_extended.py"
+  ],
+  "src_files": [
+    "loguru/_colorizer.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_ansimarkup_extended::test_invalid_8bit[False-<fg \\xb2>1</fg \\xb2>]",
+    "tests.test_ansimarkup_extended::test_invalid_8bit[True-<fg \\xb2>1</fg \\xb2>]",
+    "tests.test_ansimarkup_extended::test_invalid_rgb[False-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]",
+    "tests.test_ansimarkup_extended::test_invalid_rgb[True-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]",
+    "tests.test_ansimarkup_extended::test_rgb_colors[<bg \\u0966,1,2>1</bg \\u0966,1,2>-\\x1b[48;2;0;1;2m1\\x1b[0m]",
+    "tests.test_ansimarkup_extended::test_rgb_colors[<fg \\u0966>1</fg \\u0966>-\\x1b[38;5;0m1\\x1b[0m]"
+  ]
+}

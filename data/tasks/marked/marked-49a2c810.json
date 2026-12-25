@@ -1,0 +1,19 @@
+{
+  "id": "marked-49a2c810",
+  "recipe": "marked",
+  "fix_commit": "49a2c810717dd96ddace164e133ba10d82e6fb61",
+  "base_commit": "7d1bd55853ecbb024e1f6fd296ec52985ee7b698",
+  "date": "2026-12-22",
+  "subject": "fix: let strikethrough open after * or _ delimiters (#4387)",
+  "statement": "Strikethrough does not open directly after a `*` or `_` character\n\nWith `gfm: true`, `~~text~~` (and `~text~`) is not turned into `<del>` when the opening tildes come right after a `*` or `_` and the struck text starts with punctuation such as `\"` or `(`. The asterisk or underscore is punctuation, so the tildes are left-flanking and must be able to open.\n\n```js\nimport { marked } from 'marked';\n\nmarked.parse('*~~\"hello\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>\nmarked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>\nmarked.parse('**~~\"hello\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>\nmarked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>\nmarked.parse('a_~~\"foo\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>\nmarked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>\n```\n\nIt must also work when the delimiter before the tildes is escaped or is part of a longer run, for example `a\\___~~(foo)~~` gives `<p>a___<del>(foo)</del></p>` and `a\\**~~(foo)~~` gives `<p>a**<del>(foo)</del></p>`.\n\nWhat must not change: when the character before the tildes is a letter or digit, tildes followed by punctuation do not open. `a~~(foo)~~`, `a_b~~(foo)~~` and `a*b~~(foo)~~` stay as literal text.\n",
+  "test_files": [
+    "test/specs/new/del_after_em_delimiter.html",
+    "test/specs/new/del_after_em_delimiter.md"
+  ],
+  "src_files": [
+    "src/Tokenizer.ts"
+  ],
+  "fail_to_pass": [
+    "del_after_em_delimiter > del_after_em_delimiter should pass"
+  ]
+}

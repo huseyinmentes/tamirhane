@@ -1,0 +1,19 @@
+{
+  "id": "marked-e9e66277",
+  "recipe": "marked",
+  "fix_commit": "e9e66277c31957bec31f4f28236d9b18ee19c886",
+  "base_commit": "75b6610d14ed1e2e65e2d96fd486b4b9644d97f1",
+  "date": "2026-12-14",
+  "subject": "fix: keep bracket escapes intact while lexing link and image labels (#4401)",
+  "statement": "Escaped brackets inside link text or image alt text are treated as real brackets\n\nWhen the text of a link, or the alt text of an image, contains backslash-escaped brackets, the escapes are lost while the label is being lexed and the inner text is parsed as if the brackets were real. An escaped \"link\" inside a link then breaks the outer link.\n\n```js\nimport { marked } from 'marked';\n\nmarked.parse('[foo \\\\[bar\\\\](baz)](https://example.com/)');\n// expected: <p><a href=\"https://example.com/\">foo [bar](baz)</a></p>\n\nmarked.parse('![foo \\\\[bar\\\\](baz)](https://example.com/img.png)');\n// expected: <p><img src=\"https://example.com/img.png\" alt=\"foo [bar](baz)\"></p>\n\nmarked.parse('[\\\\[ref\\\\]](https://example.com/)\\n\\n[ref]: https://example.com/ref');\n// expected: <p><a href=\"https://example.com/\">[ref]</a></p>   (the escaped [ref] is not a reference link)\n```\n\n(In the snippets above every Markdown backslash is doubled because it is inside a JavaScript string; the Markdown source of the first one is `[foo \\[bar\\](baz)](https://example.com/)`.)\n\nThe same must hold in these situations:\n\n- reference style outer link: `[foo \\[bar\\](baz)][ref]` links to the definition of `ref` with the text `foo [bar](baz)`\n- emphasis around the escaped part: `[*\\[bar\\](baz)*](https://example.com/)` gives `<a href=\"https://example.com/\"><em>[bar](baz)</em></a>`\n- an image inside a link: `[![foo \\[bar\\](baz)](https://example.com/img.png)](https://example.com/)` gives a link that contains `<img src=\"https://example.com/img.png\" alt=\"foo [bar](baz)\">`\n\nThings that must not change:\n\n- an escaped backslash followed by a real bracket pair: `[a\\\\[b]](https://example.com/)` (Markdown: `[a\\\\[b]](...)`, that is `a`, an escaped backslash, then `[b]`) gives the link text `a\\[b]`, and the same text as alt for an image\n- backslashes inside raw HTML or an autolink in the label are not escapes: `[<span title=\"\\[\">x</span>](https://example.com/)` keeps `title=\"\\[\"`, and `![<https://example.com/\\[x\\]>](https://example.com/img.png)` has the alt text `https://example.com/\\[x\\]`\n",
+  "test_files": [
+    "test/specs/new/link_text_escaped_brackets.html",
+    "test/specs/new/link_text_escaped_brackets.md"
+  ],
+  "src_files": [
+    "src/Tokenizer.ts"
+  ],
+  "fail_to_pass": [
+    "link_text_escaped_brackets > link_text_escaped_brackets should pass"
+  ]
+}

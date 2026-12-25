@@ -1,0 +1,20 @@
+{
+  "id": "marked-5920c83e",
+  "recipe": "marked",
+  "fix_commit": "5920c83ed529aaf911cf3533ba2ac1862823e62d",
+  "base_commit": "0b4480e45ad790db7a7be84d9361a58162efadf9",
+  "date": "2026-12-15",
+  "subject": "fix: don't open underscore emphasis after a combining mark or format character (#4404)",
+  "statement": "Underscore emphasis opens after a combining mark or an invisible format character\n\nAn underscore that directly follows a combining mark (Arabic vowel signs, Indic vowel signs, a combining accent) or a format character (right-to-left mark U+200F, zero-width joiner U+200D) is treated as the start of emphasis. Those characters are neither whitespace nor punctuation, so the underscore is inside a word and must not open emphasis, just as in `a_b_`.\n\n```js\nimport { marked } from 'marked';\n\nmarked.parse('x\\u0301_y_');   // x + COMBINING ACUTE ACCENT; expected: <p>x\\u0301_y_</p> (no <em>)\nmarked.parse('a\\u200f_b_');   // RIGHT-TO-LEFT MARK;         expected: no <em>\nmarked.parse('a\\u200d_b_');   // ZERO WIDTH JOINER;          expected: no <em>\nmarked.parse('\\u0643\\u064e\\u062a\\u064e\\u0628\\u064e_\\u0642\\u0637\\u0629_');\n// Arabic word ending in a vowel sign (fatha, U+064E), then _word_; expected: no <em>, underscores stay\n```\n\nEmphasis that really starts at a word boundary must keep working: after a space (`\\u0643\\u062a\\u0628 _\\u0642\\u0637\\u0629_`) and after punctuation (`(_\\u0642\\u0637\\u0629_)`) the word between the underscores is wrapped in `<em>`.\n",
+  "test_files": [
+    "test/specs/new/em_underscore_after_mark.html",
+    "test/specs/new/em_underscore_after_mark.md"
+  ],
+  "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+  ],
+  "fail_to_pass": [
+    "em_underscore_after_mark > em_underscore_after_mark should pass"
+  ]
+}

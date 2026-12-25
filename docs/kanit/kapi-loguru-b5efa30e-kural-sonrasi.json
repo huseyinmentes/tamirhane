@@ -1,0 +1,117 @@
+{
+ "verdict": "pass",
+ "checks": [
+  {
+   "id": "hygiene",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "test_files": [
+     "tests/test_opt.py"
+    ],
+    "fix_files": [
+     "loguru/_colorizer.py"
+    ]
+   }
+  },
+  {
+   "id": "fails_before",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "repro_tests": [
+     "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]",
+     "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]",
+     "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]",
+     "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]",
+     "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]",
+     "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]",
+     "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[False]",
+     "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[True]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-True]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]",
+     "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
+    ],
+    "run_dir": "/home/user/tamirhane/var/runs/20261225-013059-fails-before-eff74e57",
+    "duration_s": 2.12,
+    "tests_run": 168,
+    "log_tail": "rgs0-1-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[True]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]\n16 failed, 152 passed in 1.22s\n"
+   }
+  },
+  {
+   "id": "passes_with_fix",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "runs": [
+     {
+      "run_dir": "/home/user/tamirhane/var/runs/20261225-013101-passes-1-781378fd",
+      "duration_s": 1.57,
+      "tests_run": 168,
+      "log_tail": "........................................................................ [ 42%]\n........................................................................ [ 85%]\n........................                                                 [100%]\n168 passed in 0.78s\n"
+     },
+     {
+      "run_dir": "/home/user/tamirhane/var/runs/20261225-013103-passes-2-1eb2d327",
+      "duration_s": 1.57,
+      "tests_run": 168,
+      "log_tail": "........................................................................ [ 42%]\n........................................................................ [ 85%]\n........................                                                 [100%]\n168 passed in 0.78s\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "fails_when_reverted",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "run_dir": "/home/user/tamirhane/var/runs/20261225-013105-reverted-66eeb01a",
+    "duration_s": 1.97,
+    "tests_run": 168,
+    "log_tail": "rgs0-1-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]\nFAILED tests/test_opt.py::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[True]\nFAILED tests/test_opt.py::test_colors_treat_non_decimal_digit_as_named_field[False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]\n16 failed, 152 passed in 1.19s\n"
+   }
+  },
+  {
+   "id": "no_regressions",
+   "status": "pass",
+   "reason": "",
+   "details": {
+    "passed_before": 1750,
+    "flaky": [],
+    "removed_by_test_patch": [
+     "tests.test_opt::test_colors_with_invalid_indexing[{1} {}-False]",
+     "tests.test_opt::test_colors_with_invalid_indexing[{1} {}-True]",
+     "tests.test_opt::test_colors_with_invalid_indexing[{} {0}-False]",
+     "tests.test_opt::test_colors_with_invalid_indexing[{} {0}-True]"
+    ],
+    "run_dir": "/home/user/tamirhane/var/runs/20261225-013107-full-e1763925",
+    "duration_s": 102.36,
+    "tests_run": 1813,
+    "log_tail": "....... [ 31%]\n........................................................................ [ 35%]\n........................................................................ [ 39%]\n........................................................................ [ 43%]\n....................................................ss.................. [ 47%]\n........................................................................ [ 51%]\n........................................................................ [ 55%]\n........................................................................ [ 59%]\n................sss..................................................... [ 63%]\n........................................................................ [ 67%]\n........................................................................ [ 71%]\n........................................................................ [ 75%]\n........................................................................ [ 79%]\n........................................................................ [ 83%]\n........................................................................ [ 87%]\n........................................................................ [ 91%]\n........................................................................ [ 95%]\n...........................................................sssssssssssss [ 99%]\nssss........s                                                            [100%]\n1766 passed, 47 skipped in 101.47s (0:01:41)\n"
+   }
+  }
+ ],
+ "repro_tests": [
+  "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]",
+  "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]",
+  "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]",
+  "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]",
+  "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]",
+  "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]",
+  "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[False]",
+  "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[True]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-True]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]",
+  "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
+ ],
+ "duration_s": 316.51
+}

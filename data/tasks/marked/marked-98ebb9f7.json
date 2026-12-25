@@ -1,0 +1,19 @@
+{
+  "id": "marked-98ebb9f7",
+  "recipe": "marked",
+  "fix_commit": "98ebb9f734bcd6101dea96e98d822e2036c408dc",
+  "base_commit": "a38c6c38033cb5a6ab6bcacaec67392c8362e8e4",
+  "date": "2026-12-21",
+  "subject": "fix: preserve dotless i when case-folding reference link labels (#4386)",
+  "statement": "Reference link labels: dotless ı is treated as the same letter as i\n\nLabels of reference links are compared without regard to case. The comparison also folds the Turkish dotless `ı` (U+0131) to `i`, so two different labels collide and a link resolves to the wrong definition:\n\n```js\nimport { marked } from 'marked';\n\nconst md = `[first][kir]\n\n[second][kır]\n\n[third][KıR]\n\n[fourth][ßı]\n\n[fifth][KIR]\n\n[kir]: /first\n[kır]: /second\n[SSı]: /sharp-dotless\n`;\nmarked.parse(md);\n```\n\nExpected output:\n\n```html\n<p><a href=\"/first\">first</a></p>\n<p><a href=\"/second\">second</a></p>\n<p><a href=\"/second\">third</a></p>\n<p><a href=\"/sharp-dotless\">fourth</a></p>\n<p><a href=\"/first\">fifth</a></p>\n```\n\nSo `kır` and `kir` are different labels, `KıR` matches `kır`, `KIR` matches `kir`, and the usual Unicode case folding still applies (`ß` matches `SS`).\n",
+  "test_files": [
+    "test/specs/new/reflink_dotless_i.html",
+    "test/specs/new/reflink_dotless_i.md"
+  ],
+  "src_files": [
+    "src/helpers.ts"
+  ],
+  "fail_to_pass": [
+    "reflink_dotless_i > reflink_dotless_i should pass"
+  ]
+}

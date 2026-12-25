@@ -1,0 +1,36 @@
+{
+  "id": "marked-7d1bd558",
+  "recipe": "marked",
+  "fix_commit": "7d1bd55853ecbb024e1f6fd296ec52985ee7b698",
+  "base_commit": "98ebb9f734bcd6101dea96e98d822e2036c408dc",
+  "date": "2026-12-21",
+  "subject": "fix: keep trailing space or tab in token raw (#4392)",
+  "statement": "Token `raw` loses a trailing space or tab at the end of the input, and lines after a quoted list are attached to the wrong block\n\nTwo related problems.\n\n**1. `raw` at the end of the input.** The `raw` values of the top-level tokens should add up to the source. When the source ends with a single space or tab after the last block, that character is replaced by a newline:\n\n```js\nimport { Lexer } from 'marked';\n\nnew Lexer().lex('- item ')[0].raw;              // '- item\\n'              expected: '- item '\nnew Lexer().lex('- item\\t')[0].raw;             // '- item\\n'              expected: '- item\\t'\nnew Lexer().lex('1. item ')[0].raw;             // '1. item\\n'             expected: '1. item '\nnew Lexer().lex('<!-- comment -->\\n ')[0].raw;  // '<!-- comment -->\\n\\n'  expected: '<!-- comment -->\\n '\n```\n\nOnly the `raw` of the outer token is wrong. The list item inside keeps `raw: '- item'` (or `'1. item'`) and `text: 'item'`, the HTML token keeps `text: '<!-- comment -->\\n'`, and the rendered HTML does not change.\n\n**2. A line without a `>` marker after a blockquote that ends in a list.** Such a line is a lazy continuation line only when the last block inside the quoted list item is a paragraph that is still open. Today this is decided wrongly in both directions. Expected, as in the CommonMark reference implementation:\n\na. The paragraph is continued even when the item's line ends with a space or a tab. `'> - a \\nb\\n'` is one blockquote with one item that holds both lines (today the blockquote ends after `a` and `b` becomes a paragraph of its own):\n\n```html\n<blockquote>\n<ul>\n<li>a\nb</li>\n</ul>\n</blockquote>\n```\n\nThe same holds for `'> 1. a\\t\\nb\\n'` and for the nested `'> > - a \\nb\\n'`.\n\nb. The line is not a continuation, so the blockquote ends and the line starts a new paragraph after it, when the last block of the item is not an open paragraph:\n\n- the item is empty: `'> -\\n  a\\n'` and `'> -  \\n  c\\n'` give the blockquote with an empty `<li></li>` followed by `<p>a</p>` or `<p>c</p>` (today the text is put into the list item); `'> - \\n  b\\n'` and `'> 1.\\t\\n   d\\n'` already behave like this and must keep doing so;\n- the item ends with an HTML block: `'> - <div>\\n  b\\n'` gives `<li><div></li>` inside the list and `<p>b</p>` after the blockquote (today `b` is put into the item);\n- a blank quoted line has already closed the paragraph: `'> - > a\\n>   >\\nb\\n'` gives the nested blockquote with `<p>a</p>` and then `<p>b</p>` after the outer blockquote (today `b` is put into the list item). The same holds with two blank quoted lines, with an indented last line (`'  b'`), and when the nested quote holds a link reference definition, a list or another blockquote instead of the paragraph (`'> - > [x]: /u\\n>   >\\nb\\n'`, `'> - > - a\\n>   >\\nb\\n'`, `'> - > > a\\n>   >\\nb\\n'`);\n- the item ends with an empty nested list item or an empty nested blockquote (`'> - -\\t\\nb\\n'`, `'> * >\\t\\nb\\n'`, `'> - a\\n>\\n>   - \\nb\\n'`): these already end the blockquote and must keep doing so.\n\nc. A link reference definition with no blank line after it leaves the paragraph open, as it does today: `'> - [x]: /u\\nb\\n'` stays one blockquote whose item is `<li>b</li>`.\n",
+  "test_files": [
+    "test/specs/new/blockquote_empty_list_item_indented_line.html",
+    "test/specs/new/blockquote_empty_list_item_indented_line.md",
+    "test/specs/new/blockquote_list_blank_line_lazy_line.html",
+    "test/specs/new/blockquote_list_blank_line_lazy_line.md",
+    "test/specs/new/blockquote_list_def_lazy_line.html",
+    "test/specs/new/blockquote_list_def_lazy_line.md",
+    "test/specs/new/blockquote_list_item_trailing_space_lazy_line.html",
+    "test/specs/new/blockquote_list_item_trailing_space_lazy_line.md",
+    "test/specs/new/blockquote_list_last_block_not_paragraph.html",
+    "test/specs/new/blockquote_list_last_block_not_paragraph.md",
+    "test/unit/Lexer.test.js"
+  ],
+  "src_files": [
+    "src/Lexer.ts",
+    "src/Tokenizer.ts"
+  ],
+  "fail_to_pass": [
+    "Lexer > html > html with a trailing space at the end of input",
+    "Lexer > list > keeps a trailing space after an ordered item at the end of input in raw",
+    "Lexer > list > keeps a trailing space at the end of input in raw",
+    "Lexer > list > keeps a trailing tab at the end of input in raw",
+    "blockquote_empty_list_item_indented_line > blockquote_empty_list_item_indented_line should pass",
+    "blockquote_list_blank_line_lazy_line > blockquote_list_blank_line_lazy_line should pass",
+    "blockquote_list_item_trailing_space_lazy_line > blockquote_list_item_trailing_space_lazy_line should pass",
+    "blockquote_list_last_block_not_paragraph > blockquote_list_last_block_not_paragraph should pass"
+  ]
+}

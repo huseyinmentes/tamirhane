@@ -1,0 +1,20 @@
+{
+  "id": "loguru-a3cdbeb0",
+  "recipe": "loguru",
+  "fix_commit": "a3cdbeb0bc91af69810424c7249928447e365037",
+  "base_commit": "2a8da3cac0267e7ab57f2b1940043c9a2cf335b3",
+  "date": "2026-11-21",
+  "subject": "Fix incomplete tracebacks of BaseExceptionGroup errors (#1543)",
+  "statement": "Tracebacks of `BaseExceptionGroup` do not show the exceptions inside the group\n\nOn Python 3.11 and later, an `ExceptionGroup` is logged as a tree with every sub-exception. A `BaseExceptionGroup` (which is what you get when the group contains a `BaseException` such as `asyncio.CancelledError` or `KeyboardInterrupt`) is logged like a plain exception: only the group's own traceback and message appear, the sub-exceptions are missing.\n\n```python\nimport asyncio\nimport sys\n\nfrom loguru import logger\n\n\n@logger.catch(BaseExceptionGroup)\ndef main():\n    errors = [ValueError(\"data failed\"), asyncio.CancelledError(\"worker stopped\")]\n    raise BaseExceptionGroup(\"mixed failures\", errors)\n\n\nlogger.remove()\nlogger.add(sys.stderr, format=\"\", diagnose=False, backtrace=False, colorize=False)\nlogger.add(sys.stderr, format=\"\", diagnose=True, backtrace=True, colorize=True)\n\nmain()\n```\n\nExpected behaviour: `BaseExceptionGroup` is formatted exactly like `ExceptionGroup`, by both handlers: the header `+ Exception Group Traceback (most recent call last):`, the line `BaseExceptionGroup: mixed failures (2 sub-exceptions)`, then the numbered branches `+-+---------------- 1 ----------------` with `ValueError: data failed` and `+---------------- 2 ----------------` with `asyncio.exceptions.CancelledError: worker stopped`, closed by `+------------------------------------`.\n",
+  "test_files": [
+    "tests/exceptions/output/modern/grouped_base_exception.txt",
+    "tests/exceptions/source/modern/grouped_base_exception.py",
+    "tests/test_exceptions_formatting.py"
+  ],
+  "src_files": [
+    "loguru/_better_exceptions.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_exceptions_formatting::test_exception_modern[grouped_base_exception-minimum_python_version10]"
+  ]
+}

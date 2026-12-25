@@ -1,0 +1,2104 @@
+{
+ "recipe": "marked",
+ "repo_url": "https://github.com/markedjs/marked",
+ "upstream_head": "59f801ed6b8ed7c7313cbc38832c07a5263768a1",
+ "since": "2026-10-01",
+ "limit": 10,
+ "max_seconds": 90.0,
+ "max_src_lines": 100,
+ "excluded": [],
+ "candidates": [
+  {
+   "fix_commit": "63c34b088f165b5c348a76beec9161d4c31d8a25",
+   "date": "2026-12-22",
+   "subject": "fix: recognize whitespace inside GFM task list markers (#4403)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/specs/new/tasklist_marker_whitespace.html",
+    "test/specs/new/tasklist_marker_whitespace.md"
+   ],
+   "result": "ok",
+   "task": "marked-63c34b08"
+  },
+  {
+   "fix_commit": "49a2c810717dd96ddace164e133ba10d82e6fb61",
+   "date": "2026-12-22",
+   "subject": "fix: let strikethrough open after * or _ delimiters (#4387)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/del_after_em_delimiter.html",
+    "test/specs/new/del_after_em_delimiter.md"
+   ],
+   "result": "ok",
+   "task": "marked-49a2c810"
+  },
+  {
+   "fix_commit": "7d1bd55853ecbb024e1f6fd296ec52985ee7b698",
+   "date": "2026-12-21",
+   "subject": "fix: keep trailing space or tab in token raw (#4392)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 43,
+   "test_files": [
+    "test/specs/new/blockquote_empty_list_item_indented_line.html",
+    "test/specs/new/blockquote_empty_list_item_indented_line.md",
+    "test/specs/new/blockquote_list_blank_line_lazy_line.html",
+    "test/specs/new/blockquote_list_blank_line_lazy_line.md",
+    "test/specs/new/blockquote_list_def_lazy_line.html",
+    "test/specs/new/blockquote_list_def_lazy_line.md",
+    "test/specs/new/blockquote_list_item_trailing_space_lazy_line.html",
+    "test/specs/new/blockquote_list_item_trailing_space_lazy_line.md",
+    "test/specs/new/blockquote_list_last_block_not_paragraph.html",
+    "test/specs/new/blockquote_list_last_block_not_paragraph.md",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "ok",
+   "task": "marked-7d1bd558"
+  },
+  {
+   "fix_commit": "98ebb9f734bcd6101dea96e98d822e2036c408dc",
+   "date": "2026-12-21",
+   "subject": "fix: preserve dotless i when case-folding reference link labels (#4386)",
+   "src_files": [
+    "src/helpers.ts"
+   ],
+   "src_lines": 9,
+   "test_files": [
+    "test/specs/new/reflink_dotless_i.html",
+    "test/specs/new/reflink_dotless_i.md"
+   ],
+   "result": "ok",
+   "task": "marked-98ebb9f7"
+  },
+  {
+   "fix_commit": "a38c6c38033cb5a6ab6bcacaec67392c8362e8e4",
+   "date": "2026-12-21",
+   "subject": "fix: preserve leading tabs in fenced code inside list items (#4409)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts"
+   ],
+   "src_lines": 77,
+   "test_files": [
+    "test/specs/new/list_content_tabs_blockquote_fence_commonmark.html",
+    "test/specs/new/list_content_tabs_blockquote_fence_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_first_line_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_first_line_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_followed_by_block_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_followed_by_block_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_indented_1_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_indented_1_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_indented_2_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_indented_2_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_indented_3_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_indented_3_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_leading_tab_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_leading_tab_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_list_marker_line_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_list_marker_line_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_marker_line_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_marker_line_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_partial_tab_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_partial_tab_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_space_tab_indented_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_space_tab_indented_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_straddling_tab_1_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_straddling_tab_1_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_straddling_tab_2_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_straddling_tab_2_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_straddling_tab_3_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_straddling_tab_3_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_tab_indented_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_tab_indented_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_tilde_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_tilde_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_tilde_indented_1_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_tilde_indented_1_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_tilde_indented_2_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_tilde_indented_2_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_tilde_indented_3_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_tilde_indented_3_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_unclosed_mismatched_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_unclosed_mismatched_commonmark.md",
+    "test/specs/new/list_content_tabs_fence_unclosed_shorter_commonmark.html",
+    "test/specs/new/list_content_tabs_fence_unclosed_shorter_commonmark.md",
+    "test/specs/new/list_content_tabs_html_duplicate_fence_commonmark.html",
+    "test/specs/new/list_content_tabs_html_duplicate_fence_commonmark.md",
+    "test/specs/new/list_content_tabs_html_fence_commonmark.html",
+    "test/specs/new/list_content_tabs_html_fence_commonmark.md",
+    "test/specs/new/list_content_tabs_nested_list_fence_commonmark.html",
+    "test/specs/new/list_content_tabs_nested_list_fence_commonmark.md",
+    "test/specs/new/list_content_tabs_nested_list_tab_commonmark.html",
+    "test/specs/new/list_content_tabs_nested_list_tab_commonmark.md",
+    "test/unit/marked.test.js"
+   ],
+   "result": "ok",
+   "task": "marked-a38c6c38"
+  },
+  {
+   "fix_commit": "68d3dc4fd94350b3af75222f6b46c26cc083b211",
+   "date": "2026-12-21",
+   "subject": "fix: let a both-flanking run skipped by rules 9-10 open its own span (#4303)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 18,
+   "test_files": [
+    "test/specs/new/em_both_flanking_strong_opener.html",
+    "test/specs/new/em_both_flanking_strong_opener.md"
+   ],
+   "result": "ok",
+   "task": "marked-68d3dc4f"
+  },
+  {
+   "fix_commit": "9b3383feb01585136e166f38a57af9086f8e5762",
+   "date": "2026-12-17",
+   "subject": "fix: allow tabs in GFM table delimiter rows (#4364)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/Tokenizer.ts",
+    "src/helpers.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 1124,
+   "test_files": [
+    "test/specs/new/table_delimiter_tabs.html",
+    "test/specs/new/table_delimiter_tabs.md",
+    "test/types/generic-tokenizer.ts",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "too_large",
+   "task": null
+  },
+  {
+   "fix_commit": "94c307d2bc9dc3b970c4f675fc34b529a89f61c9",
+   "date": "2026-12-16",
+   "subject": "fix(types): type the receiver of direct walkTokens callbacks (#4395)",
+   "src_files": [
+    "src/Instance.ts",
+    "src/marked.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/types/walk-tokens.ts"
+   ],
+   "result": "tests_pass_without_fix",
+   "task": null
+  },
+  {
+   "fix_commit": "5920c83ed529aaf911cf3533ba2ac1862823e62d",
+   "date": "2026-12-15",
+   "subject": "fix: don't open underscore emphasis after a combining mark or format character (#4404)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 5,
+   "test_files": [
+    "test/specs/new/em_underscore_after_mark.html",
+    "test/specs/new/em_underscore_after_mark.md"
+   ],
+   "result": "ok",
+   "task": "marked-5920c83e"
+  },
+  {
+   "fix_commit": "7d695d0faed13c37babd4b5933c0e87a3b43ff3a",
+   "date": "2026-12-15",
+   "subject": "fix: keep balanced parentheses in GFM autolinks (#4323)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 73,
+   "test_files": [
+    "test/specs/new/autolink_parentheses.html",
+    "test/specs/new/autolink_parentheses.md",
+    "test/specs/redos/quadratic_autolink_trailing.cjs"
+   ],
+   "result": "ok",
+   "task": "marked-7d695d0f"
+  },
+  {
+   "fix_commit": "e9e66277c31957bec31f4f28236d9b18ee19c886",
+   "date": "2026-12-14",
+   "subject": "fix: keep bracket escapes intact while lexing link and image labels (#4401)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/link_text_escaped_brackets.html",
+    "test/specs/new/link_text_escaped_brackets.md"
+   ],
+   "result": "ok",
+   "task": "marked-e9e66277"
+  },
+  {
+   "fix_commit": "75b6610d14ed1e2e65e2d96fd486b4b9644d97f1",
+   "date": "2026-12-14",
+   "subject": "fix: walk extension child tokens using the current parse options (#4399)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 25,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "ok",
+   "task": "marked-75b6610d"
+  },
+  {
+   "fix_commit": "2496cd7476256e12b035b20d75e0f6fd7aa9b21e",
+   "date": "2026-12-14",
+   "subject": "fix: strip blockquote markers when replaying quoted list continuations (#4381)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 27,
+   "test_files": [
+    "test/specs/new/blockquote_list_lazy_items.html",
+    "test/specs/new/blockquote_list_lazy_items.md",
+    "test/specs/redos/quadratic_blockquote_list_lazy.cjs",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "533e323c2587e10cfe71f5a284c3fac42d54f7d0",
+   "date": "2026-12-14",
+   "subject": "fix: isolate standard hooks during nested synchronous parses (#4371)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 15,
+   "test_files": [
+    "test/unit/Hooks.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "382330e307f7ce89ec7dcd6102e534aea88ae939",
+   "date": "2026-12-14",
+   "subject": "fix: end a script, pre, style or textarea HTML block at any of their end tags (#4370)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/html_block_type1_end_tag.html",
+    "test/specs/new/html_block_type1_end_tag.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "83adb8b5686f05f864a00d73561890b08fbcc87f",
+   "date": "2026-12-14",
+   "subject": "fix: end a processing instruction HTML block on a line with <?> (#4361)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/html_block_processing_instruction_close.html",
+    "test/specs/new/html_block_processing_instruction_close.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "11698f2810c2f155e6e5f93c5482086a3b983120",
+   "date": "2026-12-14",
+   "subject": "fix: strip continuation indentation in Setext headings (#4356)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/setext_indented_continuation_nogfm.html",
+    "test/specs/new/setext_indented_continuation_nogfm.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "8fce09e50daa6f1aa57d7e0f4a428f152dad3795",
+   "date": "2026-12-14",
+   "subject": "fix: reject Object.prototype properties in marked.use() renderer, tokenizer, and hooks (#4355)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "da6e21b8b665af85205dda3da2c8074e8d4e9b5e",
+   "date": "2026-12-14",
+   "subject": "fix: treat only spaces and tabs as blank in list items (#4352)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts"
+   ],
+   "src_lines": 36,
+   "test_files": [
+    "test/specs/new/list_unicode_whitespace.html",
+    "test/specs/new/list_unicode_whitespace.md",
+    "test/specs/new/list_unicode_whitespace_pedantic.html",
+    "test/specs/new/list_unicode_whitespace_pedantic.md",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "06ec02ef9a7c38d20433806d4f11973eab6c8bc2",
+   "date": "2026-12-14",
+   "subject": "fix: end GFM tables before ordered lists (#4351)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/specs/new/ordered_list_following_table.html",
+    "test/specs/new/ordered_list_following_table.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "d037198b6a9fb7dee170584db449144b5baf858d",
+   "date": "2026-12-14",
+   "subject": "fix: strip leading whitespace from paragraph lines (#4348)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/specs/new/blockquote_tab_indented_code.html",
+    "test/specs/new/blockquote_tab_indented_code.md",
+    "test/specs/new/hardbreak_leading_whitespace.html",
+    "test/specs/new/paragraph_leading_whitespace.html",
+    "test/specs/new/paragraph_leading_whitespace.md",
+    "test/specs/new/tab_after_blockquote.html",
+    "test/specs/new/tab_after_blockquote.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "5108300eb43a054eda750f95e1769be672110f0a",
+   "date": "2026-12-14",
+   "subject": "fix: end a list item at a less indented line inside its code fence (#4339)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 39,
+   "test_files": [
+    "test/specs/new/list_item_fence_close_whitespace.html",
+    "test/specs/new/list_item_fence_close_whitespace.md",
+    "test/specs/new/list_item_fence_lazy.html",
+    "test/specs/new/list_item_fence_lazy.md",
+    "test/specs/new/list_item_fence_lazy_html.html",
+    "test/specs/new/list_item_fence_lazy_html.md",
+    "test/specs/new/list_item_fence_lazy_nested.html",
+    "test/specs/new/list_item_fence_lazy_nested.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "017cd051bc74ca2062891c25edb7b767f8648ade",
+   "date": "2026-12-14",
+   "subject": "fix: disallow newlines in HTML block type 7 closing tags (#4338)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/html_type7_closing_tag_newline.html",
+    "test/specs/new/html_type7_closing_tag_newline.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "73e67b51e269580fcba9ea1b115ba1e03b8a3b08",
+   "date": "2026-12-14",
+   "subject": "fix: disallow blank lines in link reference definition titles (#4337)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/def_title_blank_line.html",
+    "test/specs/new/def_title_blank_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "c2b7bb3aa4e3c1c822e8a26731bb93a92b7287a8",
+   "date": "2026-12-14",
+   "subject": "fix: continue a list after an empty item and several blank lines (#4336)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/list_item_empty_blank_lines.html",
+    "test/specs/new/list_item_empty_blank_lines.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "480ce1c2b5ee3bad2681e65b617e5c67eedc1191",
+   "date": "2026-12-14",
+   "subject": "fix: preserve surrogate pairs in inline lexer prevChar (#4330)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/specs/new/em_intraword_underscore_astral.html",
+    "test/specs/new/em_intraword_underscore_astral.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "a73449577afe46a4748cafe00faeb44a5ef2e216",
+   "date": "2026-12-14",
+   "subject": "fix: preserve backslashes before non-ASCII punctuation (#4327)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/non_ascii_backslash_escape.html",
+    "test/specs/new/non_ascii_backslash_escape.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "2e6d1510bf4275f783bfba6369f0e8769837bd91",
+   "date": "2026-12-14",
+   "subject": "fix: mask raw html that contains a < before emphasis (#4325)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 22,
+   "test_files": [
+    "test/specs/new/del_html_containing_lt.html",
+    "test/specs/new/del_html_containing_lt.md",
+    "test/specs/new/emphasis_html_containing_lt.html",
+    "test/specs/new/emphasis_html_containing_lt.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "3ec2160b4cb0599bc83502e728a3c6dea2ef77a7",
+   "date": "2026-12-13",
+   "subject": "fix: don't close an unmatched * at a ** that closes an inner span (#4390)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 34,
+   "test_files": [
+    "test/specs/new/em_strong_rule_of_three_inner_opener.html",
+    "test/specs/new/em_strong_rule_of_three_inner_opener.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "b72b8abb3899f9539ccefe9fc5ce18c683924942",
+   "date": "2026-12-12",
+   "subject": "fix: preserve noninterrupting list text in setext headings (#4238)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 12,
+   "test_files": [
+    "test/specs/new/setext_noninterrupting_list.html",
+    "test/specs/new/setext_noninterrupting_list.md",
+    "test/specs/new/setext_noninterrupting_list_pedantic.html",
+    "test/specs/new/setext_noninterrupting_list_pedantic.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "495298821bfff239173c8267ee50273913b5043c",
+   "date": "2026-12-07",
+   "subject": "fix: don't take the indent or the setext padding from a lazy line",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 23,
+   "test_files": [
+    "test/specs/new/list_item_lazy_line_after_lazy_line.html",
+    "test/specs/new/list_item_lazy_line_after_lazy_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "c85d5823ef12185a10ff97ec340c94f915565782",
+   "date": "2026-12-07",
+   "subject": "fix: don't check a lazy line in a list item as the start of a block",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 36,
+   "test_files": [
+    "test/specs/new/list_item_lazy_line_after_lazy_line.html",
+    "test/specs/new/list_item_lazy_line_after_lazy_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "98ed027877170803aaf4e6315c62e3b0f4a9d92b",
+   "date": "2026-12-07",
+   "subject": "fix: keep list item open for lazy lines after indented paragraph text (#4309)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 64,
+   "test_files": [
+    "test/specs/new/list_lazy_after_indented_paragraph.html",
+    "test/specs/new/list_lazy_after_indented_paragraph.md",
+    "test/specs/new/list_lazy_after_indented_paragraph_setext_tab.html",
+    "test/specs/new/list_lazy_after_indented_paragraph_setext_tab.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "028f90405de6ed768fb122e97163c35a79e3b684",
+   "date": "2026-12-07",
+   "subject": "fix: keep indented text in paragraphs after definitions (#4234)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 11,
+   "test_files": [
+    "test/specs/new/definition_indented_paragraph.html",
+    "test/specs/new/definition_indented_paragraph.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "f7e4867e78b8fd595097d99f516fac09f7fd161c",
+   "date": "2026-12-07",
+   "subject": "fix: restrict ATX heading opening whitespace to ASCII (#4244)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 65,
+   "test_files": [
+    "test/specs/new/atx_heading_ascii_whitespace_contexts_commonmark.html",
+    "test/specs/new/atx_heading_ascii_whitespace_contexts_commonmark.md",
+    "test/specs/new/atx_heading_ascii_whitespace_contexts_gfm.html",
+    "test/specs/new/atx_heading_ascii_whitespace_contexts_gfm.md",
+    "test/specs/new/atx_heading_ascii_whitespace_opener_gfm.html",
+    "test/specs/new/atx_heading_ascii_whitespace_opener_gfm.md",
+    "test/specs/new/atx_heading_blockquote_trailing_space.html",
+    "test/specs/new/atx_heading_blockquote_trailing_space.md",
+    "test/specs/new/atx_heading_list_trailing_space_replace_gfm.html",
+    "test/specs/new/atx_heading_list_trailing_space_replace_gfm.md",
+    "test/specs/new/atx_heading_pedantic_nbsp_opener_pedantic.html",
+    "test/specs/new/atx_heading_pedantic_nbsp_opener_pedantic.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "f3dcac779098693fa0d527bd514cf6075f6af1d0",
+   "date": "2026-12-07",
+   "subject": "fix: allow Unicode whitespace in URI autolinks (#4247)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 9,
+   "test_files": [
+    "test/specs/new/uri_autolink_unicode_whitespace_gfm.html",
+    "test/specs/new/uri_autolink_unicode_whitespace_gfm.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "7169a52a74b45b1e64dbf907872ccaf939e71f6e",
+   "date": "2026-12-07",
+   "subject": "fix: recognize raw HTML tag names at end of input (#4248)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/raw_html_tag_name_eof_code_indent.html",
+    "test/specs/new/raw_html_tag_name_eof_code_indent.md",
+    "test/specs/new/raw_html_tag_name_eof_indent1.html",
+    "test/specs/new/raw_html_tag_name_eof_indent1.md",
+    "test/specs/new/raw_html_tag_name_eof_indent3.html",
+    "test/specs/new/raw_html_tag_name_eof_indent3.md",
+    "test/specs/new/raw_html_tag_name_eof_mixed.html",
+    "test/specs/new/raw_html_tag_name_eof_mixed.md",
+    "test/specs/new/raw_html_tag_name_eof_para_pre.html",
+    "test/specs/new/raw_html_tag_name_eof_para_pre.md",
+    "test/specs/new/raw_html_tag_name_eof_para_script.html",
+    "test/specs/new/raw_html_tag_name_eof_para_script.md",
+    "test/specs/new/raw_html_tag_name_eof_para_style.html",
+    "test/specs/new/raw_html_tag_name_eof_para_style.md",
+    "test/specs/new/raw_html_tag_name_eof_para_textarea.html",
+    "test/specs/new/raw_html_tag_name_eof_para_textarea.md",
+    "test/specs/new/raw_html_tag_name_eof_pre.html",
+    "test/specs/new/raw_html_tag_name_eof_pre.md",
+    "test/specs/new/raw_html_tag_name_eof_prefix_preview.html",
+    "test/specs/new/raw_html_tag_name_eof_prefix_preview.md",
+    "test/specs/new/raw_html_tag_name_eof_prefix_scriptx.html",
+    "test/specs/new/raw_html_tag_name_eof_prefix_scriptx.md",
+    "test/specs/new/raw_html_tag_name_eof_prefix_style_guide.html",
+    "test/specs/new/raw_html_tag_name_eof_prefix_style_guide.md",
+    "test/specs/new/raw_html_tag_name_eof_prefix_textareas.html",
+    "test/specs/new/raw_html_tag_name_eof_prefix_textareas.md",
+    "test/specs/new/raw_html_tag_name_eof_script.html",
+    "test/specs/new/raw_html_tag_name_eof_script.md",
+    "test/specs/new/raw_html_tag_name_eof_selfclose.html",
+    "test/specs/new/raw_html_tag_name_eof_selfclose.md",
+    "test/specs/new/raw_html_tag_name_eof_style.html",
+    "test/specs/new/raw_html_tag_name_eof_style.md",
+    "test/specs/new/raw_html_tag_name_eof_textarea.html",
+    "test/specs/new/raw_html_tag_name_eof_textarea.md",
+    "test/specs/new/raw_html_tag_name_eof_upper.html",
+    "test/specs/new/raw_html_tag_name_eof_upper.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "70f039cb31e8b42e9d1f6d921cc26ee2b1f8d3d0",
+   "date": "2026-12-07",
+   "subject": "fix: preserve Unicode whitespace in GFM table cells (#4297)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 23,
+   "test_files": [
+    "test/specs/new/nbsp_following_tables.html",
+    "test/specs/new/table_unicode_cell_padding.html",
+    "test/specs/new/table_unicode_cell_padding.md",
+    "test/specs/new/table_unicode_unpiped_cells.html",
+    "test/specs/new/table_unicode_unpiped_cells.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "59f31b7eced9e17a11fd0bcc9822fdb6cef638a4",
+   "date": "2026-12-07",
+   "subject": "fix: close emphasis before a tilde after punctuation in GFM (#4298)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/em_strong_before_tilde.html",
+    "test/specs/new/em_strong_before_tilde.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "34bb2d3e987a768278acd3bcaa6d1027de214a5c",
+   "date": "2026-12-07",
+   "subject": "fix: continue list item text with a line that starts an html block of type 7 (#4302)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/list_item_html_pedantic.html",
+    "test/specs/new/list_item_html_pedantic.md",
+    "test/specs/new/list_item_html_type7_continuation.html",
+    "test/specs/new/list_item_html_type7_continuation.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "e98cd2bbc599279d96242d84045f223b33b839d5",
+   "date": "2026-12-07",
+   "subject": "fix: keep raw HTML text unescaped after a closerless emphasis or strikethrough run (#4305)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/specs/new/raw_html_closerless_emphasis_run.html",
+    "test/specs/new/raw_html_closerless_emphasis_run.md",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "06aefb55d6d7e8cf7441d767f43c05c7f679b1bd",
+   "date": "2026-12-07",
+   "subject": "fix: preserve extension errors with read-only messages (#4307)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/unit/instance.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "65a22f1317d854ce393fbd5093749126a91cdad0",
+   "date": "2026-12-07",
+   "subject": "fix: isolate async parse hook options and block mode (#4308)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 37,
+   "test_files": [
+    "test/unit/Hooks.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "fd6b041c23e9a70c32d57894b1c5fe9057a83d93",
+   "date": "2026-12-07",
+   "subject": "fix: do not start a GFM protocol autolink right after a letter (#4312)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 5,
+   "test_files": [
+    "test/specs/new/autolink_protocol_word_start.html",
+    "test/specs/new/autolink_protocol_word_start.md",
+    "test/specs/redos/quadratic_autolink_protocol.cjs"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "a4a488eb87f241bbf6f2f4470ab1a453e6954307",
+   "date": "2026-12-07",
+   "subject": "fix: bind parser on custom renderer passed to Parser.parseInline (#4315)",
+   "src_files": [
+    "src/Parser.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/unit/Parser.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "c290a01462c7327ffeab292161b18b0dba44753d",
+   "date": "2026-12-07",
+   "subject": "fix: reject unescaped opening parentheses in parenthesized link titles (#4318)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/link_title_parentheses.html",
+    "test/specs/new/link_title_parentheses.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "7bac10bcf0846646b52f9bbed7293c6f2da4a3ed",
+   "date": "2026-12-07",
+   "subject": "fix: accept newline-delimited HTML block tag names (#4240)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/html_type6_newline_interrupt.html",
+    "test/specs/new/html_type6_newline_interrupt.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "aff65afaf7c3259d6dcdf544a64d29f181ad4fb6",
+   "date": "2026-11-30",
+   "subject": "fix: normalize non-Error extension failures (#4147)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 5,
+   "test_files": [
+    "test/unit/instance.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "efaf4dbfd8be85cde648a4ab6ac2f57acf8b179f",
+   "date": "2026-11-30",
+   "subject": "fix: preserve non-ASCII whitespace in code info metadata (#4245)",
+   "src_files": [
+    "src/Renderer.ts",
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 15,
+   "test_files": [
+    "test/specs/new/fenced_code_info_whitespace.html",
+    "test/specs/new/fenced_code_info_whitespace.md",
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "6d51a1b6759b259672cbc94e0d3a2c0178670b56",
+   "date": "2026-11-30",
+   "subject": "fix: keep Unicode-only content lines in setext headings (#4251)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/setext_unicode_content_line.html",
+    "test/specs/new/setext_unicode_content_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "d46a17d4ff1b0514bb2a7f39ebc9256bdf04cb4a",
+   "date": "2026-11-30",
+   "subject": "fix: preserve distinct internal whitespace in reference labels (#4259)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/Tokenizer.ts",
+    "src/helpers.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 16,
+   "test_files": [
+    "test/specs/new/reference_label_whitespace.html",
+    "test/specs/new/reference_label_whitespace.md",
+    "test/specs/new/reference_label_whitespace_pedantic.html",
+    "test/specs/new/reference_label_whitespace_pedantic.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "1be01d7ceb2f174ebf8808a6ddd714176d8a97cf",
+   "date": "2026-11-30",
+   "subject": "fix: preserve outdented markers as text in nested lists (#4264)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 17,
+   "test_files": [
+    "test/specs/new/list_item_outdented_nested_bullet.html",
+    "test/specs/new/list_item_outdented_nested_bullet.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "7916f9fd7ece3f66e56fe0636a37edf8321c07fd",
+   "date": "2026-11-30",
+   "subject": "fix: ignore undefined renderer, tokenizer, hooks, and extension methods in use() (#4266)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 24,
+   "test_files": [
+    "test/unit/instance.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "9fb076a4619d49b57cb31bc4b5bd0c1bc8f27504",
+   "date": "2026-11-30",
+   "subject": "fix: don't treat a backtick fence with a backtick in its info string as a fence opener (#4268)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/fences_invalid_backtick_info.html",
+    "test/specs/new/fences_invalid_backtick_info.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "b1e75d66b39f4800623e70a47dd33e0444d70b1a",
+   "date": "2026-11-30",
+   "subject": "fix: keep text after a nested list tight inside a list item (#4269)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 3,
+   "test_files": [
+    "test/specs/new/list_nested_list_then_text_tight.html",
+    "test/specs/new/list_nested_list_then_text_tight.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "4a8402d751fcf1220761709dd56b0c7c683e4bca",
+   "date": "2026-11-30",
+   "subject": "fix: allow lazy continuation after a list item with four spaces after the marker (#4270)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/list_item_four_spaces_after_marker_lazy.html",
+    "test/specs/new/list_item_four_spaces_after_marker_lazy.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "52ebce7c07d487f6b5a483b95520663df03fd86b",
+   "date": "2026-11-30",
+   "subject": "fix: keep strong after a word when it contains emphasis (#4285)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/em_strong_intraword_nested.html",
+    "test/specs/new/em_strong_intraword_nested.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+   "date": "2026-11-30",
+   "subject": "fix: preserve lexer state when re-lexing quoted list continuations (#4290)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 9,
+   "test_files": [
+    "test/specs/new/blockquote_list_lazy_in_list_item.html",
+    "test/specs/new/blockquote_list_lazy_in_list_item.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+   "date": "2026-11-30",
+   "subject": "fix: allow zero-padded ordered lists starting at 1 to interrupt paragraphs (#4291)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/specs/new/zero_padded_ordered_list_interrupt.html",
+    "test/specs/new/zero_padded_ordered_list_interrupt.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "fe0d3496e940442f7df964e28030034512cb050f",
+   "date": "2026-11-27",
+   "subject": "fix: preserve Unicode whitespace in inline link destinations (#4249)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/link_destination_unicode_whitespace.html",
+    "test/specs/new/link_destination_unicode_whitespace.md",
+    "test/specs/new/link_destination_whitespace_pedantic.html",
+    "test/specs/new/link_destination_whitespace_pedantic.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+   "date": "2026-11-27",
+   "subject": "fix: normalize line endings for inline parsing (#4283)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 3,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+   "date": "2026-11-25",
+   "subject": "fix: strip indentation from tilde fence contents (#4281)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 25,
+   "test_files": [
+    "test/specs/new/fence_indentation_characters.html",
+    "test/specs/new/fence_indentation_characters.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+   "date": "2026-11-25",
+   "subject": "fix: preserve literal entities in image alt autolinks (#4275)",
+   "src_files": [
+    "src/Renderer.ts"
+   ],
+   "src_lines": 50,
+   "test_files": [
+    "test/specs/new/image_alt_autolink_entities.html",
+    "test/specs/new/image_alt_autolink_entities.md",
+    "test/unit/Parser.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "c57230757e32a2b27c4bc75b1274b25e379fd465",
+   "date": "2026-11-23",
+   "subject": "fix: check own properties on extensions.renderers in Parser (#4271)",
+   "src_files": [
+    "src/Parser.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/unit/Parser.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "283f74f24bc6df1c39c4b2a74ef923a68752e6e5",
+   "date": "2026-11-22",
+   "subject": "fix: skip missing optional childTokens properties in walkTokens (#4262)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "f5ffd221ba5fc7f077d867ac2fc3f7a06855da94",
+   "date": "2026-11-22",
+   "subject": "fix: avoid quadratic scan on adjacent inline links (#4274)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 23,
+   "test_files": [
+    "test/specs/redos/quadratic_adjacent_links.cjs"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "1e1190241b4a8f16d6bfa232e183f581eb617964",
+   "date": "2026-11-19",
+   "subject": "fix: allow trailing tabs after closing code fences (#4241)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/fence_closing_trailing_tabs.html",
+    "test/specs/new/fence_closing_trailing_tabs.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "04f1c6e5189076d38b00d41acf9bff235532123a",
+   "date": "2026-11-17",
+   "subject": "fix: preserve literal entities in image alt text (#4232)",
+   "src_files": [
+    "src/Renderer.ts"
+   ],
+   "src_lines": 18,
+   "test_files": [
+    "test/specs/new/image_alt_literal_entities.html",
+    "test/specs/new/image_alt_literal_entities.md",
+    "test/unit/Parser.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "c6b22e89baca9dfa4ed074380a511781e1c35e4a",
+   "date": "2026-11-16",
+   "subject": "fix: avoid quadratic time on long local part before @ in GFM text (#4225)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/redos/quadratic_email_at.cjs"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "b9e3824233a381aa476ae9a9d9c4827fb25c601c",
+   "date": "2026-11-16",
+   "subject": "fix: keep an indented code block after a list item paragraph (#4198)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 16,
+   "test_files": [
+    "test/specs/new/list_item_indented_code_after_paragraph.html",
+    "test/specs/new/list_item_indented_code_after_paragraph.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "1c5969e395905fa3f33f3a847d8ad655f1dfcce7",
+   "date": "2026-11-16",
+   "subject": "fix: keep rejected table candidates in the preceding paragraph (#4218)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/specs/new/rejected_table_does_not_interrupt_paragraph.html",
+    "test/specs/new/rejected_table_does_not_interrupt_paragraph.md",
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+   "date": "2026-11-16",
+   "subject": "fix: keep tabs that are code content under a block quote (#4217)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 11,
+   "test_files": [
+    "test/specs/new/blockquote_fenced_code_tab.html",
+    "test/specs/new/blockquote_fenced_code_tab.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+   "date": "2026-11-16",
+   "subject": "fix: remove a task item's checkbox marker from its own text (#4215)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 14,
+   "test_files": [
+    "test/specs/new/tasklist_checkbox_text.html",
+    "test/specs/new/tasklist_checkbox_text.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+   "date": "2026-11-16",
+   "subject": "fix(types): preserve custom output types in tokenizer overrides (#4214)",
+   "src_files": [
+    "src/MarkedOptions.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/types/generic-tokenizer.ts"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "de71210d4204745b326d2e8357240f7a350221f8",
+   "date": "2026-11-16",
+   "subject": "fix: reject a link destination in angle brackets with an unescaped < or > (#4206)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/link_destination_angle_brackets.html",
+    "test/specs/new/link_destination_angle_brackets.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+   "date": "2026-11-16",
+   "subject": "fix: parse links generated by inline tokenizers (#4204)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+   "date": "2026-11-16",
+   "subject": "fix: let a mid-run opener close against a delimiter that can also open (#4203)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 15,
+   "test_files": [
+    "test/specs/new/em_strong_mid_run_partial_close.html",
+    "test/specs/new/em_strong_mid_run_partial_close.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+   "date": "2026-11-16",
+   "subject": "fix: preserve trailing blank lines in fenced code (#4200)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/fenced_code_single_blank_line.html",
+    "test/specs/new/fenced_code_single_blank_line.md",
+    "test/specs/new/fenced_code_trailing_blank_lines.html",
+    "test/specs/new/fenced_code_trailing_blank_lines.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+   "date": "2026-11-16",
+   "subject": "fix: let an autolink or inline html line start or continue a setext heading (#4191)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 31,
+   "test_files": [
+    "test/specs/new/setext_heading_after_autolink.html",
+    "test/specs/new/setext_heading_after_autolink.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+   "date": "2026-11-16",
+   "subject": "fix: end a block quote at a lazy line after an empty list item (#4178)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/blockquote_empty_list_item_lazy_line.html",
+    "test/specs/new/blockquote_empty_list_item_lazy_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+   "date": "2026-11-13",
+   "subject": "fix: Fix bracket escapes inside code spans in link text being stripped (#4205)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 28,
+   "test_files": [
+    "test/specs/new/link_text_codespan_backslash.html",
+    "test/specs/new/link_text_codespan_backslash.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "ac2256e1130957341831a8308f73720ede7e6095",
+   "date": "2026-11-13",
+   "subject": "fix: end a list item before a lazy line after an empty or non-paragraph nested block (#4183)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 26,
+   "test_files": [
+    "test/specs/new/list_lazy_after_empty_or_non_paragraph_block.html",
+    "test/specs/new/list_lazy_after_empty_or_non_paragraph_block.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+   "date": "2026-11-13",
+   "subject": "fix: continue a block quote paragraph with a lazy line that starts an html tag (#4202)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/blockquote_lazy_html_continuation.html",
+    "test/specs/new/blockquote_lazy_html_continuation.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+   "date": "2026-11-10",
+   "subject": "fix: allow tabs between the tag name and attributes of an html block (#4207)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 12,
+   "test_files": [
+    "test/specs/new/html_block_tabs.html",
+    "test/specs/new/html_block_tabs.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+   "date": "2026-11-10",
+   "subject": "fix: keep a tab after the block quote marker's space literal (#4208)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/blockquote_tab_in_fence.html",
+    "test/specs/new/blockquote_tab_in_fence.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "219492a64e5cd0a7f264678b7a80bdd2201c970b",
+   "date": "2026-11-09",
+   "subject": "fix: let emphasis open after the other delimiter character (#4169)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/specs/new/em_after_other_delimiter.html",
+    "test/specs/new/em_after_other_delimiter.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+   "date": "2026-11-09",
+   "subject": "fix: preserve zero from named extension renderers (#4199)",
+   "src_files": [
+    "src/Parser.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+   "date": "2026-11-08",
+   "subject": "fix: let emphasis open and close in angle brackets that are not html (#4190)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 37,
+   "test_files": [
+    "test/specs/new/em_in_angle_brackets.html",
+    "test/specs/new/em_in_angle_brackets.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+   "date": "2026-11-08",
+   "subject": "fix: text after a heading or code block in a nested list item is pulled into the outer item (#4179)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 16,
+   "test_files": [
+    "test/specs/new/list_lazy_after_nested_block.html",
+    "test/specs/new/list_lazy_after_nested_block.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+   "date": "2026-11-08",
+   "subject": "fix: keep hard line breaks in image alt text (#4187)",
+   "src_files": [
+    "src/TextRenderer.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/image_alt_hard_break.html",
+    "test/specs/new/image_alt_hard_break.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+   "date": "2026-11-02",
+   "subject": "fix: keep a block quote open after a lazy line in a nested block quote (#4175)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/blockquote_nested_lazy_outer_continuation.html",
+    "test/specs/new/blockquote_nested_lazy_outer_continuation.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+   "date": "2026-11-02",
+   "subject": "fix: isolate extension names from Object.prototype (#4177)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+   "date": "2026-11-02",
+   "subject": "fix: do not allow a blank line inside a link reference definition label (#4165)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/def_label_blank_line.html",
+    "test/specs/new/def_label_blank_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+   "date": "2026-11-02",
+   "subject": "fix: only close a code fence with the opening fence character (#4164)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/fence_closing_mixed_characters.html",
+    "test/specs/new/fence_closing_mixed_characters.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+   "date": "2026-11-02",
+   "subject": "fix: recognize task list items when a tab follows the checkbox (#4163)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/tasklist_tab.html",
+    "test/specs/new/tasklist_tab.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+   "date": "2026-11-02",
+   "subject": "fix: preserve zero-valued custom renderer results (#4162)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/unit/instance.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "e7dcf52ddbf88171e630ec1b88d8242d67b29e0b",
+   "date": "2026-11-02",
+   "subject": "fix: end blockquote before a lazy line after a table (#4161)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/blockquote_lazy_after_table.html",
+    "test/specs/new/blockquote_lazy_after_table.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+   "date": "2026-11-02",
+   "subject": "fix: end a list item before a lazy line after an html block (#4159)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 3,
+   "test_files": [
+    "test/specs/new/list_lazy_after_html.html",
+    "test/specs/new/list_lazy_after_html.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+   "date": "2026-11-02",
+   "subject": "fix: collapse internal whitespace when normalizing link labels (#4157)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts"
+   ],
+   "src_lines": 12,
+   "test_files": [
+    "test/specs/new/em_and_reflinks_whitespace.html",
+    "test/specs/new/em_and_reflinks_whitespace.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+   "date": "2026-11-02",
+   "subject": "fix: await promise arrays from walkTokens extensions (#4153)",
+   "src_files": [
+    "src/Instance.ts",
+    "src/MarkedOptions.ts"
+   ],
+   "src_lines": 6,
+   "test_files": [
+    "test/types/walk-tokens.ts",
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+   "date": "2026-11-02",
+   "subject": "fix: allow trailing tabs after a setext heading underline (#4152)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/specs/new/setext_underline_trailing_tab.html",
+    "test/specs/new/setext_underline_trailing_tab.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+   "date": "2026-11-02",
+   "subject": "fix: don't treat an escaped ) or quote as an inline link or title closer (#4151)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 14,
+   "test_files": [
+    "test/specs/new/link_escaped_closer.html",
+    "test/specs/new/link_escaped_closer.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+   "date": "2026-11-02",
+   "subject": "fix: start a GFM www autolink only at a word boundary (#4166)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 5,
+   "test_files": [
+    "test/specs/new/autolink_www_word_start.html",
+    "test/specs/new/autolink_www_word_start.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+   "date": "2026-11-02",
+   "subject": "fix: avoid quadratic scan for unmatched emphasis delimiters (#4103)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/Tokenizer.ts",
+    "src/helpers.ts"
+   ],
+   "src_lines": 156,
+   "test_files": [
+    "test/specs/new/em_strong_mid_run_opener.html",
+    "test/specs/new/em_strong_mid_run_opener.md",
+    "test/specs/redos/quadratic_unmatched_emphasis.cjs"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+   "date": "2026-10-25",
+   "subject": "fix: render nested image alt formatting as plain text (#4131)",
+   "src_files": [
+    "src/Parser.ts",
+    "src/TextRenderer.ts"
+   ],
+   "src_lines": 23,
+   "test_files": [
+    "test/specs/new/image_alt_nested_formatting.html",
+    "test/specs/new/image_alt_nested_formatting.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+   "date": "2026-10-25",
+   "subject": "fix: expand a tab after the block quote marker to the next tab stop (#4110)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 7,
+   "test_files": [
+    "test/specs/new/blockquote_tab_indented_code.html",
+    "test/specs/new/blockquote_tab_indented_code.md",
+    "test/specs/new/tab_after_blockquote.html",
+    "test/specs/new/tab_after_blockquote.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+   "date": "2026-10-25",
+   "subject": "fix: allow a tab or end of input after a type 6 html block tag name (#4128)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/html_block_tab_after_tag_name.html",
+    "test/specs/new/html_block_tab_after_tag_name.md",
+    "test/specs/new/html_block_tag_at_end_of_input.html",
+    "test/specs/new/html_block_tag_at_end_of_input.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+   "date": "2026-10-25",
+   "subject": "fix: keep lazy setext underlines in list items as text (#4126)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "test/specs/new/list_lazy_setext.html",
+    "test/specs/new/list_lazy_setext.md",
+    "test/specs/new/list_lazy_setext_after_continuation.html",
+    "test/specs/new/list_lazy_setext_after_continuation.md",
+    "test/specs/new/list_lazy_setext_partial_indent.html",
+    "test/specs/new/list_lazy_setext_partial_indent.md",
+    "test/specs/new/list_lazy_setext_partial_indent_after_continuation.html",
+    "test/specs/new/list_lazy_setext_partial_indent_after_continuation.md",
+    "test/specs/new/list_lazy_setext_partial_indent_nested.html",
+    "test/specs/new/list_lazy_setext_partial_indent_nested.md",
+    "test/specs/new/list_setext_indented.html",
+    "test/specs/new/list_setext_indented.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+   "date": "2026-10-25",
+   "subject": "fix: keep a line starting with # but no space in the list item (#4127)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 9,
+   "test_files": [
+    "test/specs/new/list_item_hash_without_space.html",
+    "test/specs/new/list_item_hash_without_space.md",
+    "test/specs/new/pedantic_list_item_hash_without_space.html",
+    "test/specs/new/pedantic_list_item_hash_without_space.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+   "date": "2026-10-25",
+   "subject": "fix: apply emphasis flanking and rules 9-10 to the whole delimiter run (#4145)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 47,
+   "test_files": [
+    "test/specs/new/em_strong_delimiter_run.html",
+    "test/specs/new/em_strong_delimiter_run.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+   "date": "2026-10-25",
+   "subject": "fix: honor per-call async options when composing hooks (#4139)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/unit/Hooks.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "38c7e552072e60681369c4ea393787f49fd761bb",
+   "date": "2026-10-25",
+   "subject": "fix: keep lazy lines after a list in a nested blockquote (#4137)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 14,
+   "test_files": [
+    "test/specs/new/blockquote_nested_list_lazy_lines.html",
+    "test/specs/new/blockquote_nested_list_lazy_lines.md",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "42f34a8411c4c14ca2019d69e6b1771f663248f9",
+   "date": "2026-10-25",
+   "subject": "fix: do not continue a block quote paragraph from a whitespace-only line (#4134)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/blockquote_whitespace_only_empty.html",
+    "test/specs/new/blockquote_whitespace_only_empty.md",
+    "test/specs/new/blockquote_whitespace_only_line.html",
+    "test/specs/new/blockquote_whitespace_only_line.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+   "date": "2026-10-25",
+   "subject": "fix: stop an unclosed inline raw tag from unescaping later blocks (#4130)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/unclosed_inline_raw_tag.html",
+    "test/specs/new/unclosed_inline_raw_tag.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "2784acce375c8529071c04ae90a05814d02fad7a",
+   "date": "2026-10-25",
+   "subject": "fix: keep duplicate link definitions in the tokens (#4132)",
+   "src_files": [
+    "src/Lexer.ts"
+   ],
+   "src_lines": 13,
+   "test_files": [
+    "test/specs/new/def_duplicate_label.html",
+    "test/specs/new/def_duplicate_label.md",
+    "test/unit/Lexer.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "6a57018fc906333d358981682fd693e4bb85940f",
+   "date": "2026-10-10",
+   "subject": "fix: keep a backslash in a code span from hiding emphasis (#4117)",
+   "src_files": [
+    "src/Lexer.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 21,
+   "test_files": [
+    "test/specs/new/codespan_backslash_emphasis.html",
+    "test/specs/new/codespan_backslash_emphasis.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "eaa1fffb30fa334cc11ab93f1e5aaa1d2b916e7c",
+   "date": "2026-10-08",
+   "subject": "fix: let indented and type 3-5 html blocks interrupt a paragraph (#4124)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 14,
+   "test_files": [
+    "test/specs/new/html_block_interrupts_paragraph.html",
+    "test/specs/new/html_block_interrupts_paragraph.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+   "date": "2026-10-06",
+   "subject": "fix: preserve enclosing link state after parsing images (#4123)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 5,
+   "test_files": [
+    "test/specs/new/autolink_after_image_in_link.html",
+    "test/specs/new/autolink_after_image_in_link.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "627d9ae4e5ea403580782a8f6e21fbc8bf56f4c1",
+   "date": "2026-10-06",
+   "subject": "fix: make walkTokens linear by appending values in place (#4121)",
+   "src_files": [
+    "src/Instance.ts"
+   ],
+   "src_lines": 31,
+   "test_files": [
+    "test/unit/marked.test.js"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "4bd252811fb24ca6b7e22f60c39b89efc2b265d2",
+   "date": "2026-10-06",
+   "subject": "fix: respect tab stops in list continuation indentation (#4119)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/new/list-tab-stops-blank-commonmark.html",
+    "test/specs/new/list-tab-stops-blank-commonmark.md",
+    "test/specs/new/list-tab-stops-blank-gfm.html",
+    "test/specs/new/list-tab-stops-blank-gfm.md",
+    "test/specs/new/list-tab-stops-code-commonmark.html",
+    "test/specs/new/list-tab-stops-code-commonmark.md",
+    "test/specs/new/list-tab-stops-code-gfm.html",
+    "test/specs/new/list-tab-stops-code-gfm.md",
+    "test/specs/new/list-tab-stops-internal-commonmark.html",
+    "test/specs/new/list-tab-stops-internal-commonmark.md",
+    "test/specs/new/list-tab-stops-internal-gfm.html",
+    "test/specs/new/list-tab-stops-internal-gfm.md",
+    "test/specs/new/list-tab-stops-nested-commonmark.html",
+    "test/specs/new/list-tab-stops-nested-commonmark.md",
+    "test/specs/new/list-tab-stops-nested-gfm.html",
+    "test/specs/new/list-tab-stops-nested-gfm.md",
+    "test/specs/new/list-tab-stops-ordered-commonmark.html",
+    "test/specs/new/list-tab-stops-ordered-commonmark.md",
+    "test/specs/new/list-tab-stops-ordered-gfm.html",
+    "test/specs/new/list-tab-stops-ordered-gfm.md",
+    "test/specs/new/list-tab-stops-unordered-commonmark.html",
+    "test/specs/new/list-tab-stops-unordered-commonmark.md",
+    "test/specs/new/list-tab-stops-unordered-gfm.html",
+    "test/specs/new/list-tab-stops-unordered-gfm.md",
+    "test/specs/new/list-tab-stops-wide-ordered-commonmark.html",
+    "test/specs/new/list-tab-stops-wide-ordered-commonmark.md",
+    "test/specs/new/list-tab-stops-wide-ordered-gfm.html",
+    "test/specs/new/list-tab-stops-wide-ordered-gfm.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "9e64a6a3fe6b826d113fc337c21ebe345455a842",
+   "date": "2026-10-06",
+   "subject": "fix: end blockquote before a lazy line after a heading, hr or html block (#4115)",
+   "src_files": [
+    "src/Tokenizer.ts"
+   ],
+   "src_lines": 4,
+   "test_files": [
+    "test/specs/new/blockquote_lazy_after_non_paragraph.html",
+    "test/specs/new/blockquote_lazy_after_non_paragraph.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "6bbac0cdb72cc3038baefe768c03f788e46126a5",
+   "date": "2026-10-06",
+   "subject": "fix: keep a decoded character reference from forming a new one (#4111)",
+   "src_files": [
+    "src/helpers.ts",
+    "src/rules.ts"
+   ],
+   "src_lines": 17,
+   "test_files": [
+    "test/specs/new/numeric_character_references.html",
+    "test/specs/new/numeric_character_references.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "0db74cb0194f3acb5a53b14a73c2cd087c3c9981",
+   "date": "2026-10-06",
+   "subject": "fix: match pre, script, style and textarea as whole tag names (#4114)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 12,
+   "test_files": [
+    "test/specs/new/html_block_prefixed_tag_name.html",
+    "test/specs/new/html_block_prefixed_tag_name.md",
+    "test/specs/new/paragraph_prefixed_html_tag.html",
+    "test/specs/new/paragraph_prefixed_html_tag.md",
+    "test/specs/new/paragraph_prefixed_html_tag_nogfm.html",
+    "test/specs/new/paragraph_prefixed_html_tag_nogfm.md",
+    "test/specs/redos/quadratic_html_prefix_interrupt.cjs"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "3363c9992123c5d5514a9251fcb01f75d811e660",
+   "date": "2026-10-05",
+   "subject": "fix: reject unbalanced parentheses in link destinations (#4107)",
+   "src_files": [
+    "src/Tokenizer.ts",
+    "src/helpers.ts"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "test/specs/new/def_unbalanced_paren.html",
+    "test/specs/new/def_unbalanced_paren.md",
+    "test/specs/new/link_unbalanced.html",
+    "test/specs/new/link_unbalanced.md"
+   ],
+   "result": "not_needed",
+   "task": null
+  },
+  {
+   "fix_commit": "0d2022025d3cd44750a3ffbb77e2da60635589ee",
+   "date": "2026-10-05",
+   "subject": "fix: avoid cubic backtracking on unicode whitespace in a link destination (#4106)",
+   "src_files": [
+    "src/rules.ts"
+   ],
+   "src_lines": 2,
+   "test_files": [
+    "test/specs/redos/cubic_link_unicode_space.cjs"
+   ],
+   "result": "not_needed",
+   "task": null
+  }
+ ]
+}

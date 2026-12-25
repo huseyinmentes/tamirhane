@@ -1,0 +1,20 @@
+{
+  "id": "marked-63c34b08",
+  "recipe": "marked",
+  "fix_commit": "63c34b088f165b5c348a76beec9161d4c31d8a25",
+  "base_commit": "49a2c810717dd96ddace164e133ba10d82e6fb61",
+  "date": "2026-12-22",
+  "subject": "fix: recognize whitespace inside GFM task list markers (#4403)",
+  "statement": "GFM task list items are not recognised when the empty marker contains a tab or another whitespace character\n\nAn unchecked task list item is recognised only when the marker is written with a plain space, `[ ]`. GFM defines the marker as `[`, one whitespace character, `]`, so other single whitespace characters must work too. Today these items come out as ordinary list items with the marker as text:\n\n```js\nimport { marked } from 'marked';\n\nmarked.parse('1. [\\t] Unchecked with a tab\\n2. [x] Checked\\n');\n// expected:\n// <ol>\n// <li><input disabled=\"\" type=\"checkbox\"> Unchecked with a tab</li>\n// <li><input checked=\"\" disabled=\"\" type=\"checkbox\"> Checked</li>\n// </ol>\n```\n\nThe same is expected for a no-break space (U+00A0) and a form feed (U+000C) between the brackets: `- [\\u00a0] text` and `- [\\f] text` are unchecked task items.\n\nThese must stay ordinary list items, with the brackets shown as text:\n\n- two spaces between the brackets: `- [  ] Two spaces`\n- a zero-width space (U+200B) between the brackets, because it is not whitespace\n- a marker that is not followed by whitespace: `- [\\t]No separator`\n",
+  "test_files": [
+    "test/specs/new/tasklist_marker_whitespace.html",
+    "test/specs/new/tasklist_marker_whitespace.md"
+  ],
+  "src_files": [
+    "src/Tokenizer.ts",
+    "src/rules.ts"
+  ],
+  "fail_to_pass": [
+    "tasklist_marker_whitespace > tasklist_marker_whitespace should pass"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "loguru-b5efa30e",
+  "recipe": "loguru",
+  "fix_commit": "b5efa30e7e26090439e1b28e878026fb0b244ad8",
+  "base_commit": "62f26a3c3ef33b59905699ab46387d3146522889",
+  "date": "2026-11-29",
+  "subject": "Fix `opt(colors=True)` rejecting key/attributes on unnumbered fields (#1560)",
+  "statement": "`opt(colors=True)` breaks format fields that use an index or attribute without a number\n\nWith `colors=True`, a message may still contain `str.format()` fields. Fields that apply an index or an attribute to an automatically numbered argument do not work, although the same message works without `colors=True`:\n\n```python\nfrom loguru import logger\n\nlogger.opt(colors=True).info(\"{[0]}\", [1, 2])            # expected message: \"1\"\nlogger.opt(colors=True).info(\"{.real}\", 5)               # expected message: \"5\"\nlogger.opt(colors=True).info(\"{} {[1]}\", \"a\", [7, 8])    # expected message: \"a 8\"\nlogger.opt(colors=True).info(\"{[0]} {.real}\", [4], 5)    # expected message: \"4 5\"\n```\n\nExplicitly numbered fields with an index or attribute must keep working: `\"{0.real} {1[0]}\"` with `5, [6]` gives `\"5 6\"`.\n\nTwo related problems in the same place:\n\n1. Mixing automatic and manual numbering must fail the way `str.format()` does, with the message that matches the direction of the switch. Automatic first, manual second (`\"{} {0}\"`, `\"{[0]} {1}\"`) must raise `ValueError: cannot switch from automatic field numbering to manual field specification`; today the opposite message is used. Manual first, automatic second (`\"{1} {}\"`, `\"{0.real} {}\"`) must raise `ValueError: cannot switch from manual field specification to automatic field numbering`. Each message must be exactly that text.\n\n2. A field name is a positional index only if it is made of decimal digits. A name such as `²` (SUPERSCRIPT TWO) is a keyword name: `logger.opt(colors=True).info(\"<red>{}</red> {²}\", \"foo\", **{\"²\": \"bar\"})` must log `foo bar` with `foo` in red, and must not complain about mixed numbering.\n",
+  "test_files": [
+    "tests/test_opt.py"
+  ],
+  "src_files": [
+    "loguru/_colorizer.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]",
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]",
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]",
+    "tests.test_opt::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-True]",
+    "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-False]",
+    "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{0.real} {}-args1-True]",
+    "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[False]",
+    "tests.test_opt::test_colors_treat_non_decimal_digit_as_named_field[True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{.real}-args1-5-True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]} {.real}-args3-4 5-True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{[0]}-args0-1-True]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-False]",
+    "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
+  ]
+}
