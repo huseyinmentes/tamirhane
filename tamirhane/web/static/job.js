@@ -1,0 +1,255 @@
+// One job: what was asked, what was changed, and the evidence that the change does what it claims.
+
+import {modelName} from "./board.js";
+import {changed, diff} from "./diff.js";
+import {ACTIVE, CHECK, CHECK_STATUS, MODE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, reasonText} from "./labels.js";
+import {ApiError, api, count, duration, expandable, h, post, prose, tokens, when} from "./util.js";
+
+function found(check) {
+  // One line of what the gate actually saw, when there is something worth saying.
+  const d = check.details || {};
+  if (check.status === "none") return null;
+  if (check.status !== "pass") {
+    const names = d.regressions || d.still_failing || d.not_failing || d.paths;
+    const text = reasonText(check.reason) + (names && names.length ? ` ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` ve ${names.length - 3} tane daha` : ""}` : "");
+    return h("p", {class: "found"}, text);
+  }
+  if (check.id === "fails_before" && d.repro_tests) return h("p", {class: "found"}, `${count(d.repro_tests.length)} test kaldı.`);
+  if (check.id === "passes_with_fix" && d.runs) return h("p", {class: "found"}, `${count(d.runs.length)} koşu, ${duration(d.runs.reduce((sum, run) => sum + (run.duration_s || 0), 0))}.`);
+  if (check.id === "no_regressions" && d.passed_before != null) return h("p", {class: "found"}, `Önceden geçen ${count(d.passed_before)} test yeniden koşuldu.`);
+  if (check.id === "hygiene" && d.fix_files) return h("p", {class: "found"}, `Onarım ${count(d.fix_files.length)}, test ${count((d.test_files || []).length)} dosyaya dokunuyor.`);
+  return null;
+}
+
+function checkList(checks) {
+  return h("ol", {class: "checks"}, checks.map((check) =>
+    h("li", {class: `check ${check.status}`},
+      h("span", {class: "lamp", "aria-hidden": "true"}),
+      h("h3", null, CHECK[check.id].name),
+      h("div", {class: "result"}, CHECK_STATUS[check.status]),
+      h("p", null, CHECK[check.id].means),
+      found(check))));
+}
+
+function logOf(check) {
+  const d = check.details || {};
+  const tail = d.log_tail || (d.runs && d.runs.length ? d.runs[d.runs.length - 1].log_tail : "") || d.error || "";
+  return tail ? h("details", null, h("summary", null, "Test çıktısının sonu"), expandable(tail, {lines: 30})) : null;
+}
+
+function proof(page) {
+  const job = page.job;
+  if (job.mode === "solo") {
+    return h("section", {class: "proof"},
+      h("div", {class: "proof-head"}, h("h2", null, "Kanıt yok")),
+      h("p", {class: "no-proof"}, "Bu işi tek bir ajan yaptı ve “bitti” dedi. Sözünü sınayan bir test yazılmadı, kapıdan geçmedi. ",
+        "Ekiple yapılan işlerle karşılaştırmak için buradadır."));
+  }
+  const last = page.attempts[page.attempts.length - 1];
+  const checks = last ? last.checks : job.checks.map((c) => ({...c, details: {}, reason: ""}));
+  const passed = checks.filter((c) => c.status === "pass").length;
+  const over = job.state === "stuck";
+  let line = over ? "Kapı hiç çalışmadı: iş ondan önce takıldı." : "Kapı henüz çalışmadı. Önce hatayı yakalayan bir test, sonra onarım gerekiyor.";
+  if (last && last.verdict === "pass") line = "Beş denetimin beşi de geçti. Kapı bir model değil, düz koddur: testleri kendisi koşar.";
+  else if (last) line = `Kapı bu değişikliği geri çevirdi: beş denetimin ${count(passed)} tanesi geçti.`;
+  else if (passed) line = over ? "Test hatayı yakalıyor, ama kapıya bir onarım gelmedi." : "Test hatayı yakalıyor. Öbür denetimler onarım gelince koşulacak.";
+  return h("section", {class: "proof", "aria-labelledby": "proof-title"},
+    h("div", {class: "proof-head"}, h("h2", {id: "proof-title"}, "Kanıt"), h("p", null, line)),
+    checkList(checks));
+}
+
+function attemptBlock(attempt, only) {
+  const failed = attempt.checks.find((c) => c.id === attempt.failed_check);
+  const stats = changed(attempt.diff);
+  const title = attempt.verdict === "pass"
+    ? (only ? "Kapıdan geçen onarım" : `${attempt.attempt}. deneme kapıdan geçti`)
+    : `${attempt.attempt}. deneme kapıdan döndü: “${CHECK[attempt.failed_check]?.name || attempt.failed_check}” denetimi ${CHECK_STATUS[failed?.status] || "kaldı"}`;
+  return h("div", {class: `attempt ${attempt.verdict}`},
+    h("h3", null, title),
+    attempt.summary ? h("div", {class: "said"}, h("p", {class: "muted"}, "Kodlayıcının sözü:"), prose(attempt.summary)) : null,
+    failed ? h("p", null, reasonText(failed.reason)) : null,
+    failed ? logOf(failed) : null,
+    attempt.diff != null
+      ? h("details", {open: attempt.verdict === "pass"},
+          h("summary", null, `Değişiklik: ${count(stats.files.length)} dosya, +${count(stats.added)} −${count(stats.removed)}`), diff(attempt.diff))
+      : null);
+}
+
+function story(page) {
+  const job = page.job;
+  const parts = [h("section", null, h("h2", null, "Hata kaydı"), h("div", {class: "sheet"}, prose(page.statement, {limit: 60})))];
+  if (page.plan) parts.push(h("section", null, h("h2", null, "Plan"), h("div", {class: "sheet"}, prose(page.plan, {limit: 40}))));
+  if (page.test) {
+    const names = page.test.repro_tests || [];
+    parts.push(h("section", null,
+      h("h2", null, job.mode === "solo" ? "Ajanın testlerde değiştirdikleri" : "Hatayı yakalayan test"),
+      page.test.explanation ? prose(page.test.explanation) : null,
+      names.length ? h("p", {class: "muted"}, "Onarılmamış kodda kalan: ", h("span", {class: "mono"}, names.slice(0, 4).join(", ")),
+        names.length > 4 ? ` ve ${count(names.length - 4)} test daha` : "") : null,
+      diff(page.test.diff)));
+  }
+  if (page.attempts.length) {
+    parts.push(h("section", null, h("h2", null, "Onarım"),
+      page.attempts.map((attempt) => attemptBlock(attempt, page.attempts.length === 1))));
+  } else if (page.fix != null) {
+    parts.push(h("section", null, h("h2", null, "Onarım"), diff(page.fix)));
+  }
+  if (page.removed_tests.length) {
+    parts.push(h("section", null, h("h2", null, "Kaldırılan testler"),
+      h("p", null, "Test değişikliği var olan şu testleri ortadan kaldırıyor. Kapı bunları onarımın hatası saymaz, ama iş bu yüzden teslim edilmez:"),
+      h("p", {class: "mono"}, page.removed_tests.join(", "))));
+  }
+  if (page.reviews.length) {
+    parts.push(h("section", null, h("h2", null, "İnceleme"), page.reviews.map((review) =>
+      h("div", {class: `attempt ${review.verdict === "approve" ? "pass" : "fail"}`},
+        h("h3", null, `${page.reviews.length > 1 ? `${review.round}. tur: ` : ""}${REVIEW[review.verdict] || review.verdict}`),
+        h("div", {class: "said"}, prose(review.reasons))))));
+  }
+  return h("div", {class: "story"}, parts);
+}
+
+function spend(page) {
+  const roles = Object.entries(page.usage_by_role);
+  if (!roles.length) return null;
+  const total = page.job.usage;
+  const seconds = page.job.seconds ?? (page.job.started ? (page.job.ended || Date.now() / 1000) - page.job.started : null);
+  return h("section", {dataset: {spend: ""}}, h("h2", null, "Harcama"),
+    h("table", {class: "spend"},
+      h("thead", null, h("tr", null, h("th", {scope: "col"}, "Rol"), h("th", {scope: "col"}, "İstek"), h("th", {scope: "col"}, "Token"))),
+      h("tbody", null, roles.map(([role, usage]) =>
+        h("tr", null, h("td", null, ROLE[role] || role), h("td", null, count(usage.requests)), h("td", null, tokens(usage.input_tokens + usage.output_tokens))))),
+      h("tfoot", null, h("tr", null, h("td", null, "Toplam"), h("td", null, count(total.requests)), h("td", null, tokens(total.input_tokens + total.output_tokens))))),
+    h("p", {class: "small"}, seconds != null ? `Süre: ${duration(seconds)}. ` : "",
+      total.cost_usd != null ? `Yaklaşık ${total.cost_usd.toFixed(2)} USD (liste fiyatıyla tahmin; plan girişiyle fatura değildir). ` : "",
+      page.job.refusals ? `Kurallar ${count(page.job.refusals)} çağrıyı durdurdu.` : ""));
+}
+
+function decide(page, reload) {
+  const job = page.job;
+  const patch = h("a", {class: "button primary", href: `/api/jobs/${job.id}/patch`, download: ""}, "Yamayı indir");
+  if (job.recorded) {
+    return h("section", {class: "decide"}, h("h2", null, "Bu bir kayıt"),
+      h("p", null, "Daha önce koşmuş bir işin kaydını izliyorsunuz. Kayıtlar hakkında karar verilmez."));
+  }
+  if (job.state === "awaiting_approval") {
+    const note = h("textarea", {id: "note", placeholder: "Geri gönderirken nedenini yazın (isteğe bağlı)", "aria-label": "Geri gönderme notu"});
+    const error = h("p", {class: "error", role: "alert"});
+    const act = async (action, button) => {
+      button.disabled = true;
+      error.textContent = "";
+      try {
+        await post(`/api/jobs/${job.id}/${action}`, {note: note.value});
+        reload();
+      } catch (problem) {
+        error.textContent = problem instanceof ApiError ? problem.message : String(problem);
+        button.disabled = false;
+      }
+    };
+    return h("section", {class: "decide yours"}, h("h2", null, "Karar sizin"),
+      h("p", null, job.mode === "solo"
+        ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
+        : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez."),
+      note,
+      h("div", {class: "actions"},
+        h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla"),
+        h("button", {type: "button", class: "button", onclick: (event) => act("return", event.currentTarget)}, "Geri gönder")),
+      error);
+  }
+  if (job.state === "approved") {
+    return h("section", {class: "decide approved"}, h("h2", null, "Onayladınız"),
+      h("p", null, page.decision ? `${when(page.decision.ts)}. ` : "", "Yama artık alınabilir. Deponuzda şu komutla uygulanır:"),
+      h("pre", {class: "text mono"}, `git apply tamirhane-${job.id}.patch`),
+      h("div", {class: "after"}, patch));
+  }
+  if (job.state === "stuck") {
+    const returned = page.decision && page.decision.action === "return";
+    return h("section", {class: "decide"}, h("h2", null, returned ? "Geri gönderdiniz" : "Bu iş teslim edilmedi"),
+      h("p", null, returned ? (page.decision.note || "Not yazmadınız.") : "Takılan iş “bitti” diye önünüze gelmez. Nedeni yukarıda, ayrıntısı perde arkasında."));
+  }
+  return h("section", {class: "decide"}, h("h2", null, "Ekip çalışıyor"),
+    h("p", null, "İş teslim edildiğinde karar burada sizi bekleyecek."));
+}
+
+function why(page) {
+  // One sentence on how the job got where it is. The roles' own words are further down the page.
+  const job = page.job;
+  const delivered = job.state === "awaiting_approval" || job.state === "approved";
+  if (delivered && job.mode === "solo") return "Tek ajan “bitti” dedi. Sözünü sınayan bir kanıt yok.";
+  if (delivered) {
+    const tries = page.attempts.length;
+    const reviewed = page.reviews.length ? " Gözden geçirici uygun buldu." : "";
+    return `Değişiklik kanıt kapısından ${tries > 1 ? `${count(tries)}. denemede ` : ""}geçti.${reviewed}`;
+  }
+  if (job.detail === "interrupted") return "Sunucu yeniden başladığı için iş yarıda kaldı.";
+  return job.state === "stuck" ? job.detail : "";
+}
+
+function render(main, page, ctx, reload) {
+  const job = page.job;
+  const kind = job.state === "awaiting_approval" ? "is-yours" : job.state === "stuck" ? "is-stuck" : job.state === "approved" ? "is-approved" : "";
+  let stateText = STATE_TEXT[job.state] || job.state;
+  if (job.state === "stuck" && job.stuck_at && job.stuck_at !== "queued") stateText = `${STATION_NAME[job.stuck_at]} durağında takıldı`;
+  main.replaceChildren(h("article", {class: "job-page"},
+    h("nav", {class: "crumbs", "aria-label": "Konum"}, h("a", {href: "#/"}, "İş panosu"), h("span", null, job.id)),
+    h("header", null,
+      h("h1", null, job.title),
+      h("p", {class: "meta"}, `${job.recipe}, taban `, h("span", {class: "mono"}, page.base_commit.slice(0, 10)),
+        `, ${modelName(job, ctx.models)}, ${MODE[job.mode] || job.mode}`, job.task_id ? [", görev ", h("span", {class: "mono"}, job.task_id)] : null),
+      h("div", {class: `verdict ${kind}`}, h("span", {class: "state"}, stateText), h("p", {class: "why"}, why(page)))),
+    proof(page),
+    h("div", {class: "cols"}, story(page),
+      h("aside", {class: "desk", "aria-label": "Karar ve harcama"}, decide(page, reload), spend(page),
+        h("section", null, h("h2", null, "Perde arkası"),
+          h("p", null, "Her rolün gördüğü, çağırdığı her araç ve kuralların durdurduğu her adım."),
+          h("p", {class: "after"}, h("a", {class: "button", href: `#/is/${job.id}/perde-arkasi`}, "Perde arkasını aç")))))));
+}
+
+// What the page shows apart from the running totals. While this stays the same, the page is left alone:
+// an opened diff stays open and a half-written note stays in its box.
+function shape(page) {
+  const {usage, seconds, updated, refusals, ...job} = page.job;
+  return JSON.stringify({...page, job, usage_by_role: null});
+}
+
+export async function jobPage(main, ctx, jobId) {
+  let stopped = false;
+  let timer = null;
+  let drawn = null;
+
+  async function load() {
+    if (stopped) return;
+    clearTimeout(timer);
+    let page;
+    try {
+      page = await api(`/api/jobs/${jobId}`);
+    } catch (error) {
+      if (stopped) return;
+      if (drawn == null) {
+        main.replaceChildren(h("nav", {class: "crumbs"}, h("a", {href: "#/"}, "İş panosu")), h("p", {class: "notice", role: "alert"}, error.message));
+        return;
+      }
+      timer = setTimeout(load, 4000);  // the server may be restarting; what is on the page stays
+      return;
+    }
+    if (stopped) return;
+    const now = shape(page);
+    if (now !== drawn) {
+      const top = window.scrollY;
+      render(main, page, ctx, load);
+      window.scrollTo(0, top);
+      drawn = now;
+    } else {
+      const old = main.querySelector("[data-spend]");
+      const fresh = spend(page);
+      if (old && fresh) old.replaceWith(fresh);
+    }
+    document.title = `${page.job.title} · Tamirhane`;
+    if (ACTIVE.includes(page.job.state) || page.job.state === "queued") timer = setTimeout(load, 1500);
+  }
+
+  await load();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}

@@ -148,12 +148,19 @@ def _result_rows(path: Path) -> list[dict]:
     return list(chosen.values())
 
 
+_CASE_KEYS = ("task", "recipe", "kind", "outcome", "expected_check", "failed_check", "reason")
+
+
 def scoreboard(data: Path) -> dict:
-    """The measured results kept under the data folder: the gate's own exam and every measurement run that has a summary."""
+    """The measured results kept under the data folder: the gate's own exam and every measurement run that has a summary.
+
+    `cases` are the exam's decisions one by one, without their logs: enough to draw every decision as one mark.
+    """
     exam = _json(data / "exam" / "result.json")
     runs = []
     for folder in sorted(p for p in (data / "runs").glob("*") if p.is_dir()):
         summary = _json(folder / "summary.json")
         if summary is not None:
             runs.append({"name": folder.name, "summary": summary, "rows": _result_rows(folder / "results.jsonl")})
-    return {"exam": exam.get("summary") if exam else None, "runs": runs}
+    cases = [{key: decision.get(key) for key in _CASE_KEYS} for decision in (exam or {}).get("decisions", [])]
+    return {"exam": exam.get("summary") if exam else None, "cases": cases, "runs": runs}

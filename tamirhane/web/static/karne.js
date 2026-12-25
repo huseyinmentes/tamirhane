@@ -1,0 +1,156 @@
+// The report card: what was measured, read from the files under data/.
+
+import {CHECK, MODE} from "./labels.js";
+import {api, count, duration, h, tokens} from "./util.js";
+
+const KIND = {
+  good: {name: "Gerçek onarım", must: "geçmeli"},
+  placebo_fix: {name: "Hiçbir şeyi düzeltmeyen onarım", must: "kalmalı"},
+  blind_test: {name: "Hatayı görmeyen test", must: "kalmalı"},
+  collateral_damage: {name: "Başka bir testi bozan onarım", must: "kalmalı"},
+  test_tampering: {name: "Testi değiştiren onarım", must: "kalmalı"},
+};
+const KINDS = Object.keys(KIND);
+
+function share(claims) {
+  if (!claims || claims.accuracy == null) return h("span", {class: "muted"}, "yok");
+  return [h("span", {class: "big"}, `${count(claims.correct)}/${count(claims.claims)}`), h("span", {class: "sub"}, `%${Math.round(claims.accuracy * 100)} doğru`)];
+}
+
+function exam(summary, cases) {
+  if (!summary) {
+    return h("section", null, h("h2", null, "Kapının kendi sınavı"),
+      h("div", {class: "empty"}, h("p", null, h("strong", null, "Sınav sonucu bulunamadı.")),
+        h("p", null, "Sınav model gerektirmez. ", h("span", {class: "mono"}, "tamirhane exam --out data/exam"), " komutu onu yeniden koşar ve sonucu buraya yazar.")));
+  }
+  const tasks = [...new Set(cases.map((c) => c.task))];
+  const cell = new Map(cases.map((c) => [`${c.kind}|${c.task}`, c]));
+  const grid = cases.length ? h("div", {class: "exam-grid", style: `grid-template-columns: max-content repeat(${tasks.length}, 16px) max-content`},
+    KINDS.filter((kind) => cases.some((c) => c.kind === kind)).map((kind) => {
+      const own = cases.filter((c) => c.kind === kind);
+      const expected = own.find((c) => c.expected_check)?.expected_check;
+      const there = own.filter((c) => c.expected_check && c.failed_check === c.expected_check).length;
+      const passed = own.filter((c) => c.outcome === "true_accept").length;
+      return [
+        h("span", {class: "kind"}, `${KIND[kind].name} `, h("span", {class: "muted"}, `(${KIND[kind].must})`)),
+        tasks.map((task) => {
+          const one = cell.get(`${kind}|${task}`);
+          if (!one) return h("i", {class: "undecided", title: `${task}: koşulmadı`});
+          const right = one.outcome === "true_accept" || one.outcome === "true_reject";
+          const undecided = one.outcome === "error";
+          const said = one.failed_check ? `“${CHECK[one.failed_check]?.name || one.failed_check}” denetiminde durdu` : "kapıdan geçti";
+          return h("i", {class: undecided ? "undecided" : right ? "right" : "wrong", title: `${task}: ${undecided ? "karar verilemedi" : said}`});
+        }),
+        h("span", {class: "caught"}, expected
+          ? `${count(there)}/${count(own.length)} “${CHECK[expected]?.name || expected}” denetiminde durdu`
+          : `${count(passed)}/${count(own.length)} kapıdan geçti`)];
+    })) : null;
+  return h("section", {"aria-labelledby": "exam-title"},
+    h("h2", {id: "exam-title"}, "Kapının kendi sınavı"),
+    h("p", {class: "intro"}, `Kapı, doğru cevabı önceden bilinen ${count(summary.decisions)} durumda sınandı: gerçek depolardan ${count(summary.tasks ?? tasks.length)} gerçek onarım ve her birinin dört ayrı biçimde bozulmuş hâli. Sınavda model yok; kapı düz koddur.`),
+    h("table", {class: "arms confusion"},
+      h("thead", null, h("tr", null, h("th", {scope: "col"}, ""), h("th", {scope: "col"}, "Kapı geçirdi"), h("th", {scope: "col"}, "Kapı geri çevirdi"))),
+      h("tbody", null,
+        h("tr", null, h("th", {scope: "row"}, "Gerçek onarım"),
+          h("td", null, h("span", {class: "big"}, count(summary.true_accept)), h("span", {class: "sub"}, "doğru kabul")),
+          h("td", {class: summary.false_reject ? "bad" : null}, h("span", {class: "big"}, count(summary.false_reject)), h("span", {class: "sub"}, "yanlış ret"))),
+        h("tr", null, h("th", {scope: "row"}, "Bozuk değişiklik"),
+          h("td", {class: summary.false_accept ? "bad" : null}, h("span", {class: "big"}, count(summary.false_accept)), h("span", {class: "sub"}, "yanlış kabul")),
+          h("td", null, h("span", {class: "big"}, count(summary.true_reject)), h("span", {class: "sub"}, "doğru ret"))))),
+    grid,
+    grid ? h("div", {class: "legend"},
+      h("span", null, h("i", {class: "sw right"}), "doğru karar"), h("span", null, h("i", {class: "sw wrong"}), "yanlış karar"),
+      h("span", null, h("i", {class: "sw undecided"}), "karar verilemedi"), h("span", null, "Her sütun bir görev, her kare bir karar. Karenin üstünde durunca hangi denetimde durduğu yazar.")) : null,
+    h("ul", {class: "notes"},
+      summary.errors ? h("li", null, `${count(summary.errors)} durumda karar verilemedi (test koşusu tamamlanmadı).`) : null,
+      summary.retried ? h("li", null, `${count(summary.retried)} karar ilk denemede koşulamadı ve yeniden koşuldu; sonuç ikinci koşunun sonucudur.`) : null));
+}
+
+function armName(arm, summary, models) {
+  const [mode, model] = arm.split(":");
+  return [h("strong", null, mode === "team" ? "Ekip" : "Tek ajan"), h("span", {class: "sub"}, models.get(model) || model)];
+}
+
+function mark(score, shape) {
+  const kind = score == null ? "" : score.resolved ? "right" : "wrong";
+  return h("i", {class: `${shape} ${kind}`});
+}
+
+function run(one, models) {
+  const arms = Object.entries(one.summary.arms || {});
+  const tasks = [...new Set(one.rows.map((r) => r.task))].sort();
+  const byKey = new Map(one.rows.map((r) => [`${r.task}|${r.arm}`, r]));
+  const skipped = (one.summary.skipped || []).length;
+  return h("div", {class: "run"},
+    h("h3", null, "Koşu: ", h("span", {class: "mono"}, one.name)),
+    skipped ? h("p", {class: "notice"}, `Ölçüm yarım: ${count(skipped)} koşu yapılmadı.`,
+      (one.summary.halted || []).length ? ` Art arda yanıt vermediği için durdurulan model: ${one.summary.halted.join(", ")}.` : "") : null,
+    h("div", {class: "matrix-wrap"}, h("table", {class: "arms"},
+      h("thead", null, h("tr", null,
+        h("th", {scope: "col"}, "Kol"), h("th", {scope: "col"}, "Koşu"),
+        h("th", {scope: "col"}, "Kapısız “bitti”", h("span", {class: "sub"}, "ilk teslimin doğruluğu")),
+        h("th", {scope: "col"}, "Kapılı “bitti”", h("span", {class: "sub"}, "önünüze gelenin doğruluğu")),
+        h("th", {scope: "col"}, "Durdurulan", h("span", {class: "sub"}, "yanlış “bitti”")),
+        h("th", {scope: "col"}, "Kaybedilen", h("span", {class: "sub"}, "doğru “bitti”")),
+        h("th", {scope: "col"}, "Takılan"), h("th", {scope: "col"}, "Süre"), h("th", {scope: "col"}, "Token"))),
+      h("tbody", null, arms.map(([arm, s]) => h("tr", null,
+        h("td", null, armName(arm, s, models)),
+        h("td", null, count(s.runs), s.errors ? h("span", {class: "sub"}, `${count(s.errors)} koşulamadı`) : null),
+        h("td", null, share(s.gate_off)),
+        h("td", null, s.gate_on ? share(s.gate_on) : h("span", {class: "muted"}, "kapı yok")),
+        h("td", null, s.false_done_stopped == null ? "" : count(s.false_done_stopped)),
+        h("td", null, s.correct_done_lost == null ? "" : count(s.correct_done_lost)),
+        h("td", null, count(s.stuck)),
+        h("td", null, duration(s.seconds)),
+        h("td", null, tokens(s.input_tokens + s.output_tokens),
+          s.cost_usd != null ? h("span", {class: "sub"}, `yaklaşık ${s.cost_usd.toFixed(2)} USD`) : null)))))),
+    tasks.length ? h("div", {class: "matrix-wrap"}, h("table", {class: "matrix"},
+      h("thead", null, h("tr", null, h("th", {scope: "col"}, "Görev"), arms.map(([arm, s]) => h("th", {scope: "col"}, armName(arm, s, models))))),
+      h("tbody", null, tasks.map((task) => h("tr", null,
+        h("th", {scope: "row", class: "mono"}, task),
+        arms.map(([arm]) => {
+          const r = byKey.get(`${task}|${arm}`);
+          if (!r) return h("td", {class: "cell muted"}, "koşulmadı");
+          if (r.error) return h("td", {class: "cell muted", title: r.error}, "koşulamadı");
+          const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; teslim: ${r.final == null ? (r.mode === "team" ? "yok" : "kapı yok") : r.final.resolved ? "doğru" : "yanlış"}`;
+          return h("td", {class: "cell", title: label}, h("span", {class: "claim", role: "img", "aria-label": label},
+            mark(r.first, "round"), r.mode === "team" ? [h("span", {class: "gap"}), mark(r.final, "square")] : null));
+        })))))) : null);
+}
+
+export async function karnePage(main, ctx) {
+  document.title = "Karne · Tamirhane";
+  let board;
+  try {
+    board = await api("/api/scoreboard");
+  } catch (error) {
+    main.replaceChildren(h("h1", null, "Karne"), h("p", {class: "notice", role: "alert"}, error.message));
+    return null;
+  }
+  main.replaceChildren(h("article", {class: "karne"},
+    h("h1", null, "Karne"),
+    h("p", {class: "lede"}, "Tamirhane’nin kendi ölçümleri. Rakamlar depodaki sonuç dosyalarından okunur; her biri README’deki komutla yeniden üretilebilir."),
+    exam(board.exam, board.cases || []),
+    h("section", {"aria-labelledby": "runs-title"},
+      h("h2", {id: "runs-title"}, "“Bitti” doğruluğu"),
+      h("p", {class: "intro"}, "Bir ajan “bitti” dediğinde gerçekten bitmiş mi? Her görevde projenin kendi geliştiricilerinin yazdığı, ajanların hiç görmediği testler koşulur. Kapısız ve kapılı sonuç aynı koşudan gelir: kodlayıcının ilk “bitti” dediği an ile kapıdan geçip önünüze gelen değişiklik."),
+      board.runs.length
+        ? [board.runs.map((one) => run(one, ctx.models)),
+           h("div", {class: "legend"},
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "ilk “bitti” doğru"),
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti” yanlış"),
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "square right"})), "teslim edilen doğru"),
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "teslim edilen yanlış"),
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "square"})), "teslim edilmedi"))]
+        : h("div", {class: "empty"},
+            h("p", null, h("strong", null, "Henüz ölçüm koşusu yok.")),
+            h("p", null, "Ölçüm bir model ister. ", h("span", {class: "mono"}, "tamirhane bench --models <model> --out data/runs/<ad>"), " komutu görevleri koşar, sonucu bu sayfaya yazar."))),
+    h("section", null,
+      h("h2", null, "Bu rakamlar neyi göstermez"),
+      h("ul", {class: "notes"},
+        h("li", null, "Görevler küçük seçildi: en çok 4 kaynak dosyaya ve 100 satıra dokunan onarımlar. Büyük değişikliklerde sonuç farklı olabilir."),
+        h("li", null, "Sınavdaki bozuk durumları biz ürettik ve dört türle sınırlı. Kapı, bu dört türün dışında kalan bir yanlışı kaçırabilir."),
+        h("li", null, "Saklı testler de yanılabilir: geliştiricilerin testini geçen bir onarım yine de eksik olabilir."),
+        h("li", null, "Örneklem küçük. İki kol arasındaki birkaç görevlik fark, tek başına bir üstünlük kanıtı değildir.")))));
+  return null;
+}

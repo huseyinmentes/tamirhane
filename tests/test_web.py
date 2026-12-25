@@ -1,8 +1,11 @@
 """The web API, driven through HTTP with scripted models and the toy repository (no Docker, no network)."""
 
 import json
+import re
 import time
+import tomllib
 from dataclasses import fields
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -161,8 +164,11 @@ def test_only_a_delivered_job_can_be_decided(site):
         assert answer.status_code == 409
 
 
-def test_patch_of_a_delivered_job_can_be_downloaded(site):
+def test_patch_leaves_only_after_the_owner_approves(site):
     job_id, _ = site.delivered()
+    waiting = site.client.get(f"/api/jobs/{job_id}/patch")
+    assert waiting.status_code == 409 and "onay" in waiting.json()["detail"]  # delivered, but nothing goes out before the owner says so
+    assert site.client.post(f"/api/jobs/{job_id}/approve", json={}).status_code == 200
     answer = site.client.get(f"/api/jobs/{job_id}/patch")
     assert answer.status_code == 200 and answer.headers["content-type"].startswith("text/x-diff")
     assert f"tamirhane-{job_id}.patch" in answer.headers["content-disposition"]
@@ -245,7 +251,7 @@ def test_gate_rejection_is_on_the_evidence_page(site):
 def test_scoreboard_serves_what_is_measured(site):
     (site.data / "exam").mkdir(parents=True)
     (site.data / "exam" / "result.json").write_text(json.dumps({"summary": {"decisions": 100, "false_accept": 0}}))
-    assert site.client.get("/api/scoreboard").json() == {"exam": {"decisions": 100, "false_accept": 0}, "runs": []}
+    assert site.client.get("/api/scoreboard").json() == {"exam": {"decisions": 100, "false_accept": 0}, "cases": [], "runs": []}
 
 
 def test_recordings_are_loaded_at_start_and_marked(toy, tmp_path):
@@ -279,3 +285,41 @@ def test_pages_are_served(site):
     assert home.status_code == 200 and "text/html" in home.headers["content-type"] and "Tamirhane" in home.text
     assert site.client.get("/static/app.js").status_code == 200 and site.client.get("/static/app.css").status_code == 200
     assert site.client.get("/api/nothing").status_code == 404
+
+
+STATIC = Path(__file__).parent.parent / "tamirhane" / "web" / "static"
+
+
+def test_every_script_and_font_the_page_asks_for_is_served(site):
+    """One missing file leaves a visitor with an empty page, so everything the page refers to is fetched once."""
+    wanted, seen = ["app.js", "app.css"], set()
+    while wanted:
+        name = wanted.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        answer = site.client.get(f"/static/{name}")
+        assert answer.status_code == 200, name
+        folder = name.rsplit("/", 1)[0] + "/" if "/" in name else ""
+        if name.endswith(".js"):
+            assert "javascript" in answer.headers["content-type"], name
+            wanted += [folder + found for found in re.findall(r'from "\./([\w./-]+)"', answer.text)]
+        elif name.endswith(".css"):
+            wanted += [folder + found for found in re.findall(r'url\("([\w./-]+)"\)', answer.text)]
+    assert {"board.js", "job.js", "backstage.js", "karne.js", "diff.js", "util.js", "labels.js"} <= seen
+    assert sum(name.endswith(".woff2") for name in seen) == 4
+
+
+def test_page_never_builds_markup_from_text():
+    """What a model or a repository wrote reaches the page only as text. No script may turn a string into markup."""
+    for script in STATIC.glob("*.js"):
+        source = script.read_text(encoding="utf-8")
+        for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "DOMParser", "eval("):
+            assert risky not in source, f"{script.name} uses {risky}"
+
+
+def test_static_files_are_part_of_the_installed_package():
+    patterns = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text())["tool"]["setuptools"]["package-data"]["tamirhane"]
+    shipped = {path for pattern in patterns for path in (Path(__file__).parent.parent / "tamirhane").glob(pattern)}
+    missing = [path.name for path in STATIC.rglob("*") if path.is_file() and path not in shipped]
+    assert not missing

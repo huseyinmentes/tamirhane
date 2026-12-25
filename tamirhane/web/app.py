@@ -257,7 +257,9 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     def patch(job_id: str) -> Response:
         job = known(job_id)
         found = evidence(job, store.events(job_id, limit=-1, kinds=("patch", "gate", "state", "result")))
-        if job.state not in ("awaiting_approval", "approved") or found["fix"] is None:
+        if job.state == "awaiting_approval":
+            raise HTTPException(409, "bu değişiklik sahibinin onayını bekliyor; onaylanmadan dışarı verilmez")
+        if job.state != "approved" or found["fix"] is None:
             raise HTTPException(409, "bu işin teslim edilmiş bir değişikliği yok")
         text = (found["test"]["diff"].rstrip("\n") + "\n" if found["test"] else "") + found["fix"]
         return Response(text, media_type="text/x-diff; charset=utf-8",

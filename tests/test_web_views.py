@@ -232,5 +232,27 @@ def test_scoreboard_reads_the_exam_and_every_measurement_run(tmp_path):
     assert run["rows"] == [rows[0]]  # the last whole line per task and arm that is a result
 
 
+def test_scoreboard_lists_every_exam_decision_without_its_bulk(tmp_path):
+    decisions = [
+        {"task": "toy-1", "recipe": "toy", "kind": "good", "expected": "pass", "expected_check": None, "verdict": "pass",
+         "outcome": "true_accept", "failed_check": None, "reason": "", "checks": [{"id": "hygiene", "status": "pass"}],
+         "details": {"log_tail": "x" * 5000}, "duration_s": 12.5},
+        {"task": "toy-1", "recipe": "toy", "kind": "placebo_fix", "expected": "fail", "expected_check": "passes_with_fix",
+         "verdict": "fail", "outcome": "true_reject", "failed_check": "passes_with_fix", "reason": "repro_still_fails", "checks": []},
+    ]
+    write(tmp_path / "exam" / "result.json", {"summary": {"decisions": 2}, "decisions": decisions})
+    assert scoreboard(tmp_path)["cases"] == [
+        {"task": "toy-1", "recipe": "toy", "kind": "good", "outcome": "true_accept", "expected_check": None, "failed_check": None, "reason": ""},
+        {"task": "toy-1", "recipe": "toy", "kind": "placebo_fix", "outcome": "true_reject", "expected_check": "passes_with_fix",
+         "failed_check": "passes_with_fix", "reason": "repro_still_fails"},
+    ]
+
+
+def test_scoreboard_keeps_an_exam_written_without_decisions(tmp_path):
+    write(tmp_path / "exam" / "result.json", {"summary": {"decisions": 2}})
+    board = scoreboard(tmp_path)
+    assert board["exam"] == {"decisions": 2} and board["cases"] == []
+
+
 def test_scoreboard_without_any_data_is_empty_not_an_error(tmp_path):
-    assert scoreboard(tmp_path) == {"exam": None, "runs": []}
+    assert scoreboard(tmp_path) == {"exam": None, "cases": [], "runs": []}
