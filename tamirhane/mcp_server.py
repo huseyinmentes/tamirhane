@@ -18,6 +18,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from tamirhane.envs import EnvError
+from tamirhane.example import before_and_after, told_to_a_role
 from tamirhane.recipe import Recipe, RecipeError
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
@@ -36,9 +37,10 @@ KEPT_CHECKS = 200
 INSTRUCTIONS = """\
 Tamirhane's evidence gate decides, by running tests and without any model, whether a bug fix is proven. \
 Before you say that a bug is fixed, call gate_check with the test that reproduces the bug and with your fix, \
-as two separate patches. Call list_recipes first: it names the repositories the gate knows and tells which \
-paths count as tests. A check can take minutes: when gate_check answers with state "running", call \
-gate_result with its check_id until the state is "done"."""
+as two separate patches, and with the text of the bug report. Call list_recipes first: it names the repositories \
+the gate knows and tells which paths count as tests. A check can take minutes: when gate_check answers with state \
+"running", call gate_result with its check_id until the state is "done". The gate cannot see whether your test asks \
+what the report asks: hold the answers in "report_example" against the report yourself."""
 
 LIST_RECIPES = """\
 List the repositories the gate can test. Each entry has the recipe name to pass to gate_check, the \
@@ -63,6 +65,11 @@ The checks, in order (the gate stops at the first one that fails):
 The answer has "state" and "check_id". With state "done" it also has "verdict" ("pass" or "fail"), \
 "repro_tests" (the tests that reproduce the bug) and "checks": for each check its id, a status (pass, fail, \
 error or skipped), a short reason code and details such as the tests concerned and the end of the test log.
+
+A verdict "pass" says that the test and the fix belong together. It does not say that the test asks what the bug \
+report asks: a test written from a misread report passes with a fix that follows it. So send the report too: the \
+code example in it is run without your fix and with it, and "report_example" says what each of its lines answered. \
+This is no part of the verdict. Compare the answers with what the report expects before you say that the bug is fixed.
 
 A check can take minutes, and this call waits at most wait_s seconds for it. If the verdict is not in by \
 then, the answer has state "running" and no verdict: the check goes on, and gate_result with the same \
@@ -107,6 +114,16 @@ class Checks:
         except (GitError, EnvError, SandboxError, RecipeError) as exc:
             raise ToolError(str(exc)) from exc
         return {"state": "done", "check_id": check_id, **report}
+
+
+def _example_of(rt: Runtime, recipe: Recipe, commit: str, report: str, fix_patch: str) -> str:
+    """What the report's own example answers without the fix and with it, or why there is nothing to say."""
+    shown = before_and_after(rt, recipe, commit, report, fix_patch)
+    if shown:
+        return told_to_a_role(shown) or f"The example gave no answer ({shown['error']})."
+    if not recipe.example_run:
+        return "Nothing was run: this repository's recipe does not say how to run an example."
+    return f"Nothing was run: the report has no fenced code block marked as one of these: {', '.join(recipe.example_fences)}."
 
 
 def _known_recipe(rt: Runtime, name: str) -> Recipe:
@@ -156,6 +173,9 @@ def build_server(rt: Runtime) -> MCPServer:
             Field(description="Unified diff, as `git diff` prints it, that fixes the bug. Applies to base_commit with "
                               "test_patch already applied. Source files only."),
         ],
+        report: Annotated[
+            str, Field(description="The bug report's text, as Markdown. Optional; needed for \"report_example\" in the answer.")
+        ] = "",
         wait_s: Annotated[float, Field(description=WAIT, ge=0, le=LONGEST_WAIT_S)] = DEFAULT_WAIT_S,
     ) -> dict[str, Any]:
         chosen = _known_recipe(rt, recipe)
@@ -175,7 +195,8 @@ def build_server(rt: Runtime) -> MCPServer:
                          else f"fix_patch on top of test_patch (base_commit {commit[:12]})")
                 raise ToolError(f"git cannot apply {where}: {exc}. Send each patch as `git diff` prints it, "
                                 "with paths from the root of the repository.") from None
-            return rt.gate.evaluate(chosen, commit, test, fix).to_json()
+            judged = rt.gate.evaluate(chosen, commit, test, fix).to_json()
+            return {**judged, "report_example": _example_of(rt, chosen, commit, report, fix)} if report.strip() else judged
 
         return checks.answer(checks.start(work), wait_s)
 

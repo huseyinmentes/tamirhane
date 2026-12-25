@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import threading
+from dataclasses import replace
 
 import pytest
 
@@ -22,11 +23,11 @@ from tamirhane.sandbox import SandboxError  # noqa: E402
 from tamirhane.scorer import Scorer  # noqa: E402
 from tamirhane.testrun import BaselineStore  # noqa: E402
 from tamirhane.tree import RepoCache  # noqa: E402
-from tests.fakes import FakeRunner  # noqa: E402
+from tests.fakes import FakeRunner, FakeSandbox, NoEnvs  # noqa: E402
 
 
 class Kit:
-    def __init__(self, toy):
+    def __init__(self, toy, recipe=None):
         self.toy = toy
         self.cache, self.runner = RepoCache(toy.settings), FakeRunner()
         baselines = BaselineStore(toy.settings, self.cache, self.runner)
@@ -34,12 +35,12 @@ class Kit:
         class ToyRuntime(Runtime):
             def recipe(self, name):
                 assert name == "toy"
-                return toy.recipe
+                return recipe or toy.recipe
 
             def recipe_names(self):
                 return ["toy"]
 
-        rt = ToyRuntime(settings=toy.settings, cache=self.cache, sandbox=None, envs=None, runner=self.runner, baselines=baselines,
+        rt = ToyRuntime(settings=toy.settings, cache=self.cache, sandbox=FakeSandbox(), envs=NoEnvs(), runner=self.runner, baselines=baselines,
                         gate=Gate(toy.settings, self.cache, self.runner, baselines),
                         scorer=Scorer(toy.settings, self.cache, self.runner, baselines))
         self.server = build_server(rt)
@@ -78,11 +79,11 @@ def test_the_tools_say_what_they_need(kit):
     assert set(by_name) == {"gate_check", "gate_result", "list_recipes"}
     schema = by_name["gate_check"].input_schema
     assert set(schema["required"]) == {"recipe", "base_commit", "test_patch", "fix_patch"}
-    assert all(schema["properties"][name].get("description") for name in schema["required"])
+    assert all(schema["properties"][name].get("description") for name in [*schema["required"], "report"])
     assert all(check_id in by_name["gate_check"].description for check_id in CHECK_IDS)
     assert "gate_result" in by_name["gate_check"].description  # where to go when the verdict is not in yet
     assert by_name["gate_result"].input_schema["required"] == ["check_id"]
-    assert "gate_check" in instructions and "gate_result" in instructions
+    assert "gate_check" in instructions and "gate_result" in instructions and "report_example" in instructions
 
 
 def test_recipes_tell_which_paths_are_tests_and_which_are_source(kit):
@@ -109,6 +110,32 @@ def test_the_maintainers_fix_passes_all_five_checks(kit):
     assert [(check["id"], check["status"]) for check in report["checks"]] == [(check_id, "pass") for check_id in CHECK_IDS]
     assert report["repro_tests"] == ["test_main::test_greeting"]
     assert json.loads(said(answer)) == report  # a client that reads only the text gets the same report
+
+
+REPORT = "The greeting is misspelled.\n\n```python\ngreet()\n```\n"
+
+
+@pytest.fixture
+def playing(toy):
+    """A server whose recipe can play the example of a report."""
+    return Kit(toy, replace(toy.recipe, language="python", example_fences=("python", "py"), example_run="py"))
+
+
+def test_with_the_report_the_answer_also_says_what_its_own_example_does(playing):
+    answer = playing.check(report=REPORT).structured_content
+    assert answer["verdict"] == "pass"
+    assert answer["report_example"] == "greet()\nbefore: helo\nafter:  hello\n"
+    assert "report_example" not in playing.check().structured_content
+
+
+def test_the_example_is_no_part_of_the_verdict(playing):
+    answer = playing.check(report=REPORT, fix_patch=playing.fix_patch.replace("+greeting=hello", "+greeting=hullo")).structured_content
+    assert answer["verdict"] == "fail" and "after:  hullo" in answer["report_example"]
+
+
+def test_a_report_with_nothing_to_play_says_why(kit, playing):
+    assert "python, py" in playing.check(report="It says helo.").structured_content["report_example"]
+    assert "recipe" in kit.check(report=REPORT).structured_content["report_example"]  # its recipe does not say how
 
 
 def test_a_fix_that_does_not_fix_is_an_answer_not_an_error(kit):

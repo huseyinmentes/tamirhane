@@ -62,7 +62,7 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 Kanıt kapısı tek başına bir MCP sunucusu olarak da açılır. MCP konuşan her ajan, hangi modelle çalışırsa çalışsın, “bitti” demeden önce kapıya sorabilir. Üç araç vardır:
 
 - `list_recipes`: kapının tanıdığı depolar ve hangi yolların test, hangilerinin kaynak sayıldığı.
-- `gate_check`: hatanın bulunduğu commit, test yaması ve onarım yaması verilir; beş denetimin raporu döner. Hiçbir depoda bir şey değişmez. Bir denetim dakikalar sürebilir, birçok istemci ise bir çağrıyı 60 saniye bekler. Bu yüzden çağrı en çok 45 saniye bekler; sonuç gelmediyse “sürüyor” der ve bir denetim numarası verir.
+- `gate_check`: hatanın bulunduğu commit, test yaması ve onarım yaması verilir; beş denetimin raporu döner. Hata kaydının metni de verilirse kaydın kendi örneğinin onarımsız ve onarımlı yanıtları rapora eklenir. Hiçbir depoda bir şey değişmez. Bir denetim dakikalar sürebilir, birçok istemci ise bir çağrıyı 60 saniye bekler. Bu yüzden çağrı en çok 45 saniye bekler; sonuç gelmediyse “sürüyor” der ve bir denetim numarası verir.
 - `gate_result`: süren bir denetimin sonucunu o numarayla getirir.
 
 Kapı yamanın metnine değil, git'in o yamadan yaptığına bakar: her yama önce git ile uygulanır ve git'in kendi yazdığı haliyle okunur. Bir onarım yamasının içine gizlenen test değişikliği böylece görülür.
@@ -80,7 +80,7 @@ Ajanınızın MCP ayarına şunu ekleyin (`/tam/yol` yerine bu deponun klasörü
 }
 ```
 
-Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde üç kapı denetimi (geçen bir değişiklik, hatayı onarmayan bir değişiklik, gizlenmiş bir test değişikliği) [docs/kanit/mcp/](docs/kanit/mcp/) içinde.
+Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde dört kapı denetimi (geçen bir değişiklik, hatayı onarmayan bir değişiklik, gizlenmiş bir test değişikliği, iki satırı testinden silinmiş bir değişiklik) [docs/kanit/mcp/](docs/kanit/mcp/) içinde.
 
 ### Neye güveniyorsunuz
 
