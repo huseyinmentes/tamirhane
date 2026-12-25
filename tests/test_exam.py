@@ -214,6 +214,42 @@ def test_earlier_decisions_are_kept_and_only_new_ones_reach_the_callback(kit):
     assert len(kit.runner.calls) == runs  # nothing left to run
 
 
+def test_decision_that_could_not_be_made_is_tried_again_on_resume(kit):
+    kit.runner.run_status["fails-before"] = ["timeout", "timeout"]  # the good case and the placebo case
+    first = kit.exam()
+    assert (first["summary"]["errors"], first["summary"]["retried"]) == (2, 0)
+    seen = []
+    again = kit.exam(previous=first["decisions"], on_decision=seen.append)
+    # The three decisions that were made are kept; the two that could not be made are put before the gate again.
+    assert {d["kind"]: (d["outcome"], d["attempt"]) for d in seen} == {"good": ("true_accept", 2), "placebo_fix": ("true_reject", 2)}
+    summary = again["summary"]
+    assert (summary["errors"], summary["retried"], summary["true_accept"], summary["true_reject"]) == (0, 2, 1, 4)
+    assert [d.get("attempt", 1) for d in again["decisions"]] == [2, 2, 1, 1, 1]
+
+
+def test_every_failed_try_in_the_log_is_counted(kit):
+    # The command line appends to one log, so a run resumed twice sees the failed tries and what came after them.
+    kit.runner.run_status["fails-before"] = ["timeout"]
+    log = list(kit.exam(kinds=("good",))["decisions"])
+    kit.runner.run_status["fails-before"] = ["timeout"]
+    kit.exam(kinds=("good",), previous=log, on_decision=log.append)
+    assert [(d["outcome"], d.get("attempt", 1)) for d in log] == [("error", 1), ("error", 2)]
+    third = kit.exam(kinds=("good",), previous=log, on_decision=log.append)
+    assert [(d["outcome"], d["attempt"]) for d in third["decisions"]] == [("true_accept", 3)]
+    runs = len(kit.runner.calls)
+    kit.exam(kinds=("good",), previous=log)
+    assert len(kit.runner.calls) == runs  # the decision is made: nothing left to run
+
+
+def test_markdown_report_says_how_many_decisions_needed_another_try(kit):
+    kit.runner.run_status["fails-before"] = ["timeout"]
+    first = kit.exam()
+    assert "yeniden koşulan" not in render_markdown(first)
+    text = render_markdown(kit.exam(previous=first["decisions"]))
+    assert "karar verilemeyen 0" in text
+    assert "İlk denemede koşusu tamamlanamadığı için yeniden koşulan durum: 1" in text
+
+
 def test_unknown_recipe_of_a_task_is_an_error(kit):
     with pytest.raises(ExamError, match="toy"):
         run_exam([kit.task], {}, kit.gate, kit.cache, kit.toy.settings)
