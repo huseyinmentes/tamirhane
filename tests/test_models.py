@@ -34,6 +34,7 @@ def test_builtin_models_cover_an_open_endpoint_and_claude():
         assert (spec.runner == "openai") == bool(spec.base_url), spec.id
     assert models["gemini-flash-lite"].api_key_env == "GEMINI_API_KEY"
     assert models["claude-opus"].model == "claude-opus-5-6" and models["claude-haiku"].model == "claude-haiku-5-5"
+    assert models["claude-haiku-4-5"].model == "claude-haiku-4-5" and models["claude-haiku-4-5"].runner == "claude"  # the weaker one of the measurement
 
 
 def test_users_file_adds_models_and_wins_over_builtin_ones(tmp_path):

@@ -382,6 +382,28 @@ def test_example_plays_a_recorded_job_that_this_machine_has_never_opened(example
     assert store.job("recorded01").config["recorded"] and store.events("recorded01", limit=100)[-1].kind == "example"
 
 
+def test_example_says_in_the_terminal_what_the_page_says(example_cli, monkeypatch, capsys):
+    _, job = example_cli
+    same = {"code": "load(1)", "before": "1\n2\n", "after": "1\n2\n", "changed": False, "broke": False}
+    quiet = {"code": "load(2)", "before": "", "after": None, "changed": True, "broke": False}
+    worse = {"code": "load(3)", "before": "3\n", "after": "ValueError: no\n", "changed": True, "broke": True}
+
+    def said(*steps, error=""):
+        monkeypatch.setattr("tamirhane.cli.before_and_after", lambda *_: {"steps": list(steps), "error": error})
+        return main(["example", job()]), capsys.readouterr().out
+
+    code, out = said(same, quiet, worse)
+    assert code == 0
+    assert "load(1)\n  önce : 1\n         2\n  sonra: aynı kaldı\n" in out
+    assert "load(2)\n  önce : hatasız koştu, çıktı vermedi\n  sonra: bu satıra gelinmedi\n" in out
+    assert "load(3)\n  önce : 3\n  sonra: ValueError: no\n         (önce çalışıyordu, şimdi hata veriyor)\n" in out
+    assert "Dikkat: örneğin 1 satırı onarımdan önce çalışıyordu, şimdi hata veriyor." in out and "hiçbir yanıtı değişmedi" not in out
+    assert "Dikkat: örneğin hiçbir yanıtı değişmedi" in said(same)[1]
+    assert "Dikkat" not in said(same, quiet)[1]
+    code, out = said(same, error="timeout")  # half an answer is no sign that nothing changed
+    assert code == 1 and "Örnek sonuna kadar koşmadı: timeout" in out and "Dikkat" not in out
+
+
 def test_example_of_an_unknown_job_is_a_clean_error(example_cli, capsys):
     assert main(["example", "no-such-job"]) == 2
     assert "no-such-job" in capsys.readouterr().err
