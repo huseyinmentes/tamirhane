@@ -6,6 +6,19 @@ image = "node:22-slim"
 src_globs = ["src/**"]
 test_globs = ["test/**"]
 
+# Ajanlara verilen depo notu (İngilizce: ajanların istemleri depoların dilindedir).
+notes = """
+Markdown parser written in TypeScript. Source is in src/ and is bundled into lib/ by `node esbuild.config.js`.
+- run_tests() always builds and runs the whole suite (about 20 seconds); a file list is ignored.
+- Spec tests are pairs of files in test/specs/new: name.md (input) and name.html (expected output). A pair is one test
+  called "name". Options go in front matter at the top of the .md file (for example gfm: false, renderExact: true);
+  without renderExact the comparison ignores insignificant whitespace. Add a new pair for new behaviour.
+- Unit tests are in test/unit/*.test.js (node:test and node:assert); they import ../../lib/marked.esm.js.
+- In run_command, build first, then use the bundle, for example:
+  node esbuild.config.js && node -e "import('./lib/marked.esm.js').then(m => console.log(JSON.stringify(m.marked.parse('- a'))))"
+- Dependencies are installed in node_modules; nothing else can be installed: there is no network.
+"""
+
 # Hazırlık ağ açıkken, ajan devreye girmeden önce bir kez çalışır.
 [prepare]
 key_files = ["package.json", "package-lock.json"]

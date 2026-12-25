@@ -86,3 +86,16 @@ def test_builtin_recipes_say_how_to_build_the_exam_cases(name):
     assert exam["sabotage"] and all(recipe.is_src_path(s["path"]) and s["append"].strip() for s in exam["sabotage"])
     assert exam["tamper"] and all(("replace" in rule) != ("append" in rule) for rule in exam["tamper"])
     assert all(recipe.is_test_path(rule.get("file", "tests/x")) or name == "marked" for rule in exam["tamper"])
+
+
+def test_builtin_recipes_carry_notes_for_the_agents():
+    loguru, marked = load_recipe("loguru"), load_recipe("marked")
+    assert "/env/bin/python" in loguru.notes and "tests/" in loguru.notes
+    assert "node esbuild.config.js" in marked.notes and "test/specs/new" in marked.notes
+
+
+def test_notes_are_optional(tmp_path):
+    path = tmp_path / "mini.toml"
+    path.write_text('name = "mini"\nrepo_url = "x"\nlanguage = "python"\nimage = "img"\nsrc_globs = ["src/**"]\n'
+                    'test_globs = ["tests/**"]\n[test]\nall = "pytest"\n')
+    assert load_recipe(path).notes == ""

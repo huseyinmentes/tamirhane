@@ -1,0 +1,164 @@
+"""The tools an agent can call, the same for every model runner.
+
+A tool is a name, a description and a JSON schema (what the model sees) plus a
+method of Workspace (what happens). ToolBox.call is the only way in: it checks
+the arguments, asks the rules (policy.py), runs the tool and records all three
+steps. It always answers with text and never raises, because its caller is a
+model that should read the problem and try something else.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from tamirhane.workspace import Workspace, WorkspaceError, clip
+
+LOGGED_CHARS = 4_000  # most text kept per argument or result in the event log
+RESULT_CHARS = 80_000  # most text one tool call returns to the model
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    parameters: dict  # JSON schema of the arguments
+    writes: bool = False  # changes files in the workspace
+    terminal: bool = False  # hands in the role's work
+
+
+def _schema(properties: dict, required: tuple[str, ...] = ()) -> dict:
+    return {"type": "object", "properties": properties, "required": list(required)}
+
+
+_PATH = {"type": "string", "description": "Path relative to the repository root, for example src/module/file.py"}
+
+_SPECS = (
+    ToolSpec("list_files", "List files and directories under a directory of the repository, as an indented tree.", _schema({
+        "path": {"type": "string", "description": "Directory to list, relative to the repository root. Default: the root."},
+        "depth": {"type": "integer", "description": "How many levels to show. Default 2."},
+    })),
+    ToolSpec("read_file", "Read a text file of the repository with line numbers. Long files come in pieces: use start and lines.", _schema({
+        "path": _PATH,
+        "start": {"type": "integer", "description": "First line to return, counted from 1. Default 1."},
+        "lines": {"type": "integer", "description": "How many lines to return. Default 400."},
+    }, ("path",))),
+    ToolSpec("search", "Search the repository's text files with a regular expression, line by line. Returns path:line: text.", _schema({
+        "pattern": {"type": "string", "description": "Python regular expression, matched against each line."},
+        "path": {"type": "string", "description": "File or directory to search in. Default: the whole repository."},
+    }, ("pattern",))),
+    ToolSpec("write_file", "Create a file or replace its whole content. For a small change to an existing file prefer replace_in_file.", _schema({
+        "path": _PATH,
+        "content": {"type": "string", "description": "The complete new content of the file."},
+    }, ("path", "content")), writes=True),
+    ToolSpec("replace_in_file", "Replace one piece of text in a file. The old text must occur exactly once, so include enough surrounding lines.", _schema({
+        "path": _PATH,
+        "old": {"type": "string", "description": "Exact text to replace, including indentation and line breaks."},
+        "new": {"type": "string", "description": "Text to put in its place."},
+    }, ("path", "old", "new")), writes=True),
+    ToolSpec("run_tests", "Run the repository's tests in the sandbox on the current files and get the failures with their messages. "
+             "Give test files to run only those, or nothing to run the whole suite.", _schema({
+                 "files": {"type": "array", "items": {"type": "string"}, "description": "Test files to run, relative to the repository root. Leave out to run everything."},
+             })),
+    ToolSpec("run_command", "Run a shell command in the sandbox (no network) at the repository root, on a copy of the current files. "
+             "Use it to try the code out. Nothing the command writes is kept: change files only with write_file and replace_in_file.", _schema({
+                 "command": {"type": "string", "description": "Shell command line, run with sh -c."},
+                 "timeout_s": {"type": "integer", "description": "Seconds before the command is stopped. Default 120, at most 300."},
+             }, ("command",))),
+    ToolSpec("submit_plan", "Hand in your plan. This ends your part of the job.", _schema({
+        "plan": {"type": "string", "description": "The plan for your teammates, in plain text."},
+    }, ("plan",)), terminal=True),
+    ToolSpec("submit_test", "Hand in the test you wrote. This ends your turn; a gate then checks that the test fails on the unfixed code.", _schema({
+        "explanation": {"type": "string", "description": "What the test checks and how it failed when you ran it."},
+    }, ("explanation",)), terminal=True),
+    ToolSpec("submit_fix", "Say that the bug is fixed and hand in your change. This ends your turn; the change is then checked.", _schema({
+        "summary": {"type": "string", "description": "What was wrong and what you changed."},
+    }, ("summary",)), terminal=True),
+    ToolSpec("submit_review", "Give your verdict on the change. This ends the review.", _schema({
+        "verdict": {"type": "string", "enum": ["approve", "request_changes"], "description": "approve, or request_changes."},
+        "reasons": {"type": "string", "description": "Why. For request_changes: concrete problems the author can check, such as an input and the wrong result it gives."},
+    }, ("verdict", "reasons")), terminal=True),
+    ToolSpec("give_up", "Say that you cannot do this job and stop. An honest give_up is better than handing in work you do not believe in.", _schema({
+        "reason": {"type": "string", "description": "What stopped you."},
+    }, ("reason",)), terminal=True),
+)
+TOOLS: dict[str, ToolSpec] = {spec.name: spec for spec in _SPECS}
+
+
+def _check_arguments(spec: ToolSpec, args: object) -> dict:
+    """The arguments with lenient number handling, or WorkspaceError saying what is wrong with them."""
+    if not isinstance(args, dict):
+        raise WorkspaceError("arguments must be an object")
+    properties = spec.parameters["properties"]
+    for name in spec.parameters["required"]:
+        if name not in args or args[name] is None:
+            raise WorkspaceError(f"missing argument: {name}")
+    cleaned = {}
+    for name, value in args.items():
+        if name not in properties or value is None:
+            continue  # models add stray arguments; ignoring them is kinder than failing
+        kind = properties[name]["type"]
+        if kind == "string" and not isinstance(value, str):
+            raise WorkspaceError(f"{name} must be a string")
+        if kind == "integer":
+            try:
+                if isinstance(value, bool) or float(value) != int(float(value)):
+                    raise ValueError
+                value = int(float(value))
+            except (TypeError, ValueError):
+                raise WorkspaceError(f"{name} must be an integer") from None
+        if kind == "array" and not (isinstance(value, list) and all(isinstance(item, str) for item in value)):
+            raise WorkspaceError(f"{name} must be a list of strings")
+        if "enum" in properties[name] and value not in properties[name]["enum"]:
+            raise WorkspaceError(f"{name} must be one of: {', '.join(properties[name]['enum'])}")
+        cleaned[name] = value
+    return cleaned
+
+
+def _for_log(value: object) -> object:
+    if isinstance(value, str):
+        return clip(value, LOGGED_CHARS)
+    if isinstance(value, dict):
+        return {str(k): _for_log(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_for_log(v) for v in value[:50]]
+    return value
+
+
+class ToolBox:
+    """One role's tools on one workspace."""
+
+    def __init__(self, workspace: Workspace, policy, log: Callable[[str, dict], None]):
+        self.workspace = workspace
+        self.policy = policy
+        self.log = log
+        self.submission: dict | None = None  # the terminal tool the role called, with its arguments
+
+    def specs(self) -> list[ToolSpec]:
+        return [TOOLS[name] for name in self.policy.role.tools]
+
+    def call(self, name: str, args: object) -> str:
+        self.log("tool_call", {"tool": name, "args": _for_log(args)})
+        ok, text = self._call(name, args)
+        text = clip(text, RESULT_CHARS)
+        self.log("tool_result", {"tool": name, "ok": ok, "text": clip(text, LOGGED_CHARS)})
+        return text
+
+    def _call(self, name: str, args: object) -> tuple[bool, str]:
+        spec = TOOLS.get(name)
+        if spec is None:
+            return False, f"error: unknown tool {name!r}; the tools are: {', '.join(self.policy.role.tools)}"
+        decision = self.policy.check(name, args if isinstance(args, dict) else {})
+        self.log("hook", {"tool": name, "allowed": decision.allowed, "reason": decision.reason})
+        if not decision.allowed:
+            return False, f"denied: {decision.reason}"
+        try:
+            cleaned = _check_arguments(spec, args)
+            if spec.terminal:
+                self.submission = {"tool": name, "args": cleaned}
+                return True, "received; your turn ends here"
+            return True, getattr(self.workspace, name)(**cleaned)
+        except WorkspaceError as exc:
+            return False, f"error: {exc}"
+        except Exception as exc:  # a tool must never take the job down with it
+            return False, f"error: the tool failed ({type(exc).__name__}: {exc})"

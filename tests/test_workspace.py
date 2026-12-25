@@ -2,20 +2,7 @@ import os
 
 import pytest
 
-from tamirhane.runtime import Runtime
-from tamirhane.testrun import BaselineStore
-from tamirhane.tree import RepoCache, Tree
-from tamirhane.workspace import Workspace, WorkspaceError
-from tests.fakes import FakeRunner
-
-
-@pytest.fixture
-def ws(toy):
-    cache, runner = RepoCache(toy.settings), FakeRunner()
-    rt = Runtime(settings=toy.settings, cache=cache, sandbox=None, envs=None, runner=runner,
-                 baselines=BaselineStore(toy.settings, cache, runner), gate=None, scorer=None)
-    tree = Tree.create(cache, toy.recipe, toy.base, toy.settings.home / "jobs" / "j1" / "tree")
-    return Workspace(tree, toy.recipe, toy.base, rt)
+from tamirhane.workspace import WorkspaceError
 
 
 # --- paths ---------------------------------------------------------------------------------------------

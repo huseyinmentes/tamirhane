@@ -1,0 +1,69 @@
+import os
+
+import pytest
+
+from tamirhane.policy import Policy
+from tamirhane.roles import ROLES
+
+
+def policy(ws, role, protected=()):
+    return Policy(ws, ROLES[role], protected)
+
+
+def test_tool_outside_the_role_is_denied(ws):
+    decision = policy(ws, "planner").check("write_file", {"path": "app/settings.txt", "content": "x"})
+    assert not decision.allowed and "planner" in decision.reason.lower() and "write_file" in decision.reason
+    assert not policy(ws, "coder").check("submit_review", {"verdict": "approve", "reasons": ""}).allowed
+    assert not policy(ws, "coder").check("no_such_tool", {}).allowed
+
+
+@pytest.mark.parametrize("role", ["planner", "reviewer"])
+def test_read_only_roles_cannot_write_anything(ws, role):
+    for tool, args in (("write_file", {"path": "notes.txt", "content": "x"}), ("replace_in_file", {"path": "README.md", "old": "a", "new": "b"})):
+        assert not policy(ws, role).check(tool, args).allowed
+    assert policy(ws, role).check("read_file", {"path": "app/settings.txt"}).allowed
+
+
+def test_test_author_writes_tests_and_nothing_else(ws):
+    author = policy(ws, "test_author")
+    assert author.check("write_file", {"path": "checks/test_new.txt", "content": "x"}).allowed
+    assert author.check("replace_in_file", {"path": "checks/test_main.txt", "old": "a", "new": "b"}).allowed
+    denied = author.check("write_file", {"path": "app/settings.txt", "content": "greeting=hello"})
+    assert not denied.allowed and "app/settings.txt" in denied.reason and "test" in denied.reason
+    assert not author.check("write_file", {"path": "README.md", "content": "x"}).allowed
+
+
+def test_coder_writes_source_and_cannot_touch_tests(ws):
+    coder = policy(ws, "coder", protected=["extra/repro_data.txt"])
+    assert coder.check("write_file", {"path": "app/settings.txt", "content": "x"}).allowed
+    assert coder.check("write_file", {"path": "README.md", "content": "x"}).allowed
+    for path in ("checks/test_main.txt", "checks/test_new.txt", "./checks/../checks/test_main.txt", "extra/repro_data.txt"):
+        denied = coder.check("replace_in_file", {"path": path, "old": "a", "new": "b"})
+        assert not denied.allowed, path
+        assert "read-only for the coder" in denied.reason
+    assert "checks/test_main.txt" in coder.check("write_file", {"path": "checks/test_main.txt", "content": ""}).reason
+
+
+def test_test_file_reached_through_a_link_is_still_a_test_file(ws):
+    os.symlink(ws.tree.path / "checks", ws.tree.path / "alias")
+    denied = policy(ws, "coder").check("write_file", {"path": "alias/test_main.txt", "content": ""})
+    assert not denied.allowed and "checks/test_main.txt" in denied.reason
+    assert policy(ws, "test_author").check("write_file", {"path": "alias/test_main.txt", "content": ""}).allowed
+
+
+@pytest.mark.parametrize("path", ["../outside.txt", "/etc/passwd", ".git/hooks/pre-commit", "", None, 7])
+def test_writes_outside_the_tree_are_denied_for_everyone(ws, path):
+    for role in ("test_author", "coder", "solo"):
+        decision = policy(ws, role).check("write_file", {"path": path, "content": "x"})
+        assert not decision.allowed and decision.reason
+
+
+def test_solo_agent_may_write_tests_and_source(ws):
+    solo = policy(ws, "solo")
+    assert solo.check("write_file", {"path": "checks/test_main.txt", "content": "x"}).allowed
+    assert solo.check("write_file", {"path": "app/settings.txt", "content": "x"}).allowed
+
+
+def test_running_things_is_allowed_where_the_role_has_the_tool(ws):
+    assert policy(ws, "coder").check("run_command", {"command": "rm -rf /work"}).allowed  # it runs on a throwaway copy
+    assert policy(ws, "coder").check("run_tests", {}).allowed

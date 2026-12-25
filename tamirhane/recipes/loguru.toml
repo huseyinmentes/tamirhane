@@ -6,6 +6,15 @@ image = "python:3.13-slim"
 src_globs = ["loguru/**"]
 test_globs = ["tests/**"]
 
+# Ajanlara verilen depo notu (İngilizce: ajanların istemleri depoların dilindedir).
+notes = """
+Python library. Source is in loguru/, tests are in tests/ (pytest, one test_*.py file per area).
+- run_tests(files=["tests/test_x.py"]) runs chosen test files (seconds); run_tests() runs the whole suite (about two minutes).
+- In run_command, Python is /env/bin/python and the package is importable, for example:
+  /env/bin/python -c "from loguru import logger; logger.info('hi')"
+- pytest, freezegun and colorama are installed. Nothing else can be installed: there is no network.
+"""
+
 # Hazırlık ağ açıkken, ajan devreye girmeden önce bir kez çalışır.
 [prepare]
 commands = [

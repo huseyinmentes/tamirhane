@@ -127,3 +127,19 @@ def toy(tmp_path: Path) -> Toy:
         merge=merge,
         side_fix=side_fix,
     )
+
+
+@pytest.fixture
+def ws(toy):
+    """A job's workspace on the toy repository at its broken commit, with the fake test runner."""
+    from tamirhane.runtime import Runtime
+    from tamirhane.testrun import BaselineStore
+    from tamirhane.tree import RepoCache, Tree
+    from tamirhane.workspace import Workspace
+    from tests.fakes import FakeRunner
+
+    cache, runner = RepoCache(toy.settings), FakeRunner()
+    rt = Runtime(settings=toy.settings, cache=cache, sandbox=None, envs=None, runner=runner,
+                 baselines=BaselineStore(toy.settings, cache, runner), gate=None, scorer=None)
+    tree = Tree.create(cache, toy.recipe, toy.base, toy.settings.home / "jobs" / "j1" / "tree")
+    return Workspace(tree, toy.recipe, toy.base, rt)

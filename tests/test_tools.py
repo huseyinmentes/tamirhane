@@ -1,0 +1,99 @@
+import pytest
+
+from tamirhane.policy import Policy
+from tamirhane.roles import ROLES
+from tamirhane.tools import TOOLS, ToolBox
+
+
+@pytest.fixture
+def log():
+    return []
+
+
+def box(ws, log, role="coder", protected=()):
+    return ToolBox(ws, Policy(ws, ROLES[role], protected), lambda kind, data: log.append((kind, data)))
+
+
+def test_every_tool_is_described_with_a_schema():
+    for spec in TOOLS.values():
+        schema = spec.parameters
+        assert schema["type"] == "object" and set(schema.get("required", ())) <= set(schema["properties"]), spec.name
+        assert len(spec.description) > 40 and spec.name.islower()
+    assert {name for name, spec in TOOLS.items() if spec.terminal} == {
+        "submit_plan", "submit_test", "submit_fix", "submit_review", "give_up"}
+    assert {name for name, spec in TOOLS.items() if spec.writes} == {"write_file", "replace_in_file"}
+
+
+def test_box_offers_exactly_the_tools_of_the_role(ws, log):
+    assert [spec.name for spec in box(ws, log, "planner").specs()] == list(ROLES["planner"].tools)
+
+
+def test_call_runs_the_tool_and_logs_call_rule_and_result(ws, log):
+    result = box(ws, log).call("read_file", {"path": "app/settings.txt"})
+    assert "greeting=helo" in result
+    assert [kind for kind, _ in log] == ["tool_call", "hook", "tool_result"]
+    assert log[0][1] == {"tool": "read_file", "args": {"path": "app/settings.txt"}}
+    assert log[1][1] == {"tool": "read_file", "allowed": True, "reason": ""}
+    assert log[2][1]["tool"] == "read_file" and log[2][1]["ok"] is True and "greeting=helo" in log[2][1]["text"]
+
+
+def test_denied_call_does_nothing_and_says_why(ws, log):
+    result = box(ws, log).call("write_file", {"path": "checks/test_main.txt", "content": "nothing to see"})
+    assert result.startswith("denied: ") and "read-only for the coder" in result
+    assert "test_farewell" in (ws.tree.path / "checks/test_main.txt").read_text()
+    assert log[1] == ("hook", {"tool": "write_file", "allowed": False, "reason": result.removeprefix("denied: ")})
+    assert log[2][1]["ok"] is False
+
+
+def test_write_goes_through_when_the_rules_allow_it(ws, log):
+    assert box(ws, log).call("replace_in_file", {"path": "app/settings.txt", "old": "helo", "new": "hello"}) == "edited app/settings.txt\n"
+    assert ws.tree.changed_files() == ["app/settings.txt"]
+
+
+@pytest.mark.parametrize("name, args, word", [
+    ("no_such_tool", {}, "unknown tool"),
+    ("read_file", {}, "missing argument: path"),
+    ("read_file", {"path": 5}, "path must be a string"),
+    ("read_file", {"path": "app/settings.txt", "start": "two"}, "start must be an integer"),
+    ("run_tests", {"files": "checks/test_main.txt"}, "files must be a list of strings"),
+    ("read_file", "app/settings.txt", "arguments must be an object"),
+    ("read_file", {"path": "app/missing.txt"}, "no such file"),
+])
+def test_bad_calls_come_back_as_text_not_as_exceptions(ws, log, name, args, word):
+    result = box(ws, log).call(name, args)
+    assert result.startswith("error: ") and word in result
+    assert log[-1][0] == "tool_result" and log[-1][1]["ok"] is False
+
+
+def test_numbers_sent_as_text_are_accepted(ws, log):
+    assert "(lines 2-2 of 3)" in box(ws, log).call("read_file", {"path": "app/settings.txt", "start": "2", "lines": 1.0})
+
+
+def test_tool_that_blows_up_is_reported_and_does_not_raise(ws, log):
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk on fire")
+
+    ws.read_file = boom
+    result = box(ws, log).call("read_file", {"path": "app/settings.txt"})
+    assert result == "error: the tool failed (RuntimeError: disk on fire)"
+
+
+def test_submitting_is_remembered_and_ends_nothing_by_itself(ws, log):
+    toolbox = box(ws, log)
+    assert toolbox.submission is None
+    assert toolbox.call("submit_fix", {"summary": "fixed the typo"}).startswith("received")
+    assert toolbox.submission == {"tool": "submit_fix", "args": {"summary": "fixed the typo"}}
+    assert toolbox.call("submit_plan", {"plan": "x"}).startswith("denied: ")
+    assert toolbox.submission == {"tool": "submit_fix", "args": {"summary": "fixed the typo"}}
+
+
+def test_long_arguments_and_results_are_shortened_in_the_log_only(ws, log):
+    content = "x" * 50_000
+    assert box(ws, log, "solo").call("write_file", {"path": "app/big.txt", "content": content}).startswith("created")
+    assert (ws.tree.path / "app/big.txt").read_text() == content
+    assert len(log[0][1]["args"]["content"]) < 5_000 and "characters left out" in log[0][1]["args"]["content"]
+
+
+def test_run_tests_passes_the_file_list_on(ws, log):
+    result = box(ws, log).call("run_tests", {"files": ["checks/test_other.txt"]})
+    assert result.startswith("completed in") and ws.rt.runner.calls[-1] == ("agent-tests", ("checks/test_other.txt",))

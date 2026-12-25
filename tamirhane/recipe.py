@@ -39,6 +39,7 @@ class Recipe:
     test_env: dict[str, str] = field(default_factory=dict)
     timeout_s: int = 600
     exam: dict = field(default_factory=dict)
+    notes: str = ""  # what an agent should know about working in this repository
 
     def is_test_path(self, path: str) -> bool:
         return _matches(path, self.test_globs)
@@ -105,4 +106,5 @@ def load_recipe(name_or_path: str | Path, extra_dir: Path | None = None) -> Reci
         test_env={str(k): str(v) for k, v in test.get("env", {}).items()},
         timeout_s=int(test.get("timeout_s", 600)),
         exam=data.get("exam", {}),
+        notes=str(data.get("notes", "")).strip(),
     )

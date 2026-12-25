@@ -1,0 +1,53 @@
+"""The rules every tool call has to pass: who may use which tool, and who may write where.
+
+These are the hook rules of the system. They are plain code, checked before a
+tool runs, whichever model or runner made the call: the planner and the
+reviewer only read, the test author writes only tests, and the coder cannot
+touch a test. A model cannot talk its way past them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection
+from dataclasses import dataclass
+
+from tamirhane.workspace import Workspace, WorkspaceError
+
+WRITE_TOOLS = ("write_file", "replace_in_file")
+
+
+@dataclass(frozen=True)
+class Decision:
+    allowed: bool
+    reason: str = ""
+
+
+class Policy:
+    def __init__(self, workspace: Workspace, role, protected: Collection[str] = ()):
+        self.workspace = workspace
+        self.recipe = workspace.recipe
+        self.role = role
+        self.protected = frozenset(protected)  # files the coder may not change even if they are not under a test path
+
+    def check(self, tool: str, args: dict) -> Decision:
+        if tool not in self.role.tools:
+            return Decision(False, f"the {self.role.title} may not use {tool}")
+        if tool in WRITE_TOOLS:
+            return self._check_write(args.get("path"))
+        return Decision(True)
+
+    def _check_write(self, path: object) -> Decision:
+        try:
+            rel = self.workspace.relative(path)  # where the write would really land, links followed
+        except WorkspaceError as exc:
+            return Decision(False, str(exc))
+        is_test = self.recipe.is_test_path(rel)
+        if self.role.writes == "tests" and not is_test:
+            return Decision(False, f"{rel} is not a test file; the {self.role.title} writes only tests "
+                                   f"({', '.join(self.recipe.test_globs)})")
+        if self.role.writes == "source" and (is_test or rel in self.protected):
+            return Decision(False, f"{rel} belongs to the tests, which are read-only for the coder; "
+                                   "if a test is wrong, say so instead of changing it")
+        if self.role.writes == "none":
+            return Decision(False, f"the {self.role.title} may not change files")
+        return Decision(True)
