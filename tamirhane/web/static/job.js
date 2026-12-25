@@ -213,6 +213,16 @@ function story(page) {
   return h("div", {class: "story"}, parts);
 }
 
+const SPENT = {setup: "Deponun çalışma kopyası", model: "Modelin yanıtı", runs: "Ajanların testleri ve komutları", gate: "Kanıt kapısı", example: "Kaydın kendi örneği"};
+
+function time(spent) {
+  const parts = Object.keys(SPENT).filter((part) => spent[part] >= 0.5);
+  return h("table", {class: "spend time"},
+    h("thead", null, h("tr", null, h("th", {scope: "col"}, "Süre nereye gitti"), h("th", {scope: "col"}, "Süre"))),
+    h("tbody", null, parts.map((part) => h("tr", null, h("td", null, SPENT[part]), h("td", null, duration(spent[part]))))),
+    h("tfoot", null, h("tr", null, h("td", null, "Toplam"), h("td", null, duration(Object.values(spent).reduce((sum, part) => sum + part, 0))))));
+}
+
 function spend(page) {
   const roles = Object.entries(page.usage_by_role);
   if (!roles.length) return null;
@@ -224,7 +234,8 @@ function spend(page) {
       h("tbody", null, roles.map(([role, usage]) =>
         h("tr", null, h("td", null, ROLE[role] || role), h("td", null, count(usage.requests)), h("td", null, tokens(usage.input_tokens + usage.output_tokens))))),
       h("tfoot", null, h("tr", null, h("td", null, "Toplam"), h("td", null, count(total.requests)), h("td", null, tokens(total.input_tokens + total.output_tokens))))),
-    h("p", {class: "small"}, seconds != null ? `Süre: ${duration(seconds)}. ` : "",
+    page.time ? time(page.time) : seconds != null ? h("p", {class: "small"}, `Süre: ${duration(seconds)}.`) : null,
+    h("p", {class: "small"},
       total.cost_usd != null ? `Yaklaşık ${usd(total.cost_usd)} (liste fiyatıyla tahmin; plan girişiyle fatura değildir). ` : "",
       page.job.refusals ? `Kurallar ${count(page.job.refusals)} çağrıyı durdurdu.` : ""));
 }

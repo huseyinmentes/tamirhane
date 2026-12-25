@@ -34,6 +34,26 @@ def _usage(events: Sequence[Event]) -> dict:
     return total
 
 
+def time_spent(events: Sequence[Event]) -> dict[str, float]:
+    """Seconds of a job by what they went into: the time between two events belongs to what the later one reports.
+
+    "runs" are the tests and commands that the agents asked for, "model" is everything that waits for an answer of a model,
+    "setup" is what the job did before its first event: it copied the repository.
+    """
+    spent = {"setup": 0.0, "model": 0.0, "runs": 0.0, "gate": 0.0, "example": 0.0}
+    clock = None  # it starts when the job leaves the queue
+    for event in events:
+        if clock is not None:
+            ran = event.kind == "tool_result" and event.data.get("tool") in ("run_tests", "run_command")
+            spent[event.kind if event.kind in ("gate", "example") else "runs" if ran else "model"] += event.ts - clock
+        if clock is not None or (event.kind == "state" and event.data["to"] != "queued"):
+            clock = event.ts
+        if event.kind == "outcome":
+            spent["setup"] = max(0.0, (event.data.get("seconds") or 0.0) - sum(spent.values()))
+            break
+    return spent
+
+
 def _checks(report: dict | None, repro: dict | None) -> list[dict]:
     """The five checks in their fixed order; a check that was not run (yet) has the status "none"."""
     known = {c["id"]: c for c in (report or {}).get("checks", [])}
@@ -158,6 +178,7 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
                     "later": bool(outcome and example.seq > outcome.seq)} if example else None,
         "decision": {"action": decision.data.get("action"), "note": decision.data.get("note", ""), "ts": decision.ts} if decision else None,
         "outcome": {key: outcome.data.get(key) for key in ("state", "detail", "seconds", "fault")} if outcome else None,
+        "time": time_spent(events) if outcome else None,
         "usage_by_role": {role: _usage([e for e in events if e.role == role]) for role in dict.fromkeys(e.role for e in events if e.kind == "usage")},
     }
 

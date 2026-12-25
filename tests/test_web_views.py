@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from tamirhane.store import Store
+from tamirhane.store import Event, Store
 from tamirhane.records import keep_run
-from tamirhane.web.views import CHECK_IDS, STATIONS, board_row, evidence, measured, scoreboard
+from tamirhane.web.views import CHECK_IDS, STATIONS, board_row, evidence, measured, scoreboard, time_spent
 
 
 def check(check_id, status="pass", reason="", **details):
@@ -200,6 +200,31 @@ def test_money_is_added_up_only_when_it_is_known(play):
     assert play.row()["usage"]["cost_usd"] == pytest.approx(0.05)
     play.turn("planner")  # one request without a price: the sum still says what is known
     assert play.row()["usage"]["cost_usd"] == pytest.approx(0.05)
+
+
+def timed(*steps):
+    """The events of a job, each given as (second, role, kind, data)."""
+    return [Event(number, "job", 1000.0 + second, role, kind, data) for number, (second, role, kind, data) in enumerate(steps, start=1)]
+
+
+def test_time_belongs_to_what_it_was_spent_on():
+    assert time_spent(timed(
+        (0, "system", "state", {"from": None, "to": "queued"}),
+        (50, "system", "state", {"from": "queued", "to": "fixing"}),  # waiting in the queue is no work on the job
+        (52, "solo", "tool_call", {"tool": "read_file"}), (53, "solo", "tool_result", {"tool": "read_file"}),
+        (60, "solo", "tool_call", {"tool": "run_tests"}), (100, "solo", "tool_result", {"tool": "run_tests"}),
+        (101, "solo", "tool_call", {"tool": "run_command"}), (106, "solo", "tool_result", {"tool": "run_command"}),
+        (110, "solo", "result", {"stop": "submitted"}), (110, "system", "state", {"from": "fixing", "to": "gating"}),
+        (190, "gate", "gate", {"stage": "full"}), (195, "system", "example", {"steps": []}),
+        (195, "system", "outcome", {"state": "awaiting_approval", "seconds": 148.0}), (9000, "human", "decision", {"action": "approve"}),
+    )) == {"setup": 3.0, "model": 15.0, "runs": 45.0, "gate": 80.0, "example": 5.0}  # the job copied the repository before it had a first event
+
+
+def test_page_says_where_the_time_went_once_the_job_is_over(play):
+    play.planned().reproduced().fixed(report())
+    assert play.evidence()["time"] is None  # it would be wrong again a second later
+    play.reviewed().done(seconds=95.0)
+    assert sum(play.evidence()["time"].values()) == pytest.approx(play.row()["seconds"])
 
 
 def test_rule_refusals_are_counted_for_the_board(play):

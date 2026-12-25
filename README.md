@@ -216,7 +216,7 @@ Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkas�
 
 **Zayıf modelde önünüze gelen yanlış iş 4'ten 1'e indi.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Arkasına kapı konunca 15 iş geldi, 14'ü doğruydu. Gerisi yanlış bir onarım yerine, nerede kaldığı yazılı bir “Takıldı” oldu.
 
-**Güçlü modelde kapı doğruluk değil, kanıt ekledi.** Üç düzende de yanlış iş gelmedi. Ama kapısız ajanın 20 işinden 7'sinin yanında hatayı yakalayan bir test yoktu (ondan açıkça istenmemişti); kapılı iki düzende gelen 39 işin 39'u kanıtlıydı. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı.
+**Güçlü modelde kapı doğruluk değil, kanıt ekledi.** Üç düzende de yanlış iş gelmedi. Ama kapısız ajanın 20 işinden 7'sinin yanında hatayı yakalayan bir test yoktu (ondan açıkça istenmemişti); kapılı iki düzende gelen 39 işin 39'u kanıtlıydı. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı. Bu sürenin çoğu modelin değil, deponun kendi testlerinin ([nereye gittiği](docs/olcumler.md#süre-nereye-gidiyor)).
 
 **Kapı tek başına yetmedi, hata kaydının kendi örneği tamamladı.** `loguru-089ab367`'yi iki model de ters okudu; test de onarım da aynı yanlışa uyduğu için kapı geçirdi. Kaydın örneği onarımdan önce ve sonra koşulunca yanlış göründü. O uyarıyla geri verilen iki iş de düzeltilip doğru teslim edildi.
 

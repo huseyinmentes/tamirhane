@@ -66,6 +66,21 @@ Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri kar
 
 **Kapının iki “hayır”ı doğru onarımlaraydı.** İkisinde de ajan var olan bir testin parametrelerini değiştirmiş, eski testlerin adları bu yüzden kaybolmuştu. İki iş de düzeltilip teslim edildi.
 
+### Süre nereye gidiyor?
+
+20 işin toplam süresi, sekiz iş aynı anda koşarken:
+
+| | Toplam | Modelin yanıtı | Ajanların testleri ve komutları | Kapı |
+|---|---|---|---|---|
+| Haiku 5.5, tek ajan | 42 dk | 16 dk | 26 dk | kapı yok |
+| Haiku 5.5, tek ajan + kapı | 129 dk | 21 dk | 46 dk | 61 dk |
+| Haiku 5.5, ekip + kapı | 142 dk | 45 dk | 46 dk | 50 dk |
+| Haiku 4.5, tek ajan | 148 dk | 80 dk | 67 dk | kapı yok |
+| Haiku 4.5, tek ajan + kapı | 223 dk | 96 dk | 77 dk | 49 dk |
+| Haiku 4.5, ekip + kapı | 279 dk | 145 dk | 97 dk | 36 dk |
+
+Güçlü modelde süre modelin değil, deponun kendi testlerinin: kapılı tek ajanda 129 dakikanın 21'i. Kapı “bitti”ye söz olarak bakmadığı için testleri kendisi koşar; bekleme bunun bedelidir ve testleri hızlı bir depoda kısalır. Her işin kendi dağılımı iş sayfasında yazar. Sayım ve kapıyı hızlandırmanın ne kazandıracağı: [docs/kanit/sure/](kanit/sure/OKU.md).
+
 ### Geçen, ama hatayı görmeyen test
 
 Yukarıdaki ölçümden önce, Claude Haiku 5.5'in ilk koşularında görüldü (`docs/kanit/arac-kusurlari/once/claude-haiku/`). Görev `marked-a38c6c38`, hata: liste içindeki kod bloğunda satır başındaki sekme boşluğa dönüyor. Kapısız tek ajan hatayı doğru onardı, bir de test ekledi ve “bütün testler geçiyor (2233/2233)” diye bitirdi. Söylediği doğru, ama o test onarımdan önce de geçiyordu: marked'ın spec karşılaştırması boşluk farklarını saymaz, hata ise yalnız bir boşluk farkı. Hata yarın geri gelse bu test yine geçer.

@@ -462,6 +462,7 @@ details[open] > summary { margin-bottom: 8px; }
 .spend th:first-child, .spend td:first-child { padding-left: 0; text-align: left; }
 .spend thead th { color: var(--ink-3); font-size: var(--tiny); }
 .spend tfoot td { font-weight: 620; border-bottom: 0; }
+.spend.time { margin-top: 14px; }
 .desk .small { margin-top: 8px; font-size: var(--small); color: var(--ink-2); }
 
 select, input[type="text"], textarea {

@@ -109,6 +109,20 @@ def test_the_board_counts_tokens_not_money(base):
     assert "token" in text and "USD" not in text
 
 
+@pytest.mark.parametrize("job_id", RECORDS)
+def test_the_page_says_where_the_time_of_a_job_went(base, job_id):
+    job, events = RECORDS[job_id]["job"], RECORDS[job_id]["events"]
+    page = visit(base, f"#/is/{job_id}")
+    table, = every(page["main"], "table", of="time")
+    rows = [[words(cell) for cell in every(row, "td")] for row in every(table, "tr") if every(row, "td")]
+    assert "Modelin yanıtı" in [name for name, _ in rows] and rows[-1][0] == "Toplam"
+    assert ("Kanıt kapısı" in [name for name, _ in rows]) == any(event["kind"] == "gate" for event in events) == (job["mode"] != "solo")
+    seconds = [int(minutes or 0) * 60 + int(rest) for minutes, rest in (re.fullmatch(r"(?:(\d+) dk )?(\d+) sn", time).groups() for _, time in rows)]
+    assert sum(seconds[:-1]) == pytest.approx(seconds[-1], abs=2)  # each row is rounded on its own
+    outcome = next(event for event in events if event["kind"] == "outcome")
+    assert seconds[-1] == pytest.approx(outcome["data"]["seconds"], abs=2)
+
+
 def test_code_in_a_title_is_shown_as_code(base):
     job_id = "54951c0aeb"  # Fix non-ASCII digit handling in `parse_day()` (#1595)
     board, evidence, backstage = (visit(base, address) for address in ("#/", f"#/is/{job_id}", f"#/is/{job_id}/perde-arkasi"))
