@@ -2,7 +2,7 @@
 
 import {modelName, origin, tone} from "./board.js";
 import {changed, diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, exampleTrouble, reasonText, stateText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, examplePart, exampleTrouble, reasonText, stateText} from "./labels.js";
 import {ApiError, api, count, duration, expandable, h, inline, plain, post, prose, tokens, when} from "./util.js";
 
 function found(check) {
@@ -111,14 +111,14 @@ function playedRow(step) {
 // Here the reader can hold the change against the report itself: its own example, before the fix and after it.
 function example(page) {
   if (!page.example) return null;
-  const {steps, error, later, programs} = page.example;
-  const [part, inPart, head] = programs ? ["programı", "programında", "Kayıttaki program"] : ["satırı", "satırında", "Kayıttaki satır"];
+  const {steps, error, later} = page.example;
+  const part = examplePart(page.example);
   const worse = signed(page, "broke");
   const old = signed(page, "missed");
   let warning = null;
-  if (worse) warning = `Örneğin ${count(worse)} ${part} onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
+  if (worse) warning = `Örneğin ${count(worse)} ${part}ı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
   else if (!error && steps.length && !steps.some((step) => step.changed)) warning = "Örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir.";
-  else if (old) warning = `Örneğin ${count(old)} ${inPart} kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.`;
+  else if (old) warning = `Örneğin ${count(old)} ${part}ında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.`;
   return h("section", {class: "proof example", "aria-labelledby": "example-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "example-title"}, "Kaydın kendi örneği"),
       h("p", null, "Hata kaydındaki örnek, onarımdan önceki ve sonraki kodda koşuldu. Burada model de karar da yok: yanıtları kaydın beklediğiyle siz karşılaştırırsınız.",
@@ -127,7 +127,7 @@ function example(page) {
     error ? h("p", {class: "warning"}, exampleTrouble(error)) : null,
     steps.length
       ? h("table", {class: "played"},
-          h("thead", null, h("tr", null, [head, "Onarımdan önce", "Onarımdan sonra"].map((name) => h("th", {scope: "col"}, name)))),
+          h("thead", null, h("tr", null, [`Kayıttaki ${part}`, "Onarımdan önce", "Onarımdan sonra"].map((name) => h("th", {scope: "col"}, name)))),
           h("tbody", null, steps.map(playedRow)))
       : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiç çıktı vermedi."));
 }
@@ -238,8 +238,8 @@ function decide(page, reload) {
         ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
         : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez."),
       job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
-      signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} satır artık hata veriyor. Önce o bölüme bakın.`) : null,
-      signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} satır hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
+      signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} ${examplePart(page.example)} artık hata veriyor. Önce o bölüme bakın.`) : null,
+      signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} ${examplePart(page.example)} hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},
         h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla"),

@@ -113,14 +113,18 @@ def test_an_example_of_whole_programs_is_told_as_programs_and_a_long_one_is_fold
     store = Store(tmp_path / "events.db")
     job = store.create_job(title="Fix the count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="solo", config={"model": "strong"})
     store.add(job.id, "system", "example", {"steps": steps, "error": "build_failed", "programs": True})
+    store.set_state(job.id, "awaiting_approval", "")
     with served(app_of(tmp_path, store)) as base:
         folded = sound(run("const page = await dom.browse(args[0], args[1]);\ndom.finish(page.seen());", base, f"#/is/{job.id}"))
-        opened = sound(visit(base, f"#/is/{job.id}"))
+        opened, backstage = (sound(visit(base, f"#/is/{job.id}{part}")) for part in ("", "/perde-arkasi"))
     section, = every(folded["main"], "section", of="example")
     assert [words(cell) for cell in every(every(section, "thead")[0], "th")] == ["Kayıttaki program", "Onarımdan önce", "Onarımdan sonra"]
     assert "Örneğin 1 programı onarımdan önce çalışıyordu" in words(section) and "satırı" not in words(section) and "satıra" not in words(section)
     assert "func main() {" in words(section) and 'println("19")' not in words(section) and "Tamamını göster (24 satır)" in words(section)
     assert 'println("19")' in words(opened["main"])
+    decision, = (part for part in every(folded["main"], "section") if "Karar sizin" in words(part))
+    assert "1 program artık hata veriyor" in words(decision) and "satır" not in words(decision)
+    assert "2 programı yanıt verdi" in words(backstage["main"])
 
 
 def test_an_address_that_leads_nowhere_says_so(base):

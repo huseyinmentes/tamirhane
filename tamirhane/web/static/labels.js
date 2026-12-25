@@ -88,6 +88,9 @@ export const STOP = {
   error: "modele ulaşılamadı", disputed: "teste itiraz etti", fault: "kum havuzu çalışmadı",
 };
 
+// What the example of a bug report is played in: its statements, or whole programs where the language has no player.
+export const examplePart = (example) => (example.programs ? "program" : "satır");
+
 // Why the example of a bug report has no answer, or only half of one.
 const EXAMPLE_TROUBLE = {
   timeout: "Örnek bir dakikada bitmedi; karşılaştırma yarım kaldı.",

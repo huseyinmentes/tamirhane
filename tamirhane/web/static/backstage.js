@@ -2,7 +2,7 @@
 
 import {origin, strip} from "./board.js";
 import {diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_IDS, DELIVERED, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, forShow, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_IDS, DELIVERED, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, examplePart, forShow, reasonText} from "./labels.js";
 import {api, clip, count, duration, expandable, h, inline, plain, stopwatch, tokens} from "./util.js";
 
 const FILTERS = [
@@ -168,7 +168,7 @@ class Stream {
         h("strong", null, `${REVIEW[data.verdict] || data.verdict}. `), data.reasons));
     } else if (kind === "example") {
       this.put(row(event, this.start, [], data.steps.length
-        ? `Kaydın kendi örneği onarımdan önceki ve sonraki kodda koştu, ${count(data.steps.length)} satırı yanıt verdi. Yanıtlar kanıt sayfasında.`
+        ? `Kaydın kendi örneği onarımdan önceki ve sonraki kodda koştu, ${count(data.steps.length)} ${examplePart(data)}ı yanıt verdi. Yanıtlar kanıt sayfasında.`
         : "Kaydın kendi örneğinden yanıt alınamadı."));
     } else if (kind === "note") {
       this.put(row(event, this.start, ["trouble"], NOTE[data.code] || data.code));
