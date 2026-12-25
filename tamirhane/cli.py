@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -21,10 +22,10 @@ from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_
 from tamirhane.gate import CHECK_IDS
 from tamirhane.llm.probe import probe
 from tamirhane.miner import mine, validate
-from tamirhane.models import ModelError, ModelSpec, build_runner, load_models
+from tamirhane.models import ModelError, ModelSpec, build_runner, load_models, tidy_keys
 from tamirhane.orchestrator import Orchestrator
 from tamirhane.progress import describe
-from tamirhane.store import Store
+from tamirhane.store import OVER, Store
 from tamirhane.recipe import RecipeError
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
@@ -379,6 +380,24 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_record(args: argparse.Namespace) -> int:
+    """Keep a finished job as a file that any Tamirhane can show and replay (`<data>/kayitlar`)."""
+    settings = load_settings()
+    record = Store(settings.home / "events.db").export_job(args.job) if (settings.home / "events.db").exists() else None
+    if record is None:
+        raise CliError(f"böyle bir iş yok: {args.job}")
+    if record["job"]["state"] not in OVER:
+        raise CliError(f"{args.job} daha bitmedi (durumu: {record['job']['state']}); kayıt biten işten alınır")
+    # Run folders and log lines carry this machine's data folder; a recording is read on other machines.
+    here = json.dumps(str(settings.home), ensure_ascii=False)[1:-1]
+    text = json.dumps(record, ensure_ascii=False, indent=1).replace(here, "<veri>")
+    target = Path(args.out) / f"{args.job}.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text + "\n", encoding="utf-8")
+    _say(f"{args.job} kaydedildi: {target} ({len(record['events'])} olay)")
+    return 0
+
+
 # ---------------------------------------------------------------- argument parsing
 
 
@@ -467,6 +486,10 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=1, help="aynı anda koşan iş sayısı")
     data(p)
 
+    p = add("record", cmd_record, "Biten bir işi kayıt dosyası olarak saklar; arayüz kayıtları anahtar istemeden gösterir ve oynatır.")
+    p.add_argument("job", help="işin kimliği (arayüzdeki adresinde yazar)")
+    p.add_argument("--out", default="data/kayitlar", help="kayıt klasörü (varsayılan: data/kayitlar)")
+
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")
     p = add("model-check", cmd_model_check, "Bir modelin araç çağırıp sonucu okuyabildiğini kısa bir çağrıyla dener.")
     p.add_argument("model", help="model adı (`tamirhane models` listeler)")
@@ -474,8 +497,17 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _tidy_environment() -> None:
+    try:
+        models = load_models(load_settings().models_file)
+    except (ModelError, ValueError):
+        models = {}  # the command that needs the models or the settings says what is wrong with them
+    tidy_keys(os.environ, models)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    _tidy_environment()
     try:
         return args.run(args)
     except (CliError, RecipeError, GitError, ExamError, SandboxError, EnvError, ModelError) as exc:

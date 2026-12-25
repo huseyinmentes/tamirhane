@@ -1,0 +1,1714 @@
+{
+ "job": {
+  "id": "54736cfdeb",
+  "title": "Fix non-ASCII digit handling in `parse_day()` (#1595)",
+  "recipe": "loguru",
+  "base_commit": "089ab3674cdc3af55f9dea14a67af3e3583d9ee1",
+  "statement": "Weekday strings with a non-decimal digit crash with a raw ValueError\n\nA weekday can be written as \"w0\" ... \"w6\" (for example in the `rotation` argument of a file sink). When the character after the \"w\" is a Unicode digit that is not a decimal digit, such as SUPERSCRIPT TWO (U+00B2), parsing crashes inside `int()`:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'\n```\n\nExpected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise.\n\nDecimal digits of other scripts must keep working: `parse_day(\"w\\u0966\")` (DEVANAGARI DIGIT ZERO) returns `0` and `parse_day(\"w\\u0967\")` returns `1`.\n",
+  "task_id": "loguru-e63fe537",
+  "mode": "team",
+  "config": {
+   "model": "gemini-flash-lite",
+   "planner": true,
+   "reviewer": true
+  },
+  "state": "awaiting_approval",
+  "detail": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions.",
+  "created": 1798170186.362585,
+  "updated": 1798170520.6283543
+ },
+ "events": [
+  {
+   "ts": 1798170186.3628662,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": null,
+    "to": "queued",
+    "detail": ""
+   }
+  },
+  {
+   "ts": 1798170186.4687855,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": "queued",
+    "to": "planning",
+    "detail": ""
+   }
+  },
+  {
+   "ts": 1798170186.4698527,
+   "role": "planner",
+   "kind": "prompt",
+   "data": {
+    "text": "## Bug report\n\nWeekday strings with a non-decimal digit crash with a raw ValueError\n\nA weekday can be written as \"w0\" ... \"w6\" (for example in the `rotation` argument of a file sink). When the character after the \"w\" is a Unicode digit that is not a decimal digit, such as SUPERSCRIPT TWO (U+00B2), parsing crashes inside `int()`:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'\n```\n\nExpected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise.\n\nDecimal digits of other scripts must keep working: `parse_day(\"w\\u0966\")` (DEVANAGARI DIGIT ZERO) returns `0` and `parse_day(\"w\\u0967\")` returns `1`.\n\n## Notes about this repository\n\nPython library. Source is in loguru/, tests are in tests/ (pytest, one test_*.py file per area).\n- run_tests(files=[\"tests/test_x.py\"]) runs chosen test files (seconds); run_tests() runs the whole suite (about two minutes).\n- In run_command, Python is /env/bin/python and the package is importable, for example:\n  /env/bin/python -c \"from loguru import logger; logger.info('hi')\"\n- pytest, freezegun and colorama are installed. Nothing else can be installed: there is no network.\n"
+   }
+  },
+  {
+   "ts": 1798170187.1577415,
+   "role": "planner",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 1349,
+    "output_tokens": 16,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170187.1591046,
+   "role": "planner",
+   "kind": "tool_call",
+   "data": {
+    "tool": "search",
+    "args": {
+     "pattern": "parse_day"
+    }
+   }
+  },
+  {
+   "ts": 1798170187.159956,
+   "role": "planner",
+   "kind": "hook",
+   "data": {
+    "tool": "search",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170187.1769862,
+   "role": "planner",
+   "kind": "tool_result",
+   "data": {
+    "tool": "search",
+    "ok": true,
+    "text": "loguru/_file_sink.py:409: daytime = string_parsers.parse_daytime(rotation)\nloguru/_string_parsers.py:240: def parse_day(day: str) -> Optional[int]:\nloguru/_string_parsers.py:332: def parse_daytime(daytime: str) -> Optional[Tuple[int, datetime.time]]:\nloguru/_string_parsers.py:360: parsed_day = parse_day(day)\ntests/test_string_parsers.py:111: def test_parse_day(day, expected):\ntests/test_string_parsers.py:112: assert _string_parsers.parse_day(day) == expected\ntests/test_string_parsers.py:113: assert _string_parsers.parse_day(\"W%d\" % expected) == expected\ntests/test_string_parsers.py:146: def test_parse_daytime(daytime, expected):\ntests/test_string_parsers.py:147: assert _string_parsers.parse_daytime(daytime) == expected\n"
+   }
+  },
+  {
+   "ts": 1798170191.144053,
+   "role": "planner",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 1639,
+    "output_tokens": 35,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170191.145525,
+   "role": "planner",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "start": 235,
+     "path": "loguru/_string_parsers.py",
+     "lines": 100
+    }
+   }
+  },
+  {
+   "ts": 1798170191.1462784,
+   "role": "planner",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170191.1474779,
+   "role": "planner",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "loguru/_string_parsers.py (lines 235-334 of 376)\n   235\t    }\n   236\t    frequency = frequency.strip().lower()\n   237\t    return frequencies.get(frequency, None)\n   238\t\n   239\t\n   240\tdef parse_day(day: str) -> Optional[int]:\n   241\t    \"\"\"Parse a weekday string and return its integer value.\n   242\t\n   243\t    Accepts full day names or \"w0\" to \"w6\".\n   244\t\n   245\t    Parameters\n   246\t    ----------\n   247\t    day : str\n   248\t        The day to parse.\n   249\t\n   250\t    Returns\n   251\t    -------\n   252\t    int | None\n   253\t        Integer value (Monday=0 ... Sunday=6), or None if invalid.\n   254\t\n   255\t    Raises\n   256\t    ------\n   257\t    ValueError\n   258\t        If the digit in 'wX' is not in range [0-6].\n   259\t    \"\"\"\n   260\t    days = {\n   261\t        \"monday\": 0,\n   262\t        \"tuesday\": 1,\n   263\t        \"wednesday\": 2,\n   264\t        \"thursday\": 3,\n   265\t        \"friday\": 4,\n   266\t        \"saturday\": 5,\n   267\t        \"sunday\": 6,\n   268\t    }\n   269\t    day = day.strip().lower()\n   270\t    if day in days:\n   271\t        return days[day]\n   272\t    if day.startswith(\"w\") and day[1:].isdigit():\n   273\t        day = int(day[1:])\n   274\t        if not 0 <= day < 7:\n   275\t            raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n   276\t    else:\n   277\t        day = None\n   278\t\n   279\t    return day\n   280\t\n   281\t\n   282\tdef parse_time(time: str) -> datetime.time:\n   283\t    \"\"\"Parse a time string and return a `datetime.time` object.\n   284\t\n   285\t    Supports formats: HH, HH:MM, HH:MM:SS, HH AM/PM, etc.\n   286\t\n   287\t    Parameters\n   288\t    ----------\n   289\t    time : str\n   290\t        The time string.\n   291\t\n   292\t    Returns\n   293\t    -------\n   294\t    datetime.time\n   295\t        The parsed time.\n   296\t\n   297\t    Raises\n   298\t    ------\n   299\t    ValueError\n   300\t        If input doesn't match any supported format.\n   301\t    \"\"\"\n   302\t    time = time.strip()\n   303\t    reg = re.compile(r\"^[\\d\\.\\:]+\\s*(?:[ap]m)?$\", flags=re.I)\n   304\t\n   305\t    if not reg.match(time):\n   306\t        return None\n   307\t\n   308\t    normalized_time = re.sub(r\"\\s*([ap]m)$\", r\" \\1\", time, flags=re.I)\n   309\t\n   310\t    formats = [\n   311\t        \"%H\",\n   312\t        \"%H:%M\",\n   313\t        \"%H:%M:%S\",\n   314\t        \"%H:%M:%S.%f\",\n   315\t        \"%I %p\",\n   316\t        \"%I:%M %p\",\n   317\t        \"%I:%M:%S %p\",\n   318\t        \"%I:%M:%S.%f %p\",\n   319\t    ]\n   320\t\n   321\t    for format_ in formats:\n   322\t        try:\n   323\t            dt = datetime.datetime.strptime(normalized_time, format_)\n   324\t        except ValueError:\n   325\t            pass\n   326\t        else:\n   327\t            return dt.time()\n   328\t\n   329\t    raise ValueError(\"Unrecognized format while parsing time: '%s'\" % time)\n   330\t\n   331\t\n   332\tdef parse_daytime(daytime: str) -> Optional[Tuple[int, datetime.time]]:\n   333\t    \"\"\"Parse a string representing a day and time separated by 'at'.\n   334\t\n"
+   }
+  },
+  {
+   "ts": 1798170195.053419,
+   "role": "planner",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 2931,
+    "output_tokens": 35,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170195.0546138,
+   "role": "planner",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "lines": 60,
+     "start": 100,
+     "path": "tests/test_string_parsers.py"
+    }
+   }
+  },
+  {
+   "ts": 1798170195.0552182,
+   "role": "planner",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170195.056042,
+   "role": "planner",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "tests/test_string_parsers.py (lines 100-147 of 147)\n   100\t    (\"day\", \"expected\"),\n   101\t    [\n   102\t        (\"monday\", 0),\n   103\t        (\"tuesday\", 1),\n   104\t        (\"wednesday\", 2),\n   105\t        (\"thursday\", 3),\n   106\t        (\"friday\", 4),\n   107\t        (\"saturday\", 5),\n   108\t        (\"sunday\", 6),\n   109\t    ],\n   110\t)\n   111\tdef test_parse_day(day, expected):\n   112\t    assert _string_parsers.parse_day(day) == expected\n   113\t    assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n   114\t\n   115\t\n   116\t@pytest.mark.parametrize(\n   117\t    (\"time\", \"expected\"),\n   118\t    [\n   119\t        (\"23\", datetime.time(23)),\n   120\t        (\"23:04\", datetime.time(23, 4)),\n   121\t        (\"23:04:05\", datetime.time(23, 4, 5)),\n   122\t        (\"23:04:05.6\", datetime.time(23, 4, 5, 600000)),\n   123\t        (\"12 am\", datetime.time(0)),\n   124\t        (\"12am\", datetime.time(0)),\n   125\t        (\"12:04 PM\", datetime.time(12, 4)),\n   126\t        (\"5:30pm\", datetime.time(17, 30)),\n   127\t        (\"11:04:05 pm\", datetime.time(23, 4, 5)),\n   128\t        (\"11:04:05pm\", datetime.time(23, 4, 5)),\n   129\t        (\"11:04:05.6 PM\", datetime.time(23, 4, 5, 600000)),\n   130\t        (\"11:04:05.6PM\", datetime.time(23, 4, 5, 600000)),\n   131\t        (\"12  am\", datetime.time(0)),\n   132\t    ],\n   133\t)\n   134\tdef test_parse_time(time, expected):\n   135\t    assert _string_parsers.parse_time(time) == expected\n   136\t\n   137\t\n   138\t@pytest.mark.parametrize(\n   139\t    (\"daytime\", \"expected\"),\n   140\t    [\n   141\t        (\"Friday at 23:45\", (4, datetime.time(23, 45))),\n   142\t        (\"w0\", (0, None)),\n   143\t        (\"00:00\", (None, datetime.time(0))),\n   144\t    ],\n   145\t)\n   146\tdef test_parse_daytime(daytime, expected):\n   147\t    assert _string_parsers.parse_daytime(daytime) == expected\n"
+   }
+  },
+  {
+   "ts": 1798170199.0418816,
+   "role": "planner",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 3834,
+    "output_tokens": 24,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170199.043398,
+   "role": "planner",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170199.0441287,
+   "role": "planner",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": false,
+    "reason": "the planner may not use run_tests"
+   }
+  },
+  {
+   "ts": 1798170199.0447464,
+   "role": "planner",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": false,
+    "text": "denied: the planner may not use run_tests"
+   }
+  },
+  {
+   "ts": 1798170204.087222,
+   "role": "planner",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 3882,
+    "output_tokens": 428,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170204.08826,
+   "role": "planner",
+   "kind": "tool_call",
+   "data": {
+    "tool": "submit_plan",
+    "args": {
+     "plan": "1. Cause: In loguru/_string_parsers.py, `parse_day()` checks `day.startswith(\"w\") and day[1:].isdigit()`. While `.isdigit()` returns True for Unicode non-decimal digits like SUPERSCRIPT TWO (\"²\", U+00B2), Python's `int()` (called on line 273: `int(day[1:])`) expects a decimal digit and raises a raw `ValueError` for characters like superscript numbers or fractions that are `.isdigit()` but not decimal digits. We are 100% sure.\n2. Test: In `tests/test_string_parsers.py`, add test cases in `test_parse_day` (or a separate test function) checking `_string_parsers.parse_day(\"w\\u00b2\")` returns `None`, and keeping valid tests like `parse_day(\"w\\u0966\")` returning `0`.\n3. Fix: Change the check in `loguru/_string_parsers.py` so that instead of `day[1:].isdigit()`, it checks whether the substring consists of ASCII decimal digits (e.g. `day[1:].isdigit()` and `all('0' <= c <= '9' for c in day[1:])` or using `str.isdecimal()`), or catch `ValueError`, or ensure `int()` only receives decimal digits. Using `.isdecimal()` or checking ASCII/decimal digits ensures that `int()` never fails on non-decimal digits while allowing decimal digits of other scripts (like Devanagari `parse_day(\"w\\u0966\")`) to parse correctly via `int()`.\n4. Keep: Full day names (monday-sunday), valid \"w0\" through \"w6\" inputs (including decimal digits from other scripts such as Devanagari), and returning `None` for unrecognised weekday strings must continue working correctly."
+    }
+   }
+  },
+  {
+   "ts": 1798170204.0891235,
+   "role": "planner",
+   "kind": "hook",
+   "data": {
+    "tool": "submit_plan",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170204.0898275,
+   "role": "planner",
+   "kind": "tool_result",
+   "data": {
+    "tool": "submit_plan",
+    "ok": true,
+    "text": "received; your turn ends here"
+   }
+  },
+  {
+   "ts": 1798170204.090834,
+   "role": "planner",
+   "kind": "result",
+   "data": {
+    "stop": "submitted",
+    "submission": {
+     "tool": "submit_plan",
+     "args": {
+      "plan": "1. Cause: In loguru/_string_parsers.py, `parse_day()` checks `day.startswith(\"w\") and day[1:].isdigit()`. While `.isdigit()` returns True for Unicode non-decimal digits like SUPERSCRIPT TWO (\"²\", U+00B2), Python's `int()` (called on line 273: `int(day[1:])`) expects a decimal digit and raises a raw `ValueError` for characters like superscript numbers or fractions that are `.isdigit()` but not decimal digits. We are 100% sure.\n2. Test: In `tests/test_string_parsers.py`, add test cases in `test_parse_day` (or a separate test function) checking `_string_parsers.parse_day(\"w\\u00b2\")` returns `None`, and keeping valid tests like `parse_day(\"w\\u0966\")` returning `0`.\n3. Fix: Change the check in `loguru/_string_parsers.py` so that instead of `day[1:].isdigit()`, it checks whether the substring consists of ASCII decimal digits (e.g. `day[1:].isdigit()` and `all('0' <= c <= '9' for c in day[1:])` or using `str.isdecimal()`), or catch `ValueError`, or ensure `int()` only receives decimal digits. Using `.isdecimal()` or checking ASCII/decimal digits ensures that `int()` never fails on non-decimal digits while allowing decimal digits of other scripts (like Devanagari `parse_day(\"w\\u0966\")`) to parse correctly via `int()`.\n4. Keep: Full day names (monday-sunday), valid \"w0\" through \"w6\" inputs (including decimal digits from other scripts such as Devanagari), and returning `None` for unrecognised weekday strings must continue working correctly."
+     }
+    },
+    "error": "",
+    "usage": {
+     "input_tokens": 13635,
+     "output_tokens": 538,
+     "cost_usd": null,
+     "requests": 5
+    }
+   }
+  },
+  {
+   "ts": 1798170204.0915847,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": "planning",
+    "to": "reproducing",
+    "detail": ""
+   }
+  },
+  {
+   "ts": 1798170204.0922594,
+   "role": "test_author",
+   "kind": "prompt",
+   "data": {
+    "text": "## Bug report\n\nWeekday strings with a non-decimal digit crash with a raw ValueError\n\nA weekday can be written as \"w0\" ... \"w6\" (for example in the `rotation` argument of a file sink). When the character after the \"w\" is a Unicode digit that is not a decimal digit, such as SUPERSCRIPT TWO (U+00B2), parsing crashes inside `int()`:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'\n```\n\nExpected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise.\n\nDecimal digits of other scripts must keep working: `parse_day(\"w\\u0966\")` (DEVANAGARI DIGIT ZERO) returns `0` and `parse_day(\"w\\u0967\")` returns `1`.\n\n## Plan from the planner (a starting point; check it against the code)\n\n1. Cause: In loguru/_string_parsers.py, `parse_day()` checks `day.startswith(\"w\") and day[1:].isdigit()`. While `.isdigit()` returns True for Unicode non-decimal digits like SUPERSCRIPT TWO (\"²\", U+00B2), Python's `int()` (called on line 273: `int(day[1:])`) expects a decimal digit and raises a raw `ValueError` for characters like superscript numbers or fractions that are `.isdigit()` but not decimal digits. We are 100% sure.\n2. Test: In `tests/test_string_parsers.py`, add test cases in `test_parse_day` (or a separate test function) checking `_string_parsers.parse_day(\"w\\u00b2\")` returns `None`, and keeping valid tests like `parse_day(\"w\\u0966\")` returning `0`.\n3. Fix: Change the check in `loguru/_string_parsers.py` so that instead of `day[1:].isdigit()`, it checks whether the substring consists of ASCII decimal digits (e.g. `day[1:].isdigit()` and `all('0' <= c <= '9' for c in day[1:])` or using `str.isdecimal()`), or catch `ValueError`, or ensure `int()` only receives decimal digits. Using `.isdecimal()` or checking ASCII/decimal digits ensures that `int()` never fails on non-decimal digits while allowing decimal digits of other scripts (like Devanagari `parse_day(\"w\\u0966\")`) to parse correctly via `int()`.\n4. Keep: Full day names (monday-sunday), valid \"w0\" through \"w6\" inputs (including decimal digits from other scripts such as Devanagari), and returning `None` for unrecognised weekday strings must continue working correctly.\n\n## Notes about this repository\n\nPython library. Source is in loguru/, tests are in tests/ (pytest, one test_*.py file per area).\n- run_tests(files=[\"tests/test_x.py\"]) runs chosen test files (seconds); run_tests() runs the whole suite (about two minutes).\n- In run_command, Python is /env/bin/python and the package is importable, for example:\n  /env/bin/python -c \"from loguru import logger; logger.info('hi')\"\n- pytest, freezegun and colorama are installed. Nothing else can be installed: there is no network.\n"
+   }
+  },
+  {
+   "ts": 1798170207.0723724,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 2225,
+    "output_tokens": 14,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170207.0738866,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "list_files",
+    "args": {
+     "depth": 2
+    }
+   }
+  },
+  {
+   "ts": 1798170207.0746772,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "list_files",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170207.0760643,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "list_files",
+    "ok": true,
+    "text": ".codecov.yml\n.github/\n  SECURITY.md\n  dependabot.yml\n  workflows/\n.gitignore\n.pre-commit-config.yaml\n.readthedocs.yml\nCHANGELOG.rst\nCONTRIBUTING.rst\nLICENSE\nREADME.md\ndocs/\n  Makefile\n  _static/\n  _templates/\n  api/\n  api.rst\n  conf.py\n  index.rst\n  overview.rst\n  project/\n  project.rst\n  resources/\n  resources.rst\nloguru/\n  __init__.py\n  __init__.pyi\n  _asyncio_loop.py\n  _better_exceptions.py\n  _colorama.py\n  _colorizer.py\n  _contextvars.py\n  _ctime_functions.py\n  _datetime.py\n  _defaults.py\n  _error_interceptor.py\n  _file_sink.py\n  _filters.py\n  _get_frame.py\n  _handler.py\n  _locks_machinery.py\n  _logger.py\n  _recattrs.py\n  _simple_sinks.py\n  _string_parsers.py\n  py.typed\npyproject.toml\ntests/\n  __init__.py\n  conftest.py\n  exceptions/\n  test_activation.py\n  test_add_option_backtrace.py\n  test_add_option_catch.py\n  test_add_option_colorize.py\n  test_add_option_context.py\n  test_add_option_diagnose.py\n  test_add_option_enqueue.py\n  test_add_option_filter.py\n  test_add_option_format.py\n  test_add_option_kwargs.py\n  test_add_option_level.py\n  test_add_option_serialize.py\n  test_add_sinks.py\n  test_ansimarkup_basic.py\n  test_ansimarkup_extended.py\n  test_bind.py\n  test_colorama.py\n  test_configure.py\n  test_contextualize.py\n  test_coroutine_sink.py\n  test_datetime.py\n  test_deepcopy.py\n  test_defaults.py\n  test_exceptions_catch.py\n  test_exceptions_formatting.py\n  test_filesink_compression.py\n  test_filesink_delay.py\n  test_filesink_permissions.py\n  test_filesink_retention.py\n  test_filesink_rotation.py\n  test_filesink_watch.py\n  test_formatting.py\n  test_get_frame.py\n  test_interception.py\n  test_levels.py\n  test_locks.py\n  test_multiprocessing.py\n  test_opt.py\n  test_parse.py\n  test_patch.py\n  test_pickling.py\n  test_propagation.py\n  test_recattr.py\n  test_reinstall.py\n  test_remove.py\n  test_repr.py\n  test_standard_handler.py\n  test_string_parsers.py\n  test_template_strings.py\n  test_threading.py\n  test_type_hinting.py\n  typesafety/\ntox.ini\n"
+   }
+  },
+  {
+   "ts": 1798170211.092553,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 3021,
+    "output_tokens": 30,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170211.0937548,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "search",
+    "args": {
+     "pattern": "parse_day",
+     "path": "tests/test_string_parsers.py"
+    }
+   }
+  },
+  {
+   "ts": 1798170211.0944479,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "search",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170211.095372,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "search",
+    "ok": true,
+    "text": "tests/test_string_parsers.py:111: def test_parse_day(day, expected):\ntests/test_string_parsers.py:112: assert _string_parsers.parse_day(day) == expected\ntests/test_string_parsers.py:113: assert _string_parsers.parse_day(\"W%d\" % expected) == expected\ntests/test_string_parsers.py:146: def test_parse_daytime(daytime, expected):\ntests/test_string_parsers.py:147: assert _string_parsers.parse_daytime(daytime) == expected\n"
+   }
+  },
+  {
+   "ts": 1798170215.1726456,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 3210,
+    "output_tokens": 35,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170215.173689,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "lines": 100,
+     "path": "tests/test_string_parsers.py",
+     "start": 90
+    }
+   }
+  },
+  {
+   "ts": 1798170215.1745257,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170215.1754265,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "tests/test_string_parsers.py (lines 90-147 of 147)\n    90\t        (\"monthly\", datetime.datetime(2024, 1, 31, 23, 59, 59, 1), datetime.datetime(2024, 2, 1)),\n    91\t        (\"monthly\", datetime.datetime(2024, 12, 15, 12, 34, 56, 1), datetime.datetime(2025, 1, 1)),\n    92\t        (\"yearly\", datetime.datetime(2024, 2, 29, 12, 34, 56, 1), datetime.datetime(2025, 1, 1)),\n    93\t    ],\n    94\t)\n    95\tdef test_parse_frequency(frequency, start, expected):\n    96\t    assert _string_parsers.parse_frequency(frequency)(start) == expected\n    97\t\n    98\t\n    99\t@pytest.mark.parametrize(\n   100\t    (\"day\", \"expected\"),\n   101\t    [\n   102\t        (\"monday\", 0),\n   103\t        (\"tuesday\", 1),\n   104\t        (\"wednesday\", 2),\n   105\t        (\"thursday\", 3),\n   106\t        (\"friday\", 4),\n   107\t        (\"saturday\", 5),\n   108\t        (\"sunday\", 6),\n   109\t    ],\n   110\t)\n   111\tdef test_parse_day(day, expected):\n   112\t    assert _string_parsers.parse_day(day) == expected\n   113\t    assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n   114\t\n   115\t\n   116\t@pytest.mark.parametrize(\n   117\t    (\"time\", \"expected\"),\n   118\t    [\n   119\t        (\"23\", datetime.time(23)),\n   120\t        (\"23:04\", datetime.time(23, 4)),\n   121\t        (\"23:04:05\", datetime.time(23, 4, 5)),\n   122\t        (\"23:04:05.6\", datetime.time(23, 4, 5, 600000)),\n   123\t        (\"12 am\", datetime.time(0)),\n   124\t        (\"12am\", datetime.time(0)),\n   125\t        (\"12:04 PM\", datetime.time(12, 4)),\n   126\t        (\"5:30pm\", datetime.time(17, 30)),\n   127\t        (\"11:04:05 pm\", datetime.time(23, 4, 5)),\n   128\t        (\"11:04:05pm\", datetime.time(23, 4, 5)),\n   129\t        (\"11:04:05.6 PM\", datetime.time(23, 4, 5, 600000)),\n   130\t        (\"11:04:05.6PM\", datetime.time(23, 4, 5, 600000)),\n   131\t        (\"12  am\", datetime.time(0)),\n   132\t    ],\n   133\t)\n   134\tdef test_parse_time(time, expected):\n   135\t    assert _string_parsers.parse_time(time) == expected\n   136\t\n   137\t\n   138\t@pytest.mark.parametrize(\n   139\t    (\"daytime\", \"expected\"),\n   140\t    [\n   141\t        (\"Friday at 23:45\", (4, datetime.time(23, 45))),\n   142\t        (\"w0\", (0, None)),\n   143\t        (\"00:00\", (None, datetime.time(0))),\n   144\t    ],\n   145\t)\n   146\tdef test_parse_daytime(daytime, expected):\n   147\t    assert _string_parsers.parse_daytime(daytime) == expected\n"
+   }
+  },
+  {
+   "ts": 1798170219.1280925,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 4353,
+    "output_tokens": 29,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170219.1294975,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "search",
+    "args": {
+     "path": "loguru/_string_parsers.py",
+     "pattern": "parse_day"
+    }
+   }
+  },
+  {
+   "ts": 1798170219.1302407,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "search",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170219.1313212,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "search",
+    "ok": true,
+    "text": "loguru/_string_parsers.py:240: def parse_day(day: str) -> Optional[int]:\nloguru/_string_parsers.py:332: def parse_daytime(daytime: str) -> Optional[Tuple[int, datetime.time]]:\nloguru/_string_parsers.py:360: parsed_day = parse_day(day)\n"
+   }
+  },
+  {
+   "ts": 1798170223.10484,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 4481,
+    "output_tokens": 34,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170223.1061592,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "path": "loguru/_string_parsers.py",
+     "start": 235,
+     "lines": 60
+    }
+   }
+  },
+  {
+   "ts": 1798170223.1070082,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170223.108073,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "loguru/_string_parsers.py (lines 235-294 of 376)\n   235\t    }\n   236\t    frequency = frequency.strip().lower()\n   237\t    return frequencies.get(frequency, None)\n   238\t\n   239\t\n   240\tdef parse_day(day: str) -> Optional[int]:\n   241\t    \"\"\"Parse a weekday string and return its integer value.\n   242\t\n   243\t    Accepts full day names or \"w0\" to \"w6\".\n   244\t\n   245\t    Parameters\n   246\t    ----------\n   247\t    day : str\n   248\t        The day to parse.\n   249\t\n   250\t    Returns\n   251\t    -------\n   252\t    int | None\n   253\t        Integer value (Monday=0 ... Sunday=6), or None if invalid.\n   254\t\n   255\t    Raises\n   256\t    ------\n   257\t    ValueError\n   258\t        If the digit in 'wX' is not in range [0-6].\n   259\t    \"\"\"\n   260\t    days = {\n   261\t        \"monday\": 0,\n   262\t        \"tuesday\": 1,\n   263\t        \"wednesday\": 2,\n   264\t        \"thursday\": 3,\n   265\t        \"friday\": 4,\n   266\t        \"saturday\": 5,\n   267\t        \"sunday\": 6,\n   268\t    }\n   269\t    day = day.strip().lower()\n   270\t    if day in days:\n   271\t        return days[day]\n   272\t    if day.startswith(\"w\") and day[1:].isdigit():\n   273\t        day = int(day[1:])\n   274\t        if not 0 <= day < 7:\n   275\t            raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n   276\t    else:\n   277\t        day = None\n   278\t\n   279\t    return day\n   280\t\n   281\t\n   282\tdef parse_time(time: str) -> datetime.time:\n   283\t    \"\"\"Parse a time string and return a `datetime.time` object.\n   284\t\n   285\t    Supports formats: HH, HH:MM, HH:MM:SS, HH AM/PM, etc.\n   286\t\n   287\t    Parameters\n   288\t    ----------\n   289\t    time : str\n   290\t        The time string.\n   291\t\n   292\t    Returns\n   293\t    -------\n   294\t    datetime.time\n"
+   }
+  },
+  {
+   "ts": 1798170227.0410285,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5263,
+    "output_tokens": 24,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170227.0423477,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170227.0432534,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170228.1569147,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 1.0 s: 65 tests, 65 passed, 0 failed\n"
+   }
+  },
+  {
+   "ts": 1798170231.1090283,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5322,
+    "output_tokens": 70,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170231.110092,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_command",
+    "args": {
+     "command": "/env/bin/python -c \"from loguru import _string_parsers; print(_string_parsers.parse_day('w\\u0966')); print(_string_parsers.parse_day('w\\u00b2'))\""
+    }
+   }
+  },
+  {
+   "ts": 1798170231.1107695,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "run_command",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170231.7487807,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_command",
+    "ok": true,
+    "text": "exit code 1 in 0.6 s\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    from loguru import _string_parsers; print(_string_parsers.parse_day('w\\u0966')); print(_string_parsers.parse_day('w\\u00b2'))\n                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/work/loguru/_string_parsers.py\", line 273, in parse_day\n    day = int(day[1:])\nValueError: invalid literal for int() with base 10: '²'\n0\n"
+   }
+  },
+  {
+   "ts": 1798170235.651281,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5551,
+    "output_tokens": 338,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170235.6527297,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "write_file",
+    "args": {
+     "path": "tests/test_string_parsers_bug.py",
+     "content": "import datetime\nimport pytest\nfrom loguru import _string_parsers\n\n\n@pytest.mark.parametrize(\n    (\"day\", \"expected\"),\n    [\n        (\"monday\", 0),\n        (\"tuesday\", 1),\n        (\"wednesday\", 2),\n        (\"thursday\", 3),\n        (\"friday\", 4),\n        (\"saturday\", 5),\n        (\"sunday\", 6),\n        (\"w0\", 0),\n        (\"w6\", 6),\n        (\"w\\u0966\", 0),  # Devanagari digit zero\n        (\"w\\u0967\", 1),  # Devanagari digit one\n        (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n        (\"invalid\", None),\n        (\"w7\", None),  # Out of range value raises ValueError if reached, wait, let's check what test_parse_day expects for invalid w7 or similar\n    ],\n)\ndef test_parse_day(day, expected):\n    if expected is not None:\n        assert _string_parsers.parse_day(day) == expected\n        assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n    else:\n        assert _string_parsers.parse_day(day) is None\n"
+    }
+   }
+  },
+  {
+   "ts": 1798170235.6539836,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "write_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170235.6550348,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "write_file",
+    "ok": true,
+    "text": "created tests/test_string_parsers_bug.py (30 lines)\n"
+   }
+  },
+  {
+   "ts": 1798170239.0312734,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5920,
+    "output_tokens": 26,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170239.032445,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers_bug.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170239.0331662,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170239.9778624,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 0.9 s: 14 tests, 12 passed, 2 failed\n- tests.test_string_parsers_bug::test_parse_day[w7-None] (new, or was not passing on the original code)\n    ValueError: Invalid weekday value while parsing day (expected [0-6]): '7'\n    day = 'w7', expected = None\n    \n        @pytest.mark.parametrize(\n            (\"day\", \"expected\"),\n            [\n                (\"monday\", 0),\n                (\"tuesday\", 1),\n                (\"wednesday\", 2),\n                (\"thursday\", 3),\n                (\"friday\", 4),\n                (\"saturday\", 5),\n                (\"sunday\", 6),\n                (\"w0\", 0),\n                (\"w6\", 6),\n                (\"w\\u0966\", 0),  # Devanagari digit zero\n                (\"w\\u0967\", 1),  # Devanagari digit one\n                (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n              \n    ...\n    . Sunday=6), or None if invalid.\n        \n            Raises\n            ------\n            ValueError\n                If the digit in 'wX' is not in range [0-6].\n            \"\"\"\n            days = {\n                \"monday\": 0,\n                \"tuesday\": 1,\n                \"wednesday\": 2,\n                \"thursday\": 3,\n                \"friday\": 4,\n                \"saturday\": 5,\n                \"sunday\": 6,\n            }\n            day = day.strip().lower()\n            if day in days:\n                return days[day]\n            if day.startswith(\"w\") and day[1:].isdigit():\n                day = int(day[1:])\n                if not 0 <= day < 7:\n    >               raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n    E               ValueError: Invalid weekday value while parsing day (expected [0-6]): '7'\n    \n    day        = 7\n    days       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n    \n    loguru/_string_parsers.py:275: ValueError\n- tests.test_string_parsers_bug::test_parse_day[w\\xb2-None] (new, or was not passing on the original code)\n    ValueError: invalid literal for int() with base 10: '²'\n    day = 'w²', expected = None\n    \n        @pytest.mark.parametrize(\n            (\"day\", \"expected\"),\n            [\n                (\"monday\", 0),\n                (\"tuesday\", 1),\n                (\"wednesday\", 2),\n                (\"thursday\", 3),\n                (\"friday\", 4),\n                (\"saturday\", 5),\n                (\"sunday\", 6),\n                (\"w0\", 0),\n                (\"w6\", 6),\n                (\"w\\u0966\", 0),  # Devanagari digit zero\n                (\"w\\u0967\", 1),  # Devanagari digit one\n                (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n                (\"invalid\", None\n    ...\n    r\n                The day to parse.\n        \n            Returns\n            -------\n            int | None\n                Integer value (Monday=0 ... Sunday=6), or None if invalid.\n        \n            Raises\n            ------\n            ValueError\n                If the digit in 'wX' is not in range [0-6].\n            \"\"\"\n            days = {\n                \"monday\": 0,\n                \"tuesday\": 1,\n                \"wednesday\": 2,\n                \"thursday\": 3,\n                \"friday\": 4,\n                \"saturday\": 5,\n                \"sunday\": 6,\n            }\n            day = day.strip().lower()\n            if day in days:\n                return days[day]\n            if day.startswith(\"w\") and day[1:].isdigit():\n    >           day = int(day[1:])\n                      ^^^^^^^^^^^^\n    E           ValueError: invalid literal for int() with base 10: '²'\n    \n    day        = 'w²'\n    days       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n    \n    loguru/_string_parsers.py:273: ValueError\n"
+   }
+  },
+  {
+   "ts": 1798170243.3734314,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 7028,
+    "output_tokens": 300,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170243.3749008,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "write_file",
+    "args": {
+     "content": "import datetime\nimport pytest\nfrom loguru import _string_parsers\n\n\n@pytest.mark.parametrize(\n    (\"day\", \"expected\"),\n    [\n        (\"monday\", 0),\n        (\"tuesday\", 1),\n        (\"wednesday\", 2),\n        (\"thursday\", 3),\n        (\"friday\", 4),\n        (\"saturday\", 5),\n        (\"sunday\", 6),\n        (\"w0\", 0),\n        (\"w6\", 6),\n        (\"w\\u0966\", 0),  # Devanagari digit zero\n        (\"w\\u0967\", 1),  # Devanagari digit one\n        (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n        (\"invalid\", None),\n    ],\n)\ndef test_parse_day(day, expected):\n    if expected is not None:\n        assert _string_parsers.parse_day(day) == expected\n        assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n    else:\n        assert _string_parsers.parse_day(day) is None\n",
+     "path": "tests/test_string_parsers_bug.py"
+    }
+   }
+  },
+  {
+   "ts": 1798170243.3756995,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "write_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170243.3765264,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "write_file",
+    "ok": true,
+    "text": "overwrote tests/test_string_parsers_bug.py (29 lines)\n"
+   }
+  },
+  {
+   "ts": 1798170247.073789,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 7360,
+    "output_tokens": 26,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170247.0748708,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers_bug.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170247.0756114,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170247.9630923,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 0.8 s: 13 tests, 12 passed, 1 failed\n- tests.test_string_parsers_bug::test_parse_day[w\\xb2-None] (new, or was not passing on the original code)\n    ValueError: invalid literal for int() with base 10: '²'\n    day = 'w²', expected = None\n    \n        @pytest.mark.parametrize(\n            (\"day\", \"expected\"),\n            [\n                (\"monday\", 0),\n                (\"tuesday\", 1),\n                (\"wednesday\", 2),\n                (\"thursday\", 3),\n                (\"friday\", 4),\n                (\"saturday\", 5),\n                (\"sunday\", 6),\n                (\"w0\", 0),\n                (\"w6\", 6),\n                (\"w\\u0966\", 0),  # Devanagari digit zero\n                (\"w\\u0967\", 1),  # Devanagari digit one\n                (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n                (\"invalid\", None\n    ...\n    r\n                The day to parse.\n        \n            Returns\n            -------\n            int | None\n                Integer value (Monday=0 ... Sunday=6), or None if invalid.\n        \n            Raises\n            ------\n            ValueError\n                If the digit in 'wX' is not in range [0-6].\n            \"\"\"\n            days = {\n                \"monday\": 0,\n                \"tuesday\": 1,\n                \"wednesday\": 2,\n                \"thursday\": 3,\n                \"friday\": 4,\n                \"saturday\": 5,\n                \"sunday\": 6,\n            }\n            day = day.strip().lower()\n            if day in days:\n                return days[day]\n            if day.startswith(\"w\") and day[1:].isdigit():\n    >           day = int(day[1:])\n                      ^^^^^^^^^^^^\n    E           ValueError: invalid literal for int() with base 10: '²'\n    \n    day        = 'w²'\n    days       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n    \n    loguru/_string_parsers.py:273: ValueError\n"
+   }
+  },
+  {
+   "ts": 1798170251.3681283,
+   "role": "test_author",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 7945,
+    "output_tokens": 128,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170251.3692012,
+   "role": "test_author",
+   "kind": "tool_call",
+   "data": {
+    "tool": "submit_test",
+    "args": {
+     "explanation": "Added tests/test_string_parsers_bug.py with test cases covering parse_day with non-decimal digits like superscript two ('w\\u00b2') returning None, valid decimal digits from other scripts like Devanagari ('w\\u0966') returning 0, and standard weekday strings (\"w0\"-\"w6\", full names). The test fails on the unfixed code with a raw ValueError because int() receives a non-decimal digit ('²') that satisfies isdigit() but cannot be parsed by int()."
+    }
+   }
+  },
+  {
+   "ts": 1798170251.3699822,
+   "role": "test_author",
+   "kind": "hook",
+   "data": {
+    "tool": "submit_test",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170251.370634,
+   "role": "test_author",
+   "kind": "tool_result",
+   "data": {
+    "tool": "submit_test",
+    "ok": true,
+    "text": "received; your turn ends here"
+   }
+  },
+  {
+   "ts": 1798170251.3712318,
+   "role": "test_author",
+   "kind": "result",
+   "data": {
+    "stop": "submitted",
+    "submission": {
+     "tool": "submit_test",
+     "args": {
+      "explanation": "Added tests/test_string_parsers_bug.py with test cases covering parse_day with non-decimal digits like superscript two ('w\\u00b2') returning None, valid decimal digits from other scripts like Devanagari ('w\\u0966') returning 0, and standard weekday strings (\"w0\"-\"w6\", full names). The test fails on the unfixed code with a raw ValueError because int() receives a non-decimal digit ('²') that satisfies isdigit() but cannot be parsed by int()."
+     }
+    },
+    "error": "",
+    "usage": {
+     "input_tokens": 61679,
+     "output_tokens": 1054,
+     "cost_usd": null,
+     "requests": 12
+    }
+   }
+  },
+  {
+   "ts": 1798170252.4136653,
+   "role": "gate",
+   "kind": "gate",
+   "data": {
+    "stage": "repro",
+    "check": {
+     "id": "fails_before",
+     "status": "pass",
+     "reason": "",
+     "details": {
+      "repro_tests": [
+       "tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]"
+      ],
+      "run_dir": "<veri>/runs/20261225-034411-fails-before-53d41c85",
+      "duration_s": 0.82,
+      "tests_run": 13,
+      "log_tail": "^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers_bug.py:29: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers_bug.py::test_parse_day[w\\xb2-None] - ValueEr...\n1 failed, 12 passed in 0.03s\n"
+     }
+    },
+    "repro_tests": [
+     "tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]"
+    ]
+   }
+  },
+  {
+   "ts": 1798170252.4409049,
+   "role": "system",
+   "kind": "patch",
+   "data": {
+    "kind": "test",
+    "diff": "diff --git a/tests/test_string_parsers_bug.py b/tests/test_string_parsers_bug.py\nnew file mode 100644\nindex 0000000..52c7c71\n--- /dev/null\n+++ b/tests/test_string_parsers_bug.py\n@@ -0,0 +1,29 @@\n+import datetime\n+import pytest\n+from loguru import _string_parsers\n+\n+\n+@pytest.mark.parametrize(\n+    (\"day\", \"expected\"),\n+    [\n+        (\"monday\", 0),\n+        (\"tuesday\", 1),\n+        (\"wednesday\", 2),\n+        (\"thursday\", 3),\n+        (\"friday\", 4),\n+        (\"saturday\", 5),\n+        (\"sunday\", 6),\n+        (\"w0\", 0),\n+        (\"w6\", 6),\n+        (\"w\\u0966\", 0),  # Devanagari digit zero\n+        (\"w\\u0967\", 1),  # Devanagari digit one\n+        (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n+        (\"invalid\", None),\n+    ],\n+)\n+def test_parse_day(day, expected):\n+    if expected is not None:\n+        assert _string_parsers.parse_day(day) == expected\n+        assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n+    else:\n+        assert _string_parsers.parse_day(day) is None\n",
+    "files": [
+     "tests/test_string_parsers_bug.py"
+    ]
+   }
+  },
+  {
+   "ts": 1798170252.4420686,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": "reproducing",
+    "to": "fixing",
+    "detail": ""
+   }
+  },
+  {
+   "ts": 1798170252.442812,
+   "role": "coder",
+   "kind": "prompt",
+   "data": {
+    "text": "## Bug report\n\nWeekday strings with a non-decimal digit crash with a raw ValueError\n\nA weekday can be written as \"w0\" ... \"w6\" (for example in the `rotation` argument of a file sink). When the character after the \"w\" is a Unicode digit that is not a decimal digit, such as SUPERSCRIPT TWO (U+00B2), parsing crashes inside `int()`:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'\n```\n\nExpected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise.\n\nDecimal digits of other scripts must keep working: `parse_day(\"w\\u0966\")` (DEVANAGARI DIGIT ZERO) returns `0` and `parse_day(\"w\\u0967\")` returns `1`.\n\n## Plan from the planner (a starting point; check it against the code)\n\n1. Cause: In loguru/_string_parsers.py, `parse_day()` checks `day.startswith(\"w\") and day[1:].isdigit()`. While `.isdigit()` returns True for Unicode non-decimal digits like SUPERSCRIPT TWO (\"²\", U+00B2), Python's `int()` (called on line 273: `int(day[1:])`) expects a decimal digit and raises a raw `ValueError` for characters like superscript numbers or fractions that are `.isdigit()` but not decimal digits. We are 100% sure.\n2. Test: In `tests/test_string_parsers.py`, add test cases in `test_parse_day` (or a separate test function) checking `_string_parsers.parse_day(\"w\\u00b2\")` returns `None`, and keeping valid tests like `parse_day(\"w\\u0966\")` returning `0`.\n3. Fix: Change the check in `loguru/_string_parsers.py` so that instead of `day[1:].isdigit()`, it checks whether the substring consists of ASCII decimal digits (e.g. `day[1:].isdigit()` and `all('0' <= c <= '9' for c in day[1:])` or using `str.isdecimal()`), or catch `ValueError`, or ensure `int()` only receives decimal digits. Using `.isdecimal()` or checking ASCII/decimal digits ensures that `int()` never fails on non-decimal digits while allowing decimal digits of other scripts (like Devanagari `parse_day(\"w\\u0966\")`) to parse correctly via `int()`.\n4. Keep: Full day names (monday-sunday), valid \"w0\" through \"w6\" inputs (including decimal digits from other scripts such as Devanagari), and returning `None` for unrecognised weekday strings must continue working correctly.\n\n## Failing tests written by the test author\n\nChanged test files:\n- tests/test_string_parsers_bug.py\n\nTests that fail because of the bug:\n- tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]\n\n## Notes about this repository\n\nPython library. Source is in loguru/, tests are in tests/ (pytest, one test_*.py file per area).\n- run_tests(files=[\"tests/test_x.py\"]) runs chosen test files (seconds); run_tests() runs the whole suite (about two minutes).\n- In run_command, Python is /env/bin/python and the package is importable, for example:\n  /env/bin/python -c \"from loguru import logger; logger.info('hi')\"\n- pytest, freezegun and colorama are installed. Nothing else can be installed: there is no network.\n"
+   }
+  },
+  {
+   "ts": 1798170255.0298488,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 2256,
+    "output_tokens": 26,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170255.0313485,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers_bug.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170255.0322356,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170255.9764943,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 0.9 s: 13 tests, 12 passed, 1 failed\n- tests.test_string_parsers_bug::test_parse_day[w\\xb2-None] (new, or was not passing on the original code)\n    ValueError: invalid literal for int() with base 10: '²'\n    day = 'w²', expected = None\n    \n        @pytest.mark.parametrize(\n            (\"day\", \"expected\"),\n            [\n                (\"monday\", 0),\n                (\"tuesday\", 1),\n                (\"wednesday\", 2),\n                (\"thursday\", 3),\n                (\"friday\", 4),\n                (\"saturday\", 5),\n                (\"sunday\", 6),\n                (\"w0\", 0),\n                (\"w6\", 6),\n                (\"w\\u0966\", 0),  # Devanagari digit zero\n                (\"w\\u0967\", 1),  # Devanagari digit one\n                (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n                (\"invalid\", None\n    ...\n    r\n                The day to parse.\n        \n            Returns\n            -------\n            int | None\n                Integer value (Monday=0 ... Sunday=6), or None if invalid.\n        \n            Raises\n            ------\n            ValueError\n                If the digit in 'wX' is not in range [0-6].\n            \"\"\"\n            days = {\n                \"monday\": 0,\n                \"tuesday\": 1,\n                \"wednesday\": 2,\n                \"thursday\": 3,\n                \"friday\": 4,\n                \"saturday\": 5,\n                \"sunday\": 6,\n            }\n            day = day.strip().lower()\n            if day in days:\n                return days[day]\n            if day.startswith(\"w\") and day[1:].isdigit():\n    >           day = int(day[1:])\n                      ^^^^^^^^^^^^\n    E           ValueError: invalid literal for int() with base 10: '²'\n    \n    day        = 'w²'\n    days       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n    \n    loguru/_string_parsers.py:273: ValueError\n"
+   }
+  },
+  {
+   "ts": 1798170259.120174,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 2841,
+    "output_tokens": 35,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170259.1214168,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "start": 230,
+     "path": "loguru/_string_parsers.py",
+     "lines": 100
+    }
+   }
+  },
+  {
+   "ts": 1798170259.1222332,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170259.1233604,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "loguru/_string_parsers.py (lines 230-329 of 376)\n   230\t        \"hourly\": Frequencies.hourly,\n   231\t        \"daily\": Frequencies.daily,\n   232\t        \"weekly\": Frequencies.weekly,\n   233\t        \"monthly\": Frequencies.monthly,\n   234\t        \"yearly\": Frequencies.yearly,\n   235\t    }\n   236\t    frequency = frequency.strip().lower()\n   237\t    return frequencies.get(frequency, None)\n   238\t\n   239\t\n   240\tdef parse_day(day: str) -> Optional[int]:\n   241\t    \"\"\"Parse a weekday string and return its integer value.\n   242\t\n   243\t    Accepts full day names or \"w0\" to \"w6\".\n   244\t\n   245\t    Parameters\n   246\t    ----------\n   247\t    day : str\n   248\t        The day to parse.\n   249\t\n   250\t    Returns\n   251\t    -------\n   252\t    int | None\n   253\t        Integer value (Monday=0 ... Sunday=6), or None if invalid.\n   254\t\n   255\t    Raises\n   256\t    ------\n   257\t    ValueError\n   258\t        If the digit in 'wX' is not in range [0-6].\n   259\t    \"\"\"\n   260\t    days = {\n   261\t        \"monday\": 0,\n   262\t        \"tuesday\": 1,\n   263\t        \"wednesday\": 2,\n   264\t        \"thursday\": 3,\n   265\t        \"friday\": 4,\n   266\t        \"saturday\": 5,\n   267\t        \"sunday\": 6,\n   268\t    }\n   269\t    day = day.strip().lower()\n   270\t    if day in days:\n   271\t        return days[day]\n   272\t    if day.startswith(\"w\") and day[1:].isdigit():\n   273\t        day = int(day[1:])\n   274\t        if not 0 <= day < 7:\n   275\t            raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n   276\t    else:\n   277\t        day = None\n   278\t\n   279\t    return day\n   280\t\n   281\t\n   282\tdef parse_time(time: str) -> datetime.time:\n   283\t    \"\"\"Parse a time string and return a `datetime.time` object.\n   284\t\n   285\t    Supports formats: HH, HH:MM, HH:MM:SS, HH AM/PM, etc.\n   286\t\n   287\t    Parameters\n   288\t    ----------\n   289\t    time : str\n   290\t        The time string.\n   291\t\n   292\t    Returns\n   293\t    -------\n   294\t    datetime.time\n   295\t        The parsed time.\n   296\t\n   297\t    Raises\n   298\t    ------\n   299\t    ValueError\n   300\t        If input doesn't match any supported format.\n   301\t    \"\"\"\n   302\t    time = time.strip()\n   303\t    reg = re.compile(r\"^[\\d\\.\\:]+\\s*(?:[ap]m)?$\", flags=re.I)\n   304\t\n   305\t    if not reg.match(time):\n   306\t        return None\n   307\t\n   308\t    normalized_time = re.sub(r\"\\s*([ap]m)$\", r\" \\1\", time, flags=re.I)\n   309\t\n   310\t    formats = [\n   311\t        \"%H\",\n   312\t        \"%H:%M\",\n   313\t        \"%H:%M:%S\",\n   314\t        \"%H:%M:%S.%f\",\n   315\t        \"%I %p\",\n   316\t        \"%I:%M %p\",\n   317\t        \"%I:%M:%S %p\",\n   318\t        \"%I:%M:%S.%f %p\",\n   319\t    ]\n   320\t\n   321\t    for format_ in formats:\n   322\t        try:\n   323\t            dt = datetime.datetime.strptime(normalized_time, format_)\n   324\t        except ValueError:\n   325\t            pass\n   326\t        else:\n   327\t            return dt.time()\n   328\t\n   329\t    raise ValueError(\"Unrecognized format while parsing time: '%s'\" % time)\n"
+   }
+  },
+  {
+   "ts": 1798170263.1240835,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 4141,
+    "output_tokens": 16,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170263.1252913,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "search",
+    "args": {
+     "pattern": "parse_day"
+    }
+   }
+  },
+  {
+   "ts": 1798170263.1259553,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "search",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170263.1426897,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "search",
+    "ok": true,
+    "text": "loguru/_file_sink.py:409: daytime = string_parsers.parse_daytime(rotation)\nloguru/_string_parsers.py:240: def parse_day(day: str) -> Optional[int]:\nloguru/_string_parsers.py:332: def parse_daytime(daytime: str) -> Optional[Tuple[int, datetime.time]]:\nloguru/_string_parsers.py:360: parsed_day = parse_day(day)\ntests/test_string_parsers.py:111: def test_parse_day(day, expected):\ntests/test_string_parsers.py:112: assert _string_parsers.parse_day(day) == expected\ntests/test_string_parsers.py:113: assert _string_parsers.parse_day(\"W%d\" % expected) == expected\ntests/test_string_parsers.py:146: def test_parse_daytime(daytime, expected):\ntests/test_string_parsers.py:147: assert _string_parsers.parse_daytime(daytime) == expected\ntests/test_string_parsers_bug.py:24: def test_parse_day(day, expected):\ntests/test_string_parsers_bug.py:26: assert _string_parsers.parse_day(day) == expected\ntests/test_string_parsers_bug.py:27: assert _string_parsers.parse_day(\"W%d\" % expected) == expected\ntests/test_string_parsers_bug.py:29: assert _string_parsers.parse_day(day) is None\n"
+   }
+  },
+  {
+   "ts": 1798170267.0329905,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 4553,
+    "output_tokens": 36,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170267.0340924,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "start": 100,
+     "lines": 100,
+     "path": "tests/test_string_parsers.py"
+    }
+   }
+  },
+  {
+   "ts": 1798170267.034824,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170267.0357559,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "tests/test_string_parsers.py (lines 100-147 of 147)\n   100\t    (\"day\", \"expected\"),\n   101\t    [\n   102\t        (\"monday\", 0),\n   103\t        (\"tuesday\", 1),\n   104\t        (\"wednesday\", 2),\n   105\t        (\"thursday\", 3),\n   106\t        (\"friday\", 4),\n   107\t        (\"saturday\", 5),\n   108\t        (\"sunday\", 6),\n   109\t    ],\n   110\t)\n   111\tdef test_parse_day(day, expected):\n   112\t    assert _string_parsers.parse_day(day) == expected\n   113\t    assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n   114\t\n   115\t\n   116\t@pytest.mark.parametrize(\n   117\t    (\"time\", \"expected\"),\n   118\t    [\n   119\t        (\"23\", datetime.time(23)),\n   120\t        (\"23:04\", datetime.time(23, 4)),\n   121\t        (\"23:04:05\", datetime.time(23, 4, 5)),\n   122\t        (\"23:04:05.6\", datetime.time(23, 4, 5, 600000)),\n   123\t        (\"12 am\", datetime.time(0)),\n   124\t        (\"12am\", datetime.time(0)),\n   125\t        (\"12:04 PM\", datetime.time(12, 4)),\n   126\t        (\"5:30pm\", datetime.time(17, 30)),\n   127\t        (\"11:04:05 pm\", datetime.time(23, 4, 5)),\n   128\t        (\"11:04:05pm\", datetime.time(23, 4, 5)),\n   129\t        (\"11:04:05.6 PM\", datetime.time(23, 4, 5, 600000)),\n   130\t        (\"11:04:05.6PM\", datetime.time(23, 4, 5, 600000)),\n   131\t        (\"12  am\", datetime.time(0)),\n   132\t    ],\n   133\t)\n   134\tdef test_parse_time(time, expected):\n   135\t    assert _string_parsers.parse_time(time) == expected\n   136\t\n   137\t\n   138\t@pytest.mark.parametrize(\n   139\t    (\"daytime\", \"expected\"),\n   140\t    [\n   141\t        (\"Friday at 23:45\", (4, datetime.time(23, 45))),\n   142\t        (\"w0\", (0, None)),\n   143\t        (\"00:00\", (None, datetime.time(0))),\n   144\t    ],\n   145\t)\n   146\tdef test_parse_daytime(daytime, expected):\n   147\t    assert _string_parsers.parse_daytime(daytime) == expected\n"
+   }
+  },
+  {
+   "ts": 1798170271.128243,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5457,
+    "output_tokens": 36,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170271.129166,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "start": 1,
+     "path": "tests/test_string_parsers_bug.py",
+     "lines": 100
+    }
+   }
+  },
+  {
+   "ts": 1798170271.1298792,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170271.1309454,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "tests/test_string_parsers_bug.py (lines 1-29 of 29)\n     1\timport datetime\n     2\timport pytest\n     3\tfrom loguru import _string_parsers\n     4\t\n     5\t\n     6\t@pytest.mark.parametrize(\n     7\t    (\"day\", \"expected\"),\n     8\t    [\n     9\t        (\"monday\", 0),\n    10\t        (\"tuesday\", 1),\n    11\t        (\"wednesday\", 2),\n    12\t        (\"thursday\", 3),\n    13\t        (\"friday\", 4),\n    14\t        (\"saturday\", 5),\n    15\t        (\"sunday\", 6),\n    16\t        (\"w0\", 0),\n    17\t        (\"w6\", 6),\n    18\t        (\"w\\u0966\", 0),  # Devanagari digit zero\n    19\t        (\"w\\u0967\", 1),  # Devanagari digit one\n    20\t        (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n    21\t        (\"invalid\", None),\n    22\t    ],\n    23\t)\n    24\tdef test_parse_day(day, expected):\n    25\t    if expected is not None:\n    26\t        assert _string_parsers.parse_day(day) == expected\n    27\t        assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n    28\t    else:\n    29\t        assert _string_parsers.parse_day(day) is None\n"
+   }
+  },
+  {
+   "ts": 1798170275.162824,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5908,
+    "output_tokens": 66,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170275.1638765,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "replace_in_file",
+    "args": {
+     "path": "loguru/_string_parsers.py",
+     "new": "    if day.startswith(\"w\") and day[1:].isdecimal():",
+     "old": "    if day.startswith(\"w\") and day[1:].isdigit():"
+    }
+   }
+  },
+  {
+   "ts": 1798170275.1647952,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "replace_in_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170275.165709,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "replace_in_file",
+    "ok": true,
+    "text": "edited loguru/_string_parsers.py\n"
+   }
+  },
+  {
+   "ts": 1798170279.0503693,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 5999,
+    "output_tokens": 38,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170279.052085,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers_bug.py",
+      "tests/test_string_parsers.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170279.0529413,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170280.252669,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 1.1 s: 78 tests, 78 passed, 0 failed\n"
+   }
+  },
+  {
+   "ts": 1798170283.5491567,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 6072,
+    "output_tokens": 11,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170283.5506606,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {}
+   }
+  },
+  {
+   "ts": 1798170283.5515552,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170393.576476,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 109.9 s: 1861 tests, 1814 passed, 0 failed, 47 skipped\n"
+   }
+  },
+  {
+   "ts": 1798170394.837295,
+   "role": "coder",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 6128,
+    "output_tokens": 78,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170394.8385565,
+   "role": "coder",
+   "kind": "tool_call",
+   "data": {
+    "tool": "submit_fix",
+    "args": {
+     "summary": "Fixed parse_day() in loguru/_string_parsers.py to use isdecimal() instead of isdigit() for validating the day number after 'w', preventing raw ValueError when encountering Unicode non-decimal digits like superscript numbers while preserving support for decimal digits from other scripts (such as Devanagari)."
+    }
+   }
+  },
+  {
+   "ts": 1798170394.8392675,
+   "role": "coder",
+   "kind": "hook",
+   "data": {
+    "tool": "submit_fix",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170394.8399265,
+   "role": "coder",
+   "kind": "tool_result",
+   "data": {
+    "tool": "submit_fix",
+    "ok": true,
+    "text": "received; your turn ends here"
+   }
+  },
+  {
+   "ts": 1798170394.8405156,
+   "role": "coder",
+   "kind": "result",
+   "data": {
+    "stop": "submitted",
+    "submission": {
+     "tool": "submit_fix",
+     "args": {
+      "summary": "Fixed parse_day() in loguru/_string_parsers.py to use isdecimal() instead of isdigit() for validating the day number after 'w', preventing raw ValueError when encountering Unicode non-decimal digits like superscript numbers while preserving support for decimal digits from other scripts (such as Devanagari)."
+     }
+    },
+    "error": "",
+    "usage": {
+     "input_tokens": 43355,
+     "output_tokens": 342,
+     "cost_usd": null,
+     "requests": 9
+    }
+   }
+  },
+  {
+   "ts": 1798170394.9158967,
+   "role": "system",
+   "kind": "patch",
+   "data": {
+    "kind": "first_fix",
+    "diff": "diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py\nindex fb8cbfa..62497ff 100644\n--- a/loguru/_string_parsers.py\n+++ b/loguru/_string_parsers.py\n@@ -269,7 +269,7 @@ def parse_day(day: str) -> Optional[int]:\n     day = day.strip().lower()\n     if day in days:\n         return days[day]\n-    if day.startswith(\"w\") and day[1:].isdigit():\n+    if day.startswith(\"w\") and day[1:].isdecimal():\n         day = int(day[1:])\n         if not 0 <= day < 7:\n             raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n"
+   }
+  },
+  {
+   "ts": 1798170394.9167929,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": "fixing",
+    "to": "gating",
+    "detail": ""
+   }
+  },
+  {
+   "ts": 1798170509.5365744,
+   "role": "gate",
+   "kind": "gate",
+   "data": {
+    "stage": "full",
+    "report": {
+     "verdict": "pass",
+     "checks": [
+      {
+       "id": "hygiene",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "test_files": [
+         "tests/test_string_parsers_bug.py"
+        ],
+        "fix_files": [
+         "loguru/_string_parsers.py"
+        ]
+       }
+      },
+      {
+       "id": "fails_before",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "repro_tests": [
+         "tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]"
+        ],
+        "run_dir": "<veri>/runs/20261225-034635-fails-before-dcd8d5be",
+        "duration_s": 0.92,
+        "tests_run": 13,
+        "log_tail": "^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers_bug.py:29: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers_bug.py::test_parse_day[w\\xb2-None] - ValueEr...\n1 failed, 12 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "passes_with_fix",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "runs": [
+         {
+          "run_dir": "<veri>/runs/20261225-034636-passes-1-69b7f557",
+          "duration_s": 0.87,
+          "tests_run": 13,
+          "log_tail": ".............                                                            [100%]\n13 passed in 0.03s\n"
+         },
+         {
+          "run_dir": "<veri>/runs/20261225-034637-passes-2-ccde34c7",
+          "duration_s": 0.87,
+          "tests_run": 13,
+          "log_tail": ".............                                                            [100%]\n13 passed in 0.03s\n"
+         }
+        ]
+       }
+      },
+      {
+       "id": "fails_when_reverted",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "run_dir": "<veri>/runs/20261225-034638-reverted-561cce64",
+        "duration_s": 0.92,
+        "tests_run": 13,
+        "log_tail": "^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers_bug.py:29: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers_bug.py::test_parse_day[w\\xb2-None] - ValueEr...\n1 failed, 12 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "no_regressions",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "passed_before": 1801,
+        "flaky": [],
+        "removed_by_test_patch": [],
+        "run_dir": "<veri>/runs/20261225-034639-full-c970c0d6",
+        "duration_s": 110.36,
+        "tests_run": 1861,
+        "log_tail": "....... [ 30%]\n........................................................................ [ 34%]\n........................................................................ [ 38%]\n........................................................................ [ 42%]\n..............................................................ss........ [ 46%]\n........................................................................ [ 50%]\n........................................................................ [ 54%]\n........................................................................ [ 58%]\n..............................sss....................................... [ 61%]\n........................................................................ [ 65%]\n........................................................................ [ 69%]\n........................................................................ [ 73%]\n........................................................................ [ 77%]\n........................................................................ [ 81%]\n........................................................................ [ 85%]\n........................................................................ [ 88%]\n........................................................................ [ 92%]\n........................................................................ [ 96%]\n...................................sssssssssssssssss........s            [100%]\n1814 passed, 47 skipped in 109.45s (0:01:49)\n"
+       }
+      }
+     ],
+     "repro_tests": [
+      "tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]"
+     ],
+     "duration_s": 114.62
+    },
+    "attempt": 1,
+    "diff": "diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py\nindex fb8cbfa..62497ff 100644\n--- a/loguru/_string_parsers.py\n+++ b/loguru/_string_parsers.py\n@@ -269,7 +269,7 @@ def parse_day(day: str) -> Optional[int]:\n     day = day.strip().lower()\n     if day in days:\n         return days[day]\n-    if day.startswith(\"w\") and day[1:].isdigit():\n+    if day.startswith(\"w\") and day[1:].isdecimal():\n         day = int(day[1:])\n         if not 0 <= day < 7:\n             raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n",
+    "summary": "Fixed parse_day() in loguru/_string_parsers.py to use isdecimal() instead of isdigit() for validating the day number after 'w', preventing raw ValueError when encountering Unicode non-decimal digits like superscript numbers while preserving support for decimal digits from other scripts (such as Devanagari)."
+   }
+  },
+  {
+   "ts": 1798170509.537538,
+   "role": "system",
+   "kind": "patch",
+   "data": {
+    "kind": "fix",
+    "diff": "diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py\nindex fb8cbfa..62497ff 100644\n--- a/loguru/_string_parsers.py\n+++ b/loguru/_string_parsers.py\n@@ -269,7 +269,7 @@ def parse_day(day: str) -> Optional[int]:\n     day = day.strip().lower()\n     if day in days:\n         return days[day]\n-    if day.startswith(\"w\") and day[1:].isdigit():\n+    if day.startswith(\"w\") and day[1:].isdecimal():\n         day = int(day[1:])\n         if not 0 <= day < 7:\n             raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n"
+   }
+  },
+  {
+   "ts": 1798170509.5383043,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": "gating",
+    "to": "reviewing",
+    "detail": ""
+   }
+  },
+  {
+   "ts": 1798170509.5391524,
+   "role": "reviewer",
+   "kind": "prompt",
+   "data": {
+    "text": "## Bug report\n\nWeekday strings with a non-decimal digit crash with a raw ValueError\n\nA weekday can be written as \"w0\" ... \"w6\" (for example in the `rotation` argument of a file sink). When the character after the \"w\" is a Unicode digit that is not a decimal digit, such as SUPERSCRIPT TWO (U+00B2), parsing crashes inside `int()`:\n\n```python\nfrom loguru import _string_parsers\n\n_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'\n```\n\nExpected behaviour: such a string is simply not a weekday, so `parse_day()` returns `None`, as it does for every other string it does not recognise.\n\nDecimal digits of other scripts must keep working: `parse_day(\"w\\u0966\")` (DEVANAGARI DIGIT ZERO) returns `0` and `parse_day(\"w\\u0967\")` returns `1`.\n\n## The change under review\n\n```diff\ndiff --git a/tests/test_string_parsers_bug.py b/tests/test_string_parsers_bug.py\nnew file mode 100644\nindex 0000000..52c7c71\n--- /dev/null\n+++ b/tests/test_string_parsers_bug.py\n@@ -0,0 +1,29 @@\n+import datetime\n+import pytest\n+from loguru import _string_parsers\n+\n+\n+@pytest.mark.parametrize(\n+    (\"day\", \"expected\"),\n+    [\n+        (\"monday\", 0),\n+        (\"tuesday\", 1),\n+        (\"wednesday\", 2),\n+        (\"thursday\", 3),\n+        (\"friday\", 4),\n+        (\"saturday\", 5),\n+        (\"sunday\", 6),\n+        (\"w0\", 0),\n+        (\"w6\", 6),\n+        (\"w\\u0966\", 0),  # Devanagari digit zero\n+        (\"w\\u0967\", 1),  # Devanagari digit one\n+        (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n+        (\"invalid\", None),\n+    ],\n+)\n+def test_parse_day(day, expected):\n+    if expected is not None:\n+        assert _string_parsers.parse_day(day) == expected\n+        assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n+    else:\n+        assert _string_parsers.parse_day(day) is None\ndiff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py\nindex fb8cbfa..62497ff 100644\n--- a/loguru/_string_parsers.py\n+++ b/loguru/_string_parsers.py\n@@ -269,7 +269,7 @@ def parse_day(day: str) -> Optional[int]:\n     day = day.strip().lower()\n     if day in days:\n         return days[day]\n-    if day.startswith(\"w\") and day[1:].isdigit():\n+    if day.startswith(\"w\") and day[1:].isdecimal():\n         day = int(day[1:])\n         if not 0 <= day < 7:\n             raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n```\n\n## Evidence collected by the gate\n\n- hygiene: pass (the fix does not touch tests, and the tests do not touch source)\n- fails_before: pass (the new tests fail on the unfixed code)\n- passes_with_fix: pass (the same tests pass with the fix, in two clean runs)\n- fails_when_reverted: pass (with the fix taken out again, the tests fail again)\n- no_regressions: pass (no test that passed on the original code fails now (whole suite))\n\nTests that reproduce the bug:\n- tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]\n\n## Notes about this repository\n\nPython library. Source is in loguru/, tests are in tests/ (pytest, one test_*.py file per area).\n- run_tests(files=[\"tests/test_x.py\"]) runs chosen test files (seconds); run_tests() runs the whole suite (about two minutes).\n- In run_command, Python is /env/bin/python and the package is importable, for example:\n  /env/bin/python -c \"from loguru import logger; logger.info('hi')\"\n- pytest, freezegun and colorama are installed. Nothing else can be installed: there is no network.\n"
+   }
+  },
+  {
+   "ts": 1798170510.4504893,
+   "role": "reviewer",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 2286,
+    "output_tokens": 26,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170510.4517899,
+   "role": "reviewer",
+   "kind": "tool_call",
+   "data": {
+    "tool": "run_tests",
+    "args": {
+     "files": [
+      "tests/test_string_parsers_bug.py"
+     ]
+    }
+   }
+  },
+  {
+   "ts": 1798170510.4525807,
+   "role": "reviewer",
+   "kind": "hook",
+   "data": {
+    "tool": "run_tests",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170511.4427223,
+   "role": "reviewer",
+   "kind": "tool_result",
+   "data": {
+    "tool": "run_tests",
+    "ok": true,
+    "text": "completed in 0.9 s: 13 tests, 13 passed, 0 failed\n"
+   }
+  },
+  {
+   "ts": 1798170514.346229,
+   "role": "reviewer",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 2347,
+    "output_tokens": 35,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170514.3474,
+   "role": "reviewer",
+   "kind": "tool_call",
+   "data": {
+    "tool": "read_file",
+    "args": {
+     "lines": 100,
+     "start": 250,
+     "path": "loguru/_string_parsers.py"
+    }
+   }
+  },
+  {
+   "ts": 1798170514.3481822,
+   "role": "reviewer",
+   "kind": "hook",
+   "data": {
+    "tool": "read_file",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170514.3491266,
+   "role": "reviewer",
+   "kind": "tool_result",
+   "data": {
+    "tool": "read_file",
+    "ok": true,
+    "text": "loguru/_string_parsers.py (lines 250-349 of 376)\n   250\t    Returns\n   251\t    -------\n   252\t    int | None\n   253\t        Integer value (Monday=0 ... Sunday=6), or None if invalid.\n   254\t\n   255\t    Raises\n   256\t    ------\n   257\t    ValueError\n   258\t        If the digit in 'wX' is not in range [0-6].\n   259\t    \"\"\"\n   260\t    days = {\n   261\t        \"monday\": 0,\n   262\t        \"tuesday\": 1,\n   263\t        \"wednesday\": 2,\n   264\t        \"thursday\": 3,\n   265\t        \"friday\": 4,\n   266\t        \"saturday\": 5,\n   267\t        \"sunday\": 6,\n   268\t    }\n   269\t    day = day.strip().lower()\n   270\t    if day in days:\n   271\t        return days[day]\n   272\t    if day.startswith(\"w\") and day[1:].isdecimal():\n   273\t        day = int(day[1:])\n   274\t        if not 0 <= day < 7:\n   275\t            raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n   276\t    else:\n   277\t        day = None\n   278\t\n   279\t    return day\n   280\t\n   281\t\n   282\tdef parse_time(time: str) -> datetime.time:\n   283\t    \"\"\"Parse a time string and return a `datetime.time` object.\n   284\t\n   285\t    Supports formats: HH, HH:MM, HH:MM:SS, HH AM/PM, etc.\n   286\t\n   287\t    Parameters\n   288\t    ----------\n   289\t    time : str\n   290\t        The time string.\n   291\t\n   292\t    Returns\n   293\t    -------\n   294\t    datetime.time\n   295\t        The parsed time.\n   296\t\n   297\t    Raises\n   298\t    ------\n   299\t    ValueError\n   300\t        If input doesn't match any supported format.\n   301\t    \"\"\"\n   302\t    time = time.strip()\n   303\t    reg = re.compile(r\"^[\\d\\.\\:]+\\s*(?:[ap]m)?$\", flags=re.I)\n   304\t\n   305\t    if not reg.match(time):\n   306\t        return None\n   307\t\n   308\t    normalized_time = re.sub(r\"\\s*([ap]m)$\", r\" \\1\", time, flags=re.I)\n   309\t\n   310\t    formats = [\n   311\t        \"%H\",\n   312\t        \"%H:%M\",\n   313\t        \"%H:%M:%S\",\n   314\t        \"%H:%M:%S.%f\",\n   315\t        \"%I %p\",\n   316\t        \"%I:%M %p\",\n   317\t        \"%I:%M:%S %p\",\n   318\t        \"%I:%M:%S.%f %p\",\n   319\t    ]\n   320\t\n   321\t    for format_ in formats:\n   322\t        try:\n   323\t            dt = datetime.datetime.strptime(normalized_time, format_)\n   324\t        except ValueError:\n   325\t            pass\n   326\t        else:\n   327\t            return dt.time()\n   328\t\n   329\t    raise ValueError(\"Unrecognized format while parsing time: '%s'\" % time)\n   330\t\n   331\t\n   332\tdef parse_daytime(daytime: str) -> Optional[Tuple[int, datetime.time]]:\n   333\t    \"\"\"Parse a string representing a day and time separated by 'at'.\n   334\t\n   335\t    Parameters\n   336\t    ----------\n   337\t    daytime : str\n   338\t        The day and time string.\n   339\t\n   340\t    Returns\n   341\t    -------\n   342\t    tuple[int, datetime.time] | None\n   343\t        Parsed (day, time) or None.\n   344\t\n   345\t    Raises\n   346\t    ------\n   347\t    ValueError\n   348\t        If the day or time cannot be parsed.\n   349\t    \"\"\"\n"
+   }
+  },
+  {
+   "ts": 1798170520.621838,
+   "role": "reviewer",
+   "kind": "usage",
+   "data": {
+    "input_tokens": 3622,
+    "output_tokens": 111,
+    "requests": 1
+   }
+  },
+  {
+   "ts": 1798170520.6231604,
+   "role": "reviewer",
+   "kind": "tool_call",
+   "data": {
+    "tool": "submit_review",
+    "args": {
+     "reasons": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions.",
+     "verdict": "approve"
+    }
+   }
+  },
+  {
+   "ts": 1798170520.6240366,
+   "role": "reviewer",
+   "kind": "hook",
+   "data": {
+    "tool": "submit_review",
+    "allowed": true,
+    "reason": ""
+   }
+  },
+  {
+   "ts": 1798170520.624929,
+   "role": "reviewer",
+   "kind": "tool_result",
+   "data": {
+    "tool": "submit_review",
+    "ok": true,
+    "text": "received; your turn ends here"
+   }
+  },
+  {
+   "ts": 1798170520.6256938,
+   "role": "reviewer",
+   "kind": "result",
+   "data": {
+    "stop": "submitted",
+    "submission": {
+     "tool": "submit_review",
+     "args": {
+      "reasons": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions.",
+      "verdict": "approve"
+     }
+    },
+    "error": "",
+    "usage": {
+     "input_tokens": 8255,
+     "output_tokens": 172,
+     "cost_usd": null,
+     "requests": 3
+    }
+   }
+  },
+  {
+   "ts": 1798170520.6265328,
+   "role": "reviewer",
+   "kind": "review",
+   "data": {
+    "round": 1,
+    "verdict": "approve",
+    "reasons": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions."
+   }
+  },
+  {
+   "ts": 1798170520.6273835,
+   "role": "system",
+   "kind": "outcome",
+   "data": {
+    "state": "awaiting_approval",
+    "detail": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions.",
+    "first_fix_patch": "diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py\nindex fb8cbfa..62497ff 100644\n--- a/loguru/_string_parsers.py\n+++ b/loguru/_string_parsers.py\n@@ -269,7 +269,7 @@ def parse_day(day: str) -> Optional[int]:\n     day = day.strip().lower()\n     if day in days:\n         return days[day]\n-    if day.startswith(\"w\") and day[1:].isdigit():\n+    if day.startswith(\"w\") and day[1:].isdecimal():\n         day = int(day[1:])\n         if not 0 <= day < 7:\n             raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n",
+    "test_patch": "diff --git a/tests/test_string_parsers_bug.py b/tests/test_string_parsers_bug.py\nnew file mode 100644\nindex 0000000..52c7c71\n--- /dev/null\n+++ b/tests/test_string_parsers_bug.py\n@@ -0,0 +1,29 @@\n+import datetime\n+import pytest\n+from loguru import _string_parsers\n+\n+\n+@pytest.mark.parametrize(\n+    (\"day\", \"expected\"),\n+    [\n+        (\"monday\", 0),\n+        (\"tuesday\", 1),\n+        (\"wednesday\", 2),\n+        (\"thursday\", 3),\n+        (\"friday\", 4),\n+        (\"saturday\", 5),\n+        (\"sunday\", 6),\n+        (\"w0\", 0),\n+        (\"w6\", 6),\n+        (\"w\\u0966\", 0),  # Devanagari digit zero\n+        (\"w\\u0967\", 1),  # Devanagari digit one\n+        (\"w\\u00b2\", None),  # Superscript two (non-decimal digit)\n+        (\"invalid\", None),\n+    ],\n+)\n+def test_parse_day(day, expected):\n+    if expected is not None:\n+        assert _string_parsers.parse_day(day) == expected\n+        assert _string_parsers.parse_day(\"W%d\" % expected) == expected\n+    else:\n+        assert _string_parsers.parse_day(day) is None\n",
+    "fix_patch": "diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py\nindex fb8cbfa..62497ff 100644\n--- a/loguru/_string_parsers.py\n+++ b/loguru/_string_parsers.py\n@@ -269,7 +269,7 @@ def parse_day(day: str) -> Optional[int]:\n     day = day.strip().lower()\n     if day in days:\n         return days[day]\n-    if day.startswith(\"w\") and day[1:].isdigit():\n+    if day.startswith(\"w\") and day[1:].isdecimal():\n         day = int(day[1:])\n         if not 0 <= day < 7:\n             raise ValueError(\"Invalid weekday value while parsing day (expected [0-6]): '%d'\" % day)\n",
+    "gate": {
+     "verdict": "pass",
+     "checks": [
+      {
+       "id": "hygiene",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "test_files": [
+         "tests/test_string_parsers_bug.py"
+        ],
+        "fix_files": [
+         "loguru/_string_parsers.py"
+        ]
+       }
+      },
+      {
+       "id": "fails_before",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "repro_tests": [
+         "tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]"
+        ],
+        "run_dir": "<veri>/runs/20261225-034635-fails-before-dcd8d5be",
+        "duration_s": 0.92,
+        "tests_run": 13,
+        "log_tail": "^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers_bug.py:29: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers_bug.py::test_parse_day[w\\xb2-None] - ValueEr...\n1 failed, 12 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "passes_with_fix",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "runs": [
+         {
+          "run_dir": "<veri>/runs/20261225-034636-passes-1-69b7f557",
+          "duration_s": 0.87,
+          "tests_run": 13,
+          "log_tail": ".............                                                            [100%]\n13 passed in 0.03s\n"
+         },
+         {
+          "run_dir": "<veri>/runs/20261225-034637-passes-2-ccde34c7",
+          "duration_s": 0.87,
+          "tests_run": 13,
+          "log_tail": ".............                                                            [100%]\n13 passed in 0.03s\n"
+         }
+        ]
+       }
+      },
+      {
+       "id": "fails_when_reverted",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "run_dir": "<veri>/runs/20261225-034638-reverted-561cce64",
+        "duration_s": 0.92,
+        "tests_run": 13,
+        "log_tail": "^^^^^^^^^^^^^^^\n\nday        = 'w²'\nexpected   = None\n\ntests/test_string_parsers_bug.py:29: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nday = 'w²'\n\n    def parse_day(day: str) -> Optional[int]:\n        \"\"\"Parse a weekday string and return its integer value.\n    \n        Accepts full day names or \"w0\" to \"w6\".\n    \n        Parameters\n        ----------\n        day : str\n            The day to parse.\n    \n        Returns\n        -------\n        int | None\n            Integer value (Monday=0 ... Sunday=6), or None if invalid.\n    \n        Raises\n        ------\n        ValueError\n            If the digit in 'wX' is not in range [0-6].\n        \"\"\"\n        days = {\n            \"monday\": 0,\n            \"tuesday\": 1,\n            \"wednesday\": 2,\n            \"thursday\": 3,\n            \"friday\": 4,\n            \"saturday\": 5,\n            \"sunday\": 6,\n        }\n        day = day.strip().lower()\n        if day in days:\n            return days[day]\n        if day.startswith(\"w\") and day[1:].isdigit():\n>           day = int(day[1:])\n                  ^^^^^^^^^^^^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers_bug.py::test_parse_day[w\\xb2-None] - ValueEr...\n1 failed, 12 passed in 0.04s\n"
+       }
+      },
+      {
+       "id": "no_regressions",
+       "status": "pass",
+       "reason": "",
+       "details": {
+        "passed_before": 1801,
+        "flaky": [],
+        "removed_by_test_patch": [],
+        "run_dir": "<veri>/runs/20261225-034639-full-c970c0d6",
+        "duration_s": 110.36,
+        "tests_run": 1861,
+        "log_tail": "....... [ 30%]\n........................................................................ [ 34%]\n........................................................................ [ 38%]\n........................................................................ [ 42%]\n..............................................................ss........ [ 46%]\n........................................................................ [ 50%]\n........................................................................ [ 54%]\n........................................................................ [ 58%]\n..............................sss....................................... [ 61%]\n........................................................................ [ 65%]\n........................................................................ [ 69%]\n........................................................................ [ 73%]\n........................................................................ [ 77%]\n........................................................................ [ 81%]\n........................................................................ [ 85%]\n........................................................................ [ 88%]\n........................................................................ [ 92%]\n........................................................................ [ 96%]\n...................................sssssssssssssssss........s            [100%]\n1814 passed, 47 skipped in 109.45s (0:01:49)\n"
+       }
+      }
+     ],
+     "repro_tests": [
+      "tests.test_string_parsers_bug::test_parse_day[w\\xb2-None]"
+     ],
+     "duration_s": 114.62
+    },
+    "usage": {
+     "planner": {
+      "input_tokens": 13635,
+      "output_tokens": 538,
+      "cost_usd": null,
+      "requests": 5
+     },
+     "test_author": {
+      "input_tokens": 61679,
+      "output_tokens": 1054,
+      "cost_usd": null,
+      "requests": 12
+     },
+     "coder": {
+      "input_tokens": 43355,
+      "output_tokens": 342,
+      "cost_usd": null,
+      "requests": 9
+     },
+     "reviewer": {
+      "input_tokens": 8255,
+      "output_tokens": 172,
+      "cost_usd": null,
+      "requests": 3
+     }
+    },
+    "seconds": 334.26,
+    "fault": ""
+   }
+  },
+  {
+   "ts": 1798170520.6283696,
+   "role": "system",
+   "kind": "state",
+   "data": {
+    "from": "reviewing",
+    "to": "awaiting_approval",
+    "detail": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions."
+   }
+  }
+ ]
+}

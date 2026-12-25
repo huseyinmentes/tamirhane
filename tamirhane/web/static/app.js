@@ -50,7 +50,8 @@ async function checkHealth() {
       health.textContent = answer.jobs.active ? `Docker hazır, ${answer.jobs.active} iş çalışıyor` : "Docker hazır";
     } else {
       health.className = "health down";
-      health.textContent = "Docker’a ulaşılamıyor: işler çalışamaz";
+      // A version in the answer means the engine answered and is too old for the way the data is kept.
+      health.textContent = answer.docker.version ? "Docker sürümü eski: işler çalışamaz" : "Docker’a ulaşılamıyor: işler çalışamaz";
       health.title = answer.docker.error || "";
     }
   } catch (error) {
@@ -124,7 +125,8 @@ async function openDialog() {
   const submit = h("button", {type: "submit", class: "button primary", disabled: !ready.length}, "İşi aç");
   const form = h("form", {method: "dialog", novalidate: true},
     h("h2", {id: "new-job-title"}, "Yeni iş aç"),
-    state.docker.ok ? null : h("p", {class: "notice"}, "Docker’a ulaşılamıyor. İş açılır ama Docker gelene kadar çalışamaz: ajanlar yalnızca kum havuzunda çalışır."),
+    state.docker.ok ? null : h("p", {class: "notice"}, state.docker.version ? state.docker.error
+      : "Docker’a ulaşılamıyor. İş açılır ama Docker gelene kadar çalışamaz: ajanlar yalnızca kum havuzunda çalışır."),
     sources, fromSet, own,
     h("label", {class: "field"}, h("span", null, "Model"), modelSelect,
       ready.length

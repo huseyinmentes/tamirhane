@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from tamirhane.llm.openai_compat import OpenAICompatRunner
-from tamirhane.models import ModelError, ModelSpec, build_runner, load_models
+from tamirhane.models import CLAUDE_KEYS, ModelError, ModelSpec, build_runner, load_models, tidy_keys
 
 EXTRA = '''
 [local-qwen]
@@ -149,3 +149,20 @@ def test_claude_model_without_the_sdk_says_how_to_get_it(monkeypatch):
     with pytest.raises(ModelError) as caught:
         build_runner(load_models()["claude-opus"])
     assert "tamirhane[claude]" in str(caught.value)
+
+
+def test_key_variables_lose_stray_whitespace_and_empty_ones_are_dropped():
+    # A `.env` saved on Windows leaves a carriage return behind; a `KEY=` line left blank leaves an empty variable.
+    env = {"GEMINI_API_KEY": "abc\r", "CLAUDE_CODE_OAUTH_TOKEN": "  ", "ANTHROPIC_API_KEY": "", "MY_KEY": " k ", "PATH": " /bin ", "OTHER_API_KEY": " x "}
+    models = load_models()
+    models["own"] = ModelSpec(id="own", label="Own", runner="openai", model="m", base_url="http://x/v1", api_key_env="MY_KEY")
+
+    tidy_keys(env, models)
+
+    assert env == {"GEMINI_API_KEY": "abc", "MY_KEY": "k", "PATH": " /bin ", "OTHER_API_KEY": " x "}  # only the variables the models read are touched
+
+
+def test_claude_keys_are_tidied_even_when_no_model_names_them():
+    env = {CLAUDE_KEYS[0]: "token\n", CLAUDE_KEYS[1]: "\t"}
+    tidy_keys(env, {})
+    assert env == {CLAUDE_KEYS[0]: "token"}

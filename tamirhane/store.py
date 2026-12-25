@@ -17,6 +17,7 @@ from pathlib import Path
 
 STATES = ("queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval", "approved", "stuck")
 ACTIVE = ("planning", "reproducing", "fixing", "gating", "reviewing")  # someone is working on the job right now
+OVER = ("awaiting_approval", "approved", "stuck")  # nobody is going to write more events on their own
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (

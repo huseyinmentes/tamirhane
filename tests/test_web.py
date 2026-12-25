@@ -15,7 +15,7 @@ from tamirhane.models import ModelSpec
 from tamirhane.recipe import RecipeError
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
-from tamirhane.web.app import create_app
+from tamirhane.web.app import create_app, engine_verdict
 from tests.test_miner import make_task
 from tests.test_orchestrator import FIX, GIVE_UP, REJECT, STATEMENT, SUBMIT_FIX, WRONG_FIX, Kit, script
 
@@ -323,3 +323,15 @@ def test_static_files_are_part_of_the_installed_package():
     shipped = {path for pattern in patterns for path in (Path(__file__).parent.parent / "tamirhane").glob(pattern)}
     missing = [path.name for path in STATIC.rglob("*") if path.is_file() and path not in shipped]
     assert not missing
+
+
+@pytest.mark.parametrize(("version", "volume", "ok"), [
+    ("29.1.3", True, True), ("26.0.0", True, True), ("25.0.5", True, False), ("24.0.7", True, False),
+    ("25.0.5", False, True),  # bind mounts work on any engine
+    ("dev", True, True),  # a version that cannot be read is not held against the engine
+])
+def test_data_volume_needs_an_engine_that_can_mount_a_part_of_it(version, volume, ok):
+    verdict = engine_verdict(version, volume=volume)
+    assert verdict["ok"] is ok and verdict["version"] == version
+    if not ok:
+        assert "26" in verdict["error"] and version in verdict["error"]

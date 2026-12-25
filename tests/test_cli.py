@@ -1,6 +1,10 @@
+import json
+import os
+
 import pytest
 
 from tamirhane.cli import main
+from tamirhane.store import Store
 from tamirhane.tasks import save_task
 from tests.test_miner import make_task
 
@@ -85,6 +89,14 @@ def test_models_lists_builtin_and_own_models(own_models, capsys):
         assert word in out
 
 
+def test_keys_are_tidied_before_any_command_runs(own_models, monkeypatch, capsys):
+    own_models.write_text(OWN_MODELS + 'api_key_env = "OWN_KEY"\n', encoding="utf-8")
+    monkeypatch.setenv("OWN_KEY", "secret\r")  # a `.env` saved with Windows line ends
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    assert main(["models"]) == 0
+    assert os.environ["OWN_KEY"] == "secret" and "ANTHROPIC_API_KEY" not in os.environ
+
+
 def test_model_check_of_an_unknown_model_is_a_clean_error(own_models, capsys):
     assert main(["model-check", "no-such-model"]) == 2
     err = capsys.readouterr().err
@@ -140,3 +152,46 @@ def test_serve_starts_the_web_interface_on_the_asked_address(toy_cli, own_models
     assert "http://localhost:9123" in capsys.readouterr().out
     assert main(["serve", "--data", str(tmp_path)]) == 0
     assert (started["host"], started["port"]) == ("127.0.0.1", 8321)
+
+
+# ---------------------------------------------------------------- recordings
+
+
+@pytest.fixture
+def finished_job(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setenv("TAMIRHANE_HOME", str(home))
+    store = Store(home / "events.db")
+    job = store.create_job(title="A bug", recipe="toy", base_commit="abc", statement="It breaks.", config={"model": "m"})
+    store.add(job.id, "gate", "gate", {"stage": "repro", "check": {"id": "fails_before", "status": "pass", "details": {
+        "run_dir": str(home / "runs" / "r1"), "log_tail": f"read {home}/trees/x/file.py"}}})
+    store.set_state(job.id, "stuck", "No luck.")
+    return store, job, home
+
+
+def test_record_keeps_a_finished_job_as_a_file_without_this_machines_paths(finished_job, tmp_path, capsys):
+    store, job, home = finished_job
+    out = tmp_path / "kayitlar"
+
+    assert main(["record", job.id, "--out", str(out)]) == 0
+
+    text = (out / f"{job.id}.json").read_text(encoding="utf-8")
+    assert str(tmp_path) not in text
+    record = json.loads(text)
+    assert record["job"]["id"] == job.id and record["job"]["state"] == "stuck"
+    assert [event["kind"] for event in record["events"]] == ["state", "gate", "state"]
+    details = record["events"][1]["data"]["check"]["details"]
+    assert details == {"run_dir": "<veri>/runs/r1", "log_tail": "read <veri>/trees/x/file.py"}
+    other = Store(tmp_path / "other.db")
+    assert other.import_job(record) is True and other.job(job.id).config["recorded"] is True
+    assert job.id in capsys.readouterr().out
+
+
+def test_record_refuses_a_job_that_is_not_there_or_not_over(finished_job, tmp_path, capsys):
+    store, job, home = finished_job
+    assert main(["record", "no-such-job", "--out", str(tmp_path / "k")]) == 2
+    assert "no-such-job" in capsys.readouterr().err
+    store.set_state(job.id, "fixing")
+    assert main(["record", job.id, "--out", str(tmp_path / "k")]) == 2
+    assert "bitmedi" in capsys.readouterr().err
+    assert not (tmp_path / "k").exists()

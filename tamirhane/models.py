@@ -10,13 +10,14 @@ from __future__ import annotations
 import json
 import os
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 BUILTIN = Path(__file__).parent / "models.toml"
 RUNNERS = ("openai", "claude", "scripted")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
+CLAUDE_KEYS = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")  # either one signs the Claude runner in
 
 
 class ModelError(ValueError):
@@ -85,6 +86,21 @@ def load_models(extra: Path | None = None) -> dict[str, ModelSpec]:
     if extra is not None:
         models.update(_read(extra))
     return models
+
+
+def tidy_keys(env: MutableMapping[str, str], models: Mapping[str, ModelSpec]) -> None:
+    """Strip stray whitespace from the variables that hold model keys, and drop the ones left empty.
+
+    A `.env` saved with Windows line ends leaves a carriage return on every value, and a `KEY=` line left blank
+    is an empty variable rather than a missing one. Neither may reach a runner as if it were a key.
+    """
+    for name in {*CLAUDE_KEYS, *(spec.api_key_env for spec in models.values() if spec.api_key_env)}:
+        if name in env:
+            value = env[name].strip()
+            if value:
+                env[name] = value
+            else:
+                del env[name]
 
 
 def build_runner(spec: ModelSpec, env: Mapping[str, str] | None = None, **options):

@@ -26,11 +26,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from tamirhane.llm.base import Runner
-from tamirhane.models import ModelSpec, build_runner, load_models
+from tamirhane.models import CLAUDE_KEYS, ModelSpec, build_runner, load_models
 from tamirhane.orchestrator import Orchestrator
 from tamirhane.recipe import RecipeError
 from tamirhane.runtime import Runtime
-from tamirhane.store import ACTIVE, Event, Job, Store
+from tamirhane.store import ACTIVE, OVER, Event, Job, Store
 from tamirhane.tasks import load_tasks
 from tamirhane.tree import GitError
 from tamirhane.web.views import board_row, evidence, scoreboard
@@ -38,8 +38,6 @@ from tamirhane.web.views import board_row, evidence, scoreboard
 log = logging.getLogger("tamirhane.web")
 STATIC = Path(__file__).parent / "static"
 MODES = ("team", "solo")
-OVER = ("awaiting_approval", "approved", "stuck")  # nobody is going to write more events on their own
-CLAUDE_KEYS = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")
 BATCH = 500  # events sent per read
 KEEP_ALIVE_S = 15.0
 DETAIL_CHARS = 500
@@ -104,15 +102,27 @@ class JobQueue:
         (orchestrator.run_solo if job.mode == "solo" else orchestrator.run)(job_id)
 
 
-def _docker_check(docker_bin: str) -> Callable[[], dict]:
+SUBPATH_ENGINE = 26  # the first Docker Engine that can mount a part of a volume (`volume-subpath`)
+
+
+def engine_verdict(version: str, *, volume: bool) -> dict:
+    """Whether this Docker Engine can run the sandboxes. With the data in a volume, each sandbox mounts a part of it."""
+    major = version.split(".")[0]
+    if volume and major.isdigit() and int(major) < SUBPATH_ENGINE:
+        return {"ok": False, "version": version,
+                "error": f"Docker Engine {version} eski: veriler bir Docker biriminde dururken {SUBPATH_ENGINE} ya da yenisi gerekir "
+                         "(Docker Desktop 4.29 ve sonrası)."}
+    return {"ok": True, "version": version}
+
+
+def _docker_check(docker_bin: str, volume: bool) -> Callable[[], dict]:
     cached: dict = {"at": 0.0, "answer": None}
 
     def check() -> dict:
         if cached["answer"] is None or time.monotonic() - cached["at"] > 15:
             try:
                 done = subprocess.run([docker_bin, "version", "--format", "{{.Server.Version}}"], capture_output=True, timeout=5)
-                ok = done.returncode == 0
-                answer = {"ok": ok, "version": done.stdout.decode().strip()} if ok else \
+                answer = engine_verdict(done.stdout.decode().strip(), volume=volume) if done.returncode == 0 else \
                     {"ok": False, "error": done.stderr.decode(errors="replace").strip()[-300:]}
             except (OSError, subprocess.TimeoutExpired) as exc:
                 answer = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
@@ -141,7 +151,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
                runner_factory: Callable[[ModelSpec], Runner] = build_runner, docker_check: Callable[[], dict] | None = None,
                workers: int = 1, poll_s: float = 0.4) -> FastAPI:
     models = models if models is not None else load_models(rt.settings.models_file)
-    docker_check = docker_check or _docker_check(rt.settings.docker_bin)
+    docker_check = docker_check or _docker_check(rt.settings.docker_bin, bool(rt.settings.volume))
     store.interrupt_running()  # nobody is working on what an earlier server left half done
     _load_recordings(store, data / "kayitlar")
     jobs = JobQueue(rt, store, models, runner_factory, workers)
