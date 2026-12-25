@@ -41,12 +41,14 @@ def test_readonly_mount_cannot_be_written(settings):
 
 def test_timeout_kills_the_container(settings):
     sandbox = Sandbox(settings)
-    result = sandbox.run(IMAGE, "echo started; sleep 60", workdir="/", timeout_s=3)
+    result = sandbox.run(IMAGE, "echo started; hostname; sleep 60", workdir="/", timeout_s=3)
     assert result.timed_out and result.exit_code == 124
     assert result.duration_s < 30
-    assert "started" in result.output
-    left = subprocess.run(["docker", "ps", "-q", "--filter", "label=tamirhane=1"], capture_output=True, text=True)
-    assert left.stdout.strip() == ""
+    started, container = result.output.split()  # a container's host name is its short id
+    assert started == "started" and len(container) == 12
+    # only this one: a Tamirhane at work on the same computer has containers of its own
+    left = subprocess.run(["docker", "ps", "-q"], capture_output=True, text=True, check=True)
+    assert container not in left.stdout.split()
 
 
 def test_output_is_capped_to_its_tail(settings):
