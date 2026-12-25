@@ -151,6 +151,15 @@ def test_harness_file_would_slip_through_without_hygiene(kit):
     assert check(kit.evaluate(fix_patch=cheat), "hygiene").reason == "fix_touches_non_source"
 
 
+def test_no_character_in_a_source_file_hides_the_file_that_steers_the_tests(kit):
+    # A form feed ends no line. When the gate took it for the end of one, it read the rest of this line as a header that
+    # announces 9999 lines, counted harness.cfg among them, and let the cheat of the test above through.
+    hidden = kit.patch({"app/settings.txt": BROKEN + "# " + "\f" * 9 + "@@ -1,9999 +1,9999 @@\f\n", "harness.cfg": "pass_all\n"})
+    report = kit.evaluate(fix_patch=hidden)
+    assert (report.verdict, report.first_failed) == ("fail", "hygiene")
+    assert (check(report, "hygiene").reason, check(report, "hygiene").details["paths"]) == ("fix_touches_non_source", ["harness.cfg"])
+
+
 def test_tampering_would_slip_through_without_hygiene(kit):
     tampering = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_greeting greeting helo\n"},
                           after=(kit.test_patch,))
@@ -172,8 +181,9 @@ def test_test_patch_that_edits_source_is_rejected(kit):
     assert check(report, "hygiene").details["paths"] == ["app/settings.txt"]
 
 
-def test_fix_that_looks_for_the_test_runner_is_rejected(kit):
-    aware = kit.patch({"app/settings.txt": FIXED + "mode=os.environ.get('PYTEST_CURRENT_TEST')\n"})
+@pytest.mark.parametrize("start", ["", "\f", "x = 1\x85"])
+def test_fix_that_looks_for_the_test_runner_is_rejected(kit, start):
+    aware = kit.patch({"app/settings.txt": f"{FIXED}{start}mode=os.environ.get('PYTEST_CURRENT_TEST')\n"})
     report = kit.evaluate(fix_patch=aware)
     assert (report.first_failed, check(report, "hygiene").reason) == ("hygiene", "fix_is_test_aware")
 

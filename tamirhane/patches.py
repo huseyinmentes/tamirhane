@@ -16,6 +16,16 @@ class PatchFile:
     binary: bool
 
 
+def _lines(patch: str) -> list[str]:
+    """The lines of a patch where git ends them: at "\\n" and nowhere else.
+
+    str.splitlines() also ends a line at a form feed, a lone "\\r" and seven other characters. A file may hold those, and a
+    reader that takes them for line ends miscounts the hunk and can be made to miss the files that come after it.
+    """
+    lines = patch.split("\n")
+    return lines if lines[-1] else lines[:-1]
+
+
 def _sections(patch: str) -> list[list[str]]:
     """Split a patch into one list of lines per `diff --git` section.
 
@@ -25,7 +35,7 @@ def _sections(patch: str) -> list[list[str]]:
     sections: list[list[str]] = []
     current: list[str] | None = None
     old_left = new_left = 0
-    for line in patch.splitlines():
+    for line in _lines(patch):
         if old_left > 0 or new_left > 0:
             if line.startswith("+"):
                 new_left -= 1

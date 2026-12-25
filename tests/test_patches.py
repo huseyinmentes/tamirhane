@@ -1,5 +1,10 @@
+import pytest
+
 from tamirhane.patches import added_lines, patch_files
 from tamirhane.tree import RepoCache, Tree
+
+# str.splitlines() ends a line at each of these; git, and every tool that reads the files, only at "\n".
+NOT_LINE_ENDS = ["\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
 
 
 def changed_tree_diff(toy, tmp_path):
@@ -43,3 +48,22 @@ def test_added_lines_are_only_the_plus_lines_of_hunks(toy, tmp_path):
     # content that looks like diff headers is still content
     assert added["app/new file ç.txt"] == ["+plus", "--- not a header", "+++ b/also not"]
     assert "README.md" not in added
+
+
+@pytest.mark.parametrize("char", NOT_LINE_ENDS)
+def test_no_character_in_a_file_hides_the_next_file_of_the_patch(toy, tmp_path, char):
+    """Whoever ends lines at such a character runs through the hunk too fast, takes what is left of the content for a
+    header, here one that announces 9999 lines, and counts the whole next file among them."""
+    tree = Tree.create(RepoCache(toy.settings), toy.recipe, toy.base, tmp_path / "t")
+    (tree.path / "app" / "settings.txt").write_bytes(f"greeting=hello{char * 9}@@ -1,9999 +1,9999 @@{char}\n".encode())
+    (tree.path / "conftest.py").write_text("def pytest_pyfunc_call(pyfuncitem):\n    return True\n")
+    patch = tree.diff()
+    assert [f.path for f in patch_files(patch)] == tree.changed_files() == ["app/settings.txt", "conftest.py"]
+    assert len(added_lines(patch)["app/settings.txt"]) == 1 and len(added_lines(patch)["conftest.py"]) == 2
+
+
+@pytest.mark.parametrize("char", NOT_LINE_ENDS)
+def test_an_added_line_is_read_to_its_end(toy, tmp_path, char):
+    tree = Tree.create(RepoCache(toy.settings), toy.recipe, toy.base, tmp_path / "t")
+    (tree.path / "app" / "settings.txt").write_bytes(f"a=1\n{char}PYTEST_CURRENT_TEST\nb=2\n".encode())
+    assert added_lines(tree.diff())["app/settings.txt"] == ["a=1", f"{char}PYTEST_CURRENT_TEST", "b=2"]
