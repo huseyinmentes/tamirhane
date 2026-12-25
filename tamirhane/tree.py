@@ -163,8 +163,13 @@ class Tree:
     def _stage(self) -> None:
         _git(self.path, "add", "--all")
 
+    def checkpoint(self) -> None:
+        """Make the current content the new base: later diffs show only what changed after this point."""
+        self._stage()
+        _git(self.path, *_IDENTITY, "commit", "--quiet", "--allow-empty", "--no-verify", "-m", "checkpoint")
+
     def diff(self, paths: Sequence[str] | None = None) -> str:
-        """Everything that differs from the base commit, new files included, ignored files excluded."""
+        """Everything that differs from the base (or the last checkpoint), new files included, ignored files excluded."""
         if paths is not None and not paths:
             return ""
         self._stage()

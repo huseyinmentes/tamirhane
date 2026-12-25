@@ -1,0 +1,51 @@
+"""A stand-in for TestRunner that "runs" the toy language of tests/conftest.py without Docker."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from tamirhane.testrun import TestRun
+
+
+class FakeRunner:
+    def __init__(self):
+        self.calls: list[tuple[str, tuple[str, ...] | None]] = []  # (label, files) of every run, in order
+        # test id -> statuses to report on its next evaluations ("missing" drops the test), then normal again
+        self.script: dict[str, list[str]] = {}
+        # run label -> statuses for the next runs with that label, e.g. {"fails-before": ["timeout"]}
+        self.run_status: dict[str, list[str]] = {}
+
+    def labels(self) -> list[str]:
+        return [label for label, _ in self.calls]
+
+    def run(self, recipe, tree, base_commit, *, files=None, label="run") -> TestRun:
+        self.calls.append((label, tuple(files) if files else None))
+        settings = dict(
+            line.split("=", 1) for line in (tree.path / "app" / "settings.txt").read_text().splitlines() if "=" in line
+        )
+        check_files = list(files) if files else sorted(p.relative_to(tree.path).as_posix() for p in tree.path.glob("checks/test_*.txt"))
+        results: dict[str, str] = {}
+        for rel in check_files:
+            path = tree.path / rel
+            if not path.exists():
+                continue
+            for line in path.read_text().splitlines():
+                if not line.strip():
+                    continue
+                name, key, expected = line.split()
+                test_id = f"{Path(rel).stem}::{name}"
+                status = "pass" if settings.get(key) == expected else "fail"
+                if self.script.get(test_id):
+                    status = self.script[test_id].pop(0)
+                if status != "missing":
+                    results[test_id] = status
+        status = self.run_status[label].pop(0) if self.run_status.get(label) else "completed"
+        completed = status == "completed"
+        return TestRun(
+            status=status,
+            results=results if completed else {},
+            exit_code=0 if completed and "fail" not in results.values() else 1,
+            duration_s=0.01,
+            log_tail=f"fake run of {len(results)} checks",
+            run_dir=f"/fake/{label}",
+        )

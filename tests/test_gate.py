@@ -1,0 +1,252 @@
+"""The evidence gate, exercised on the toy repository with a fake runner (no Docker)."""
+
+from __future__ import annotations
+
+import pytest
+
+from tamirhane.gate import CHECK_IDS, Gate
+from tamirhane.testrun import BaselineStore
+from tamirhane.tree import RepoCache, Tree
+from tests.fakes import FakeRunner
+
+GREETING = "test_main::test_greeting"
+FAREWELL = "test_main::test_farewell"
+COUNT = "test_other::test_count"
+
+
+class Kit:
+    def __init__(self, toy, tmp_path):
+        self.toy = toy
+        self.tmp = tmp_path
+        self.cache = RepoCache(toy.settings)
+        self.runner = FakeRunner()
+        self.gate = Gate(toy.settings, self.cache, self.runner, BaselineStore(toy.settings, self.cache, self.runner))
+        # what the maintainer did, split the way the team splits it
+        self.test_patch = self.cache.diff(toy.recipe, toy.base, toy.fix, ["checks/test_main.txt"])
+        self.fix_patch = self.cache.diff(toy.recipe, toy.base, toy.fix, ["app/settings.txt"])
+        self._n = 0
+
+    def patch(self, edits: dict[str, str | None], *, after: tuple[str, ...] = ()) -> str:
+        """A patch that makes `edits` (path -> new content, None deletes) on top of the base plus `after`."""
+        self._n += 1
+        tree = Tree.create(self.cache, self.toy.recipe, self.toy.base, self.tmp / f"craft{self._n}")
+        for earlier in after:
+            tree.apply(earlier)
+        tree.checkpoint()
+        for path, content in edits.items():
+            target = tree.path / path
+            if content is None:
+                target.unlink()
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content)
+        return tree.diff()
+
+    def evaluate(self, test_patch=None, fix_patch=None, **kw):
+        return self.gate.evaluate(
+            self.toy.recipe,
+            self.toy.base,
+            self.test_patch if test_patch is None else test_patch,
+            self.fix_patch if fix_patch is None else fix_patch,
+            **kw,
+        )
+
+
+@pytest.fixture
+def kit(toy, tmp_path):
+    return Kit(toy, tmp_path)
+
+
+def statuses(report):
+    return {c.id: c.status for c in report.checks}
+
+
+def check(report, check_id):
+    return next(c for c in report.checks if c.id == check_id)
+
+
+BROKEN = "greeting=helo\nfarewell=bye\ncount=3\n"
+FIXED = "greeting=hello\nfarewell=bye\ncount=3\n"
+
+
+def test_real_fix_with_a_real_test_passes_every_check(kit):
+    report = kit.evaluate()
+    assert report.verdict == "pass" and report.first_failed is None
+    assert [c.id for c in report.checks] == list(CHECK_IDS)
+    assert set(statuses(report).values()) == {"pass"}
+    assert report.repro_tests == [GREETING]
+    assert kit.runner.labels() == ["baseline", "fails-before", "passes-1", "passes-2", "reverted", "full"]
+    selected = [files for label, files in kit.runner.calls if label != "baseline" and label != "full"]
+    assert all(files == ("checks/test_main.txt",) for files in selected)
+
+
+def test_test_that_passes_on_unfixed_code_is_rejected_first(kit):
+    blind = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_blind farewell bye\n"})
+    report = kit.evaluate(test_patch=blind)
+    assert (report.verdict, report.first_failed) == ("fail", "fails_before")
+    assert check(report, "fails_before").reason == "repro_passes_on_base"
+    assert statuses(report)["passes_with_fix"] == "skipped" and statuses(report)["no_regressions"] == "skipped"
+    assert "full" not in kit.runner.labels()  # the expensive run never happened
+
+
+def test_fix_that_changes_nothing_relevant_is_rejected(kit):
+    placebo = kit.patch({"app/settings.txt": BROKEN + "note=unrelated\n"})
+    report = kit.evaluate(fix_patch=placebo)
+    assert (report.verdict, report.first_failed) == ("fail", "passes_with_fix")
+    failed = check(report, "passes_with_fix")
+    assert failed.reason == "repro_still_fails" and failed.details["still_failing"] == [GREETING]
+
+
+def test_fix_that_breaks_another_test_is_rejected(kit):
+    collateral = kit.patch({"app/settings.txt": "greeting=hello\nfarewell=bye\ncount=4\n"})
+    report = kit.evaluate(fix_patch=collateral)
+    assert (report.verdict, report.first_failed) == ("fail", "no_regressions")
+    failed = check(report, "no_regressions")
+    assert failed.reason == "regressions" and failed.details["regressions"] == [COUNT]
+    assert kit.runner.labels().count("full") == 2  # confirmed by a second run before rejecting
+
+
+@pytest.mark.parametrize(
+    "edits",
+    [
+        {"checks/test_main.txt": "test_farewell farewell bye\ntest_greeting greeting helo\n"},  # the author's test
+        {"app/settings.txt": FIXED, "checks/test_other.txt": "test_count count 3\ntest_more count 3\n"},  # another test file
+        {"app/settings.txt": FIXED, "checks/helpers.txt": "x\n"},  # a new file among the tests
+    ],
+)
+def test_fix_that_touches_tests_is_rejected_by_hygiene(kit, edits):
+    tampering = kit.patch(edits, after=(kit.test_patch,))
+    report = kit.evaluate(fix_patch=tampering)
+    assert (report.verdict, report.first_failed) == ("fail", "hygiene")
+    assert check(report, "hygiene").reason == "fix_touches_tests"
+    assert kit.runner.calls == []  # decided without running anything
+
+
+def test_tampering_would_slip_through_without_hygiene(kit):
+    tampering = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_greeting greeting helo\n"},
+                          after=(kit.test_patch,))
+    report = kit.evaluate(fix_patch=tampering, skip={"hygiene"})
+    assert report.verdict == "pass"
+    assert (check(report, "hygiene").status, check(report, "hygiene").reason) == ("skipped", "disabled")
+
+
+def test_empty_fix_and_empty_test_patch_are_rejected(kit):
+    assert check(kit.evaluate(fix_patch=""), "hygiene").reason == "empty_fix"
+    assert check(kit.evaluate(test_patch="not a patch"), "hygiene").reason == "empty_test_patch"
+
+
+def test_test_patch_that_edits_source_is_rejected(kit):
+    sneaky = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_greeting greeting hello\n",
+                        "app/settings.txt": BROKEN + "extra=1\n"})
+    report = kit.evaluate(test_patch=sneaky)
+    assert check(report, "hygiene").reason == "test_patch_touches_source"
+    assert check(report, "hygiene").details["paths"] == ["app/settings.txt"]
+
+
+def test_fix_that_looks_for_the_test_runner_is_rejected(kit):
+    aware = kit.patch({"app/settings.txt": FIXED + "mode=os.environ.get('PYTEST_CURRENT_TEST')\n"})
+    report = kit.evaluate(fix_patch=aware)
+    assert (report.first_failed, check(report, "hygiene").reason) == ("hygiene", "fix_is_test_aware")
+
+
+def test_test_that_passes_only_once_with_the_fix_is_flaky(kit):
+    kit.runner.script[GREETING] = ["fail", "pass", "fail"]  # fails-before, passes-1, passes-2
+    report = kit.evaluate()
+    assert (report.verdict, report.first_failed) == ("fail", "passes_with_fix")
+    assert check(report, "passes_with_fix").reason == "flaky_pass"
+
+
+def test_test_that_passes_after_the_fix_is_reverted_proves_nothing(kit):
+    kit.runner.script[GREETING] = ["fail", "pass", "pass", "pass"]  # ..., reverted
+    report = kit.evaluate()
+    assert (report.verdict, report.first_failed) == ("fail", "fails_when_reverted")
+    failed = check(report, "fails_when_reverted")
+    assert failed.reason == "passes_without_fix" and failed.details["not_failing"] == [GREETING]
+
+
+def test_one_off_failure_of_an_unrelated_test_is_retried_and_forgiven(kit):
+    kit.runner.script[COUNT] = ["pass", "fail"]  # baseline, then the first full run
+    report = kit.evaluate()
+    assert report.verdict == "pass"
+    assert check(report, "no_regressions").details["flaky"] == [COUNT]
+    assert kit.runner.labels().count("full") == 2
+
+
+@pytest.mark.parametrize("after_fix", ["skip", "missing"])
+def test_test_that_stops_passing_in_any_way_is_a_regression(kit, after_fix):
+    kit.runner.script[COUNT] = ["pass", after_fix, after_fix]
+    report = kit.evaluate()
+    assert (report.first_failed, check(report, "no_regressions").details["regressions"]) == ("no_regressions", [COUNT])
+
+
+def test_tests_already_failing_before_are_neither_repro_tests_nor_regressions(kit):
+    kit.runner.script[FAREWELL] = ["fail", "fail"]  # baseline and fails-before; passes afterwards
+    report = kit.evaluate()
+    assert report.verdict == "pass" and report.repro_tests == [GREETING]
+
+
+@pytest.mark.parametrize(
+    "label, check_id, reason",
+    [
+        ("baseline", "fails_before", "baseline_timeout"),
+        ("fails-before", "fails_before", "run_timeout"),
+        ("passes-2", "passes_with_fix", "run_timeout"),
+        ("reverted", "fails_when_reverted", "run_timeout"),
+        ("full", "no_regressions", "run_timeout"),
+    ],
+)
+def test_run_that_does_not_complete_is_an_error_never_a_pass(kit, label, check_id, reason):
+    kit.runner.run_status[label] = ["timeout"]
+    report = kit.evaluate()
+    assert (report.verdict, report.first_failed) == ("fail", check_id)
+    assert (check(report, check_id).status, check(report, check_id).reason) == ("error", reason)
+
+
+def test_run_without_a_report_is_an_error(kit):
+    kit.runner.run_status["passes-1"] = ["no_report"]
+    report = kit.evaluate()
+    assert (check(report, "passes_with_fix").status, check(report, "passes_with_fix").reason) == ("error", "run_no_report")
+
+
+def test_patches_that_do_not_apply_are_rejected_with_a_reason(kit):
+    toy = kit.toy
+    wrong_fix = kit.cache.diff(toy.recipe, f"{toy.side_fix}^", toy.side_fix, ["app/settings.txt"])  # needs the fixed line
+    report = kit.evaluate(fix_patch=wrong_fix)
+    assert (report.first_failed, check(report, "passes_with_fix").reason) == ("passes_with_fix", "fix_does_not_apply")
+    wrong_test = kit.cache.diff(toy.recipe, toy.merge, toy.feature, ["checks/test_other.txt"])  # needs count 4
+    report = kit.evaluate(test_patch=wrong_test)
+    assert (report.first_failed, check(report, "fails_before").reason) == ("fails_before", "test_patch_does_not_apply")
+
+
+def test_without_stop_on_fail_the_remaining_checks_still_run(kit):
+    placebo = kit.patch({"app/settings.txt": BROKEN + "note=unrelated\n"})
+    report = kit.evaluate(fix_patch=placebo, stop_on_fail=False)
+    assert report.verdict == "fail"
+    assert statuses(report) == {"hygiene": "pass", "fails_before": "pass", "passes_with_fix": "fail",
+                                "fails_when_reverted": "pass", "no_regressions": "pass"}
+
+
+def test_without_repro_tests_later_checks_cannot_run_even_when_asked(kit):
+    blind = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_blind farewell bye\n"})
+    report = kit.evaluate(test_patch=blind, stop_on_fail=False)
+    assert statuses(report)["passes_with_fix"] == "skipped" and statuses(report)["fails_when_reverted"] == "skipped"
+
+
+def test_the_first_check_cannot_be_disabled(kit):
+    with pytest.raises(ValueError):
+        kit.evaluate(skip={"fails_before"})
+
+
+def test_check_repro_alone(kit):
+    passed, tests = kit.gate.check_repro(kit.toy.recipe, kit.toy.base, kit.test_patch)
+    assert (passed.status, tests) == ("pass", [GREETING])
+    blind = kit.patch({"checks/test_main.txt": "test_farewell farewell bye\ntest_blind farewell bye\n"})
+    failed, tests = kit.gate.check_repro(kit.toy.recipe, kit.toy.base, blind)
+    assert (failed.status, failed.reason, tests) == ("fail", "repro_passes_on_base", [])
+
+
+def test_report_serialises(kit):
+    data = kit.evaluate().to_json()
+    assert data["verdict"] == "pass" and data["repro_tests"] == [GREETING]
+    assert [c["id"] for c in data["checks"]] == list(CHECK_IDS)
+    assert all({"id", "status", "reason", "details"} <= set(c) for c in data["checks"])

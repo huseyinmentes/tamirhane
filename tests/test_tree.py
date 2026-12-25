@@ -126,3 +126,18 @@ def test_temp_tree_is_removed_afterwards(toy, cache):
         kept = tree.path
         assert (kept / "app" / "settings.txt").exists() and kept.is_relative_to(toy.settings.home)
     assert not kept.exists()
+
+
+def test_checkpoint_makes_later_diffs_incremental(toy, cache, tmp_path):
+    test_patch = cache.diff(toy.recipe, toy.base, toy.fix, ["checks/test_main.txt"])
+    tree = Tree.create(cache, toy.recipe, toy.base, tmp_path / "t")
+    tree.apply(test_patch)
+    tree.checkpoint()
+    assert tree.diff() == "" and tree.changed_files() == []
+    (tree.path / "app" / "settings.txt").write_text("greeting=hello\nfarewell=bye\ncount=3\n")
+    step = tree.diff()
+    assert tree.changed_files() == ["app/settings.txt"] and "test_greeting" not in step
+    replay = Tree.create(cache, toy.recipe, toy.base, tmp_path / "r")
+    replay.apply(test_patch)
+    replay.apply(step)
+    assert replay.snapshot() == tree.snapshot()
