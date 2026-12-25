@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -17,6 +20,9 @@ from tamirhane.config import load_settings
 from tamirhane.llm.probe import probe
 from tamirhane.miner import mine, validate
 from tamirhane.models import ModelError, ModelSpec, build_runner, load_models
+from tamirhane.orchestrator import Orchestrator
+from tamirhane.progress import describe
+from tamirhane.store import Store
 from tamirhane.recipe import RecipeError
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
@@ -235,6 +241,61 @@ def cmd_model_check(args: argparse.Namespace) -> int:
     return 1
 
 
+@contextmanager
+def _following(store: Store, job_id: str) -> Iterator[None]:
+    """Prints the job's events as they are written, until the block ends."""
+    done = threading.Event()
+
+    def follow() -> None:
+        seen = 0
+        while True:
+            last_round = done.is_set()
+            for event in store.events(job_id, after=seen):
+                seen = event.seq
+                if (text := describe(event)) is not None:
+                    _say(text)
+            if last_round:
+                return
+            done.wait(0.3)
+
+    thread = threading.Thread(target=follow, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join(timeout=10)
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    task = _find_task(args)
+    spec = _model(args.model)
+    rt: Runtime = build_runtime()
+    runner = build_runner(spec)
+    store = Store(rt.settings.home / "events.db")
+    job = store.create_job(title=task.subject, recipe=task.recipe, base_commit=task.base_commit, statement=task.statement, task_id=task.id,
+                           mode="solo" if args.solo else "team",
+                           config={"model": spec.id, "planner": not args.no_planner, "reviewer": not args.no_reviewer})
+    orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
+    _say(f"iş {job.id}: {task.id}, model {spec.id} ({spec.model}), {'tek ajan' if args.solo else 'ekip'}")
+    with _following(store, job.id):
+        outcome = orchestrator.run_solo(job.id) if args.solo else orchestrator.run(job.id)
+    _say()
+    for role_id, usage in outcome.usage.items():
+        cost = f", {usage.cost_usd:.4f} USD" if usage.cost_usd is not None else ""
+        _say(f"  {role_id:<12} {usage.requests} istek, {usage.input_tokens} giriş + {usage.output_tokens} çıkış token{cost}")
+    _say(f"  toplam süre: {outcome.seconds:.0f} sn")
+    if args.score:
+        recipe = rt.recipe(task.recipe)
+        if outcome.first_fix_patch is not None:
+            first = rt.scorer.score(task, recipe, outcome.first_fix_patch)
+            _say(f"saklı testler, kapısız ilk \"bitti\": {'geçti' if first.resolved else 'kaldı'} ({first.status})")
+        if outcome.state == "awaiting_approval":
+            final = rt.scorer.score(task, recipe, outcome.fix_patch or "")
+            _say(f"saklı testler, teslim edilen: {'geçti' if final.resolved else 'kaldı'} ({final.status})")
+    return 0 if outcome.state == "awaiting_approval" else 1
+
+
 # ---------------------------------------------------------------- argument parsing
 
 
@@ -292,6 +353,15 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--out", default="data/exam", help="sonuç klasörü (varsayılan: data/exam)")
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşunun kararlarını yeniden üretme")
+    data(p)
+
+    p = add("run", cmd_run, "Bir görevi ajan ekibine (ya da tek ajana) verir, olanları yazar. Kapı ve kurallar devrededir.")
+    p.add_argument("--task", required=True)
+    p.add_argument("--model", required=True, help="model adı (`tamirhane models` listeler)")
+    p.add_argument("--solo", action="store_true", help="ekip yerine tek ajan; kapı ve inceleme yok (karşılaştırma tabanı)")
+    p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
+    p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
+    p.add_argument("--score", action="store_true", help="sonucu bakımcının saklı testleriyle puanla")
     data(p)
 
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")

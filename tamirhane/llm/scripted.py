@@ -49,10 +49,8 @@ class ScriptedSession:
 
 
 class ScriptedRunner:
-    name = "scripted"
-    model = "script"
-
-    def __init__(self, script: Mapping[str, Sequence[dict]]):
+    def __init__(self, script: Mapping[str, Sequence[dict]], *, name: str = "scripted", model: str = "script"):
+        self.name, self.model = name, model
         # role id -> the steps of that role, shared by all its sessions in the order they are opened
         self.script = {role_id: list(steps) for role_id, steps in script.items()}
 

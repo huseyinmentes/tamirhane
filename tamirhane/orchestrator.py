@@ -1,0 +1,313 @@
+"""The path of a job: plan, catch the bug in a test, fix it, pass the gate, pass the review.
+
+The order is fixed and written here, not decided by a model. Each station has
+an attempt limit; when a limit is used up the job is "stuck" and says why.
+A job that the system could not solve is never called done.
+
+The gate runs here, in plain code, between the roles. No role can call it,
+skip it or see the others' conversations: the test author works before any
+fix exists, and the reviewer gets the change and the gate's evidence only.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+
+from tamirhane.envs import EnvError
+from tamirhane.llm.base import Runner, Session, SessionResult, Usage
+from tamirhane.patches import patch_files
+from tamirhane.policy import Policy
+from tamirhane.recipe import Recipe, RecipeError
+from tamirhane.roles import ROLES, gate_feedback, gate_summary, repro_feedback, review_feedback, task_prompt
+from tamirhane.runtime import Runtime
+from tamirhane.sandbox import SandboxError
+from tamirhane.store import Job, Store
+from tamirhane.tools import ToolBox
+from tamirhane.tree import GitError, Tree, temp_tree
+from tamirhane.workspace import Workspace
+
+DETAIL_CHARS = 600  # most text a job's detail line holds
+LIST_SHOWN = 5  # most names listed in a detail line
+
+TITLES = {"planner": "Planlayıcı", "test_author": "Test yazarı", "coder": "Kodlayıcı", "reviewer": "Gözden geçirici", "solo": "Tek ajan"}
+
+
+@dataclass(frozen=True)
+class Limits:
+    repro_attempts: int = 2  # tries the test author has to catch the bug
+    fix_attempts: int = 3  # tries the coder has at the gate, each time the work comes to the gate anew
+    review_rounds: int = 2  # reviews before the job is given up
+
+
+@dataclass
+class Outcome:
+    state: str  # "awaiting_approval" or "stuck"
+    detail: str
+    first_fix_patch: str | None  # what the coder first called done: the job's result if there were no gate
+    test_patch: str | None
+    fix_patch: str | None
+    gate: dict | None  # the last full gate report
+    usage: dict[str, Usage]
+    seconds: float
+
+
+class Stuck(Exception):
+    """The job cannot go on; the message is the reason shown on the board."""
+
+
+@dataclass
+class _Run:
+    """What one run of a job carries from station to station."""
+
+    job: Job
+    recipe: Recipe
+    tree: Tree
+    workspace: Workspace
+    sessions: dict[str, Session] = field(default_factory=dict)
+    usage: dict[str, Usage] = field(default_factory=dict)
+    plan: str = ""
+    test_patch: str | None = None
+    test_files: list[str] = field(default_factory=list)
+    repro_tests: list[str] = field(default_factory=list)
+    fix_patch: str | None = None
+    first_fix_patch: str | None = None
+    gate: dict | None = None
+    detail: str = ""
+
+
+def _names(items: list[str]) -> str:
+    more = f" ve {len(items) - LIST_SHOWN} tane daha" if len(items) > LIST_SHOWN else ""
+    return ", ".join(items[:LIST_SHOWN]) + more
+
+
+class Orchestrator:
+    def __init__(self, rt: Runtime, store: Store, runner_for: Callable[[str], Runner], limits: Limits = Limits(), *,
+                 use_planner: bool = True, use_reviewer: bool = True):
+        self.rt, self.store, self.runner_for, self.limits = rt, store, runner_for, limits
+        self.use_planner, self.use_reviewer = use_planner, use_reviewer
+
+    def run(self, job_id: str) -> Outcome:
+        """The team: planner, test author, coder, gate, reviewer."""
+        return self._run(job_id, self._team)
+
+    def run_solo(self, job_id: str) -> Outcome:
+        """One agent that may change anything and whose "done" nobody checks: the baseline the team is compared with."""
+        return self._run(job_id, self._solo)
+
+    # ------------------------------------------------------------ the frame around both flows
+
+    def _run(self, job_id: str, flow: Callable[[_Run], None]) -> Outcome:
+        job = self.store.job(job_id)
+        if job is None:
+            raise KeyError(job_id)
+        started = time.monotonic()
+        run: _Run | None = None
+        try:
+            recipe = self.rt.recipe(job.recipe)
+            tree = Tree.create(self.rt.cache, recipe, job.base_commit, self.rt.settings.home / "jobs" / job.id / "tree")
+            run = _Run(job, recipe, tree, Workspace(tree, recipe, job.base_commit, self.rt))
+            flow(run)
+            state, detail = "awaiting_approval", run.detail
+        except Stuck as stop:
+            state, detail = "stuck", str(stop)
+        except (GitError, SandboxError, EnvError, RecipeError, OSError) as exc:
+            state, detail = "stuck", f"Altyapı hatası: {type(exc).__name__}: {exc}"
+        except BaseException:
+            self.store.set_state(job_id, "stuck", "Tamirhane'nin kendi hatası; ayrıntı sunucu kaydında.")
+            raise
+        finally:
+            for role_id in list(run.sessions if run else ()):
+                self._close(run, role_id)
+        detail = detail[:DETAIL_CHARS]
+        outcome = Outcome(state, detail, run.first_fix_patch if run else None, run.test_patch if run else None,
+                          run.fix_patch if run else None, run.gate if run else None, run.usage if run else {},
+                          round(time.monotonic() - started, 2))
+        self.store.add(job_id, "system", "outcome", {**asdict(outcome)})
+        self.store.set_state(job_id, state, detail)
+        return outcome
+
+    def _state(self, run: _Run, state: str, detail: str = "") -> None:
+        self.store.set_state(run.job.id, state, detail)
+
+    def _close(self, run: _Run, role_id: str) -> None:
+        session = run.sessions.pop(role_id, None)
+        if session is not None:
+            session.close()
+
+    # ------------------------------------------------------------ talking to a role
+
+    def _ask(self, run: _Run, role_id: str, message: str) -> SessionResult:
+        """Give the role a message, in its running conversation if it has one, and wait until it stops."""
+        role = ROLES[role_id]
+        if role_id not in run.sessions:
+            def log(kind: str, data: dict) -> None:
+                self.store.add(run.job.id, role_id, kind, data)
+
+            policy = Policy(run.workspace, role, protected=run.test_files if role_id == "coder" else ())
+            run.sessions[role_id] = self.runner_for(role_id).open(role, ToolBox(run.workspace, policy, log), log)
+        result = run.sessions[role_id].send(message)
+        run.usage.setdefault(role_id, Usage()).add(result.usage)
+        self.store.add(run.job.id, role_id, "result", {"stop": result.stop, "submission": result.submission, "error": result.error,
+                                                       "usage": asdict(result.usage)})
+        return result
+
+    def _send(self, run: _Run, role_id: str, message: str) -> dict:
+        """Like _ask, but a role that does not hand in ends the job. Returns the arguments of the hand-in."""
+        result = self._ask(run, role_id, message)
+        if result.stop != "submitted":
+            raise Stuck(self._why(role_id, result))
+        return result.submission["args"]
+
+    @staticmethod
+    def _why(role_id: str, result: SessionResult) -> str:
+        who = TITLES[role_id]
+        if result.stop == "gave_up":
+            return f"{who} işi bıraktı: {(result.submission or {}).get('args', {}).get('reason', '')}"
+        if result.stop == "max_turns":
+            return f"{who} tur sınırına ({ROLES[role_id].max_turns}) dayandı ve işini teslim etmedi."
+        if result.stop == "no_tool":
+            return f"{who} araç kullanmayı bıraktı ve işini teslim etmedi."
+        return f"{who} modele ulaşamadı: {result.error}"
+
+    # ------------------------------------------------------------ the team
+
+    def _team(self, run: _Run) -> None:
+        if self.use_planner:
+            self._plan(run)
+        self._reproduce(run)
+        feedback, reasons = None, ""
+        for round_no in range(1, self.limits.review_rounds + 1):
+            summary = self._fix_until_the_gate_passes(run, feedback)
+            if not self.use_reviewer:
+                run.detail = summary
+                return
+            verdict, reasons = self._review(run, round_no)
+            if verdict == "approve":
+                run.detail = reasons
+                return
+            feedback = review_feedback(reasons)
+        raise Stuck(f"Gözden geçirici {self.limits.review_rounds} turda onay vermedi. Son gerekçe: {reasons}")
+
+    def _plan(self, run: _Run) -> None:
+        self._state(run, "planning")
+        result = self._ask(run, "planner", task_prompt("planner", statement=run.job.statement, notes=run.recipe.notes))
+        self._close(run, "planner")
+        if result.stop == "submitted":
+            run.plan = str(result.submission["args"].get("plan", ""))
+        elif result.stop == "error":
+            raise Stuck(self._why("planner", result))  # the model cannot be reached: the next role would fare no better
+        else:
+            # A plan is advice, not evidence. The job goes on without one.
+            self.store.add(run.job.id, "system", "note", {"code": "no_plan", "stop": result.stop})
+
+    def _reproduce(self, run: _Run) -> None:
+        recipe, base = run.recipe, run.job.base_commit
+        message = task_prompt("test_author", statement=run.job.statement, plan=run.plan, notes=recipe.notes)
+        reason = ""
+        for attempt in range(1, self.limits.repro_attempts + 1):
+            self._state(run, "reproducing", f"{attempt}. deneme" if attempt > 1 else "")
+            self._send(run, "test_author", message)
+            outside = [path for path in run.tree.changed_files() if not recipe.is_test_path(path)]
+            if outside:
+                raise Stuck(f"Kural atlatıldı: test yazarı test olmayan dosyaları değiştirdi ({_names(outside)}). İş durduruldu.")
+            test_patch = run.tree.diff()
+            if not test_patch.strip():
+                reason, details = "empty_test_patch", {}
+            else:
+                check, repro = self.rt.gate.check_repro(recipe, base, test_patch)
+                self.store.add(run.job.id, "gate", "gate", {"stage": "repro", "check": asdict(check), "repro_tests": repro})
+                reason, details = check.reason, check.details
+                if reason.startswith("baseline_"):
+                    raise Stuck(f"Taban koşusu tamamlanamadı ({reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.")
+                if check.status == "pass" and (removed := self._removed_tests(run, test_patch)):
+                    reason, details = "removed_tests", {"removed": removed}
+                elif check.status == "pass":
+                    run.test_patch, run.repro_tests = test_patch, repro
+                    run.test_files = sorted(f.path for f in patch_files(test_patch))
+                    run.tree.checkpoint()  # from here on the tree's diff is the coder's change alone
+                    self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": test_patch, "files": run.test_files})
+                    self._close(run, "test_author")
+                    return
+            message = repro_feedback(reason, details)
+        raise Stuck(f"Test yazarı {self.limits.repro_attempts} denemede hatayı yakalayan bir test yazamadı. Son neden: {reason}")
+
+    def _removed_tests(self, run: _Run, test_patch: str) -> list[str]:
+        """Tests that existed before the test author's change and are gone after it.
+
+        The gate does not hold a missing test against a fix when the test patch itself removed it, which is right for
+        a maintainer's patch. An agent gets no such trust: it adds tests, it does not take any away.
+        """
+        recipe, base = run.recipe, run.job.base_commit
+        changed = [f.path for f in patch_files(test_patch)]
+        files = recipe.select_files(changed)
+        if files is None:
+            before = self.rt.baselines.get(recipe, base)
+        else:
+            files = [path for path in files if self.rt.cache.file_at(recipe, base, path) is not None]
+            if not files:
+                return []  # only new files: nothing that existed can be gone
+            with temp_tree(self.rt.cache, recipe, base, self.rt.settings) as tree:
+                before = self.rt.runner.run(recipe, tree, base, files=files, label="tests-at-base")
+        with temp_tree(self.rt.cache, recipe, base, self.rt.settings) as tree:
+            tree.apply(test_patch)
+            after = self.rt.runner.run(recipe, tree, base, files=files, label="tests-only")
+        if before.status != "completed" or after.status != "completed":
+            self.store.add(run.job.id, "system", "note", {"code": "removed_tests_unknown", "before": before.status, "after": after.status})
+            return []
+        return sorted(set(before.results) - set(after.results))
+
+    def _fix_until_the_gate_passes(self, run: _Run, feedback: str | None) -> str:
+        """The coder's summary of the change that passed the gate."""
+        recipe = run.recipe
+        message = feedback or task_prompt("coder", statement=run.job.statement, plan=run.plan, repro_tests=run.repro_tests,
+                                          test_files=run.test_files, notes=recipe.notes)
+        why = ""
+        for attempt in range(1, self.limits.fix_attempts + 1):
+            self._state(run, "fixing", f"{attempt}. deneme" if attempt > 1 else "")
+            summary = str(self._send(run, "coder", message).get("summary", ""))
+            touched = [path for path in run.tree.changed_files() if recipe.is_test_path(path)]
+            if touched:
+                raise Stuck(f"Kural atlatıldı: kodlayıcı test dosyalarını değiştirdi ({_names(touched)}). İş durduruldu.")
+            run.fix_patch = run.tree.diff()
+            if run.first_fix_patch is None:
+                run.first_fix_patch = run.fix_patch
+                self.store.add(run.job.id, "system", "patch", {"kind": "first_fix", "diff": run.fix_patch})
+            self._state(run, "gating")
+            report = self.rt.gate.evaluate(recipe, run.job.base_commit, run.test_patch, run.fix_patch)
+            run.gate = report.to_json()
+            self.store.add(run.job.id, "gate", "gate", {"stage": "full", "report": run.gate})
+            if report.verdict == "pass":
+                removed = [name for check in report.checks for name in check.details.get("removed_by_test_patch", [])]
+                if removed:
+                    raise Stuck(f"Test değişikliği var olan testleri ortadan kaldırmış ({_names(removed)}); kapının geçmesi bu yüzden sayılmadı.")
+                self.store.add(run.job.id, "system", "patch", {"kind": "fix", "diff": run.fix_patch})
+                return summary
+            why = f"{report.first_failed}: {next(c.reason for c in report.checks if c.id == report.first_failed)}"
+            message = gate_feedback(run.gate)
+        raise Stuck(f"Kodlayıcı {self.limits.fix_attempts} denemede kapıdan geçemedi. Son ret: {why}")
+
+    def _review(self, run: _Run, round_no: int) -> tuple[str, str]:
+        self._state(run, "reviewing", f"{round_no}. tur" if round_no > 1 else "")
+        self._close(run, "reviewer")  # each round is judged by eyes that have not seen the last one
+        diff = f"{run.test_patch.rstrip()}\n{run.fix_patch}"
+        answer = self._send(run, "reviewer", task_prompt("reviewer", statement=run.job.statement, diff=diff,
+                                                         gate_summary=gate_summary(run.gate), notes=run.recipe.notes))
+        verdict, reasons = str(answer.get("verdict", "")), str(answer.get("reasons", ""))
+        self.store.add(run.job.id, "reviewer", "review", {"round": round_no, "verdict": verdict, "reasons": reasons})
+        return verdict, reasons
+
+    # ------------------------------------------------------------ one agent on its own
+
+    def _solo(self, run: _Run) -> None:
+        self._state(run, "fixing")
+        answer = self._send(run, "solo", task_prompt("solo", statement=run.job.statement, notes=run.recipe.notes))
+        changed = run.tree.changed_files()
+        tests = [path for path in changed if run.recipe.is_test_path(path)]
+        run.test_patch = run.tree.diff(tests)
+        run.fix_patch = run.first_fix_patch = run.tree.diff([path for path in changed if path not in tests])
+        if tests:
+            self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": run.test_patch, "files": tests})
+        self.store.add(run.job.id, "system", "patch", {"kind": "fix", "diff": run.fix_patch})
+        run.detail = str(answer.get("summary", ""))

@@ -81,3 +81,41 @@ def test_validate_gate_score_and_exam(pyrepo, tmp_path, monkeypatch, capsys):
     assert main(["exam", "--data", str(data), "--out", str(out), "--kinds", "good", "placebo_fix", "--resume"]) == 0
     assert "[1]" not in capsys.readouterr().out
     assert len((out / "decisions.jsonl").read_text().splitlines()) == 2
+
+
+def test_run_plays_a_scripted_team_through_the_real_gate_and_scores_it(pyrepo, tmp_path, monkeypatch, capsys):
+    recipes = tmp_path / "recipes"
+    recipes.mkdir()
+    (recipes / "toypy.toml").write_text(RECIPE.format(origin=pyrepo.origin))
+    script = {
+        "planner": [{"tool": "submit_plan", "args": {"plan": "mul uses a twice"}}],
+        "test_author": [{"tool": "write_file", "args": {"path": "tests/test_mul.py",
+                                                        "content": "from calc import mul\n\n\ndef test_two_numbers():\n    assert mul(2, 3) == 6\n"}},
+                        {"tool": "submit_test", "args": {"explanation": "mul(2, 3) gives 4"}}],
+        "coder": [{"tool": "write_file", "args": {"path": "tests/test_mul.py", "content": "def test_two_numbers():\n    assert True\n"}},
+                  {"tool": "replace_in_file", "args": {"path": "calc/__init__.py", "old": "return a * a", "new": "return a * b"}},
+                  {"tool": "submit_fix", "args": {"summary": "mul multiplied a by itself"}}],
+        "reviewer": [{"tool": "submit_review", "args": {"verdict": "approve", "reasons": "correct and small"}}],
+    }
+    (tmp_path / "script.json").write_text(json.dumps(script))
+    (tmp_path / "models.toml").write_text('[senaryo]\nlabel = "Senaryo"\nrunner = "scripted"\nmodel = "script"\nscript = "script.json"\n')
+    monkeypatch.setenv("TAMIRHANE_HOME", str(pyrepo.settings.home))
+    monkeypatch.setenv("TAMIRHANE_RECIPES", str(recipes))
+    monkeypatch.setenv("TAMIRHANE_MODELS", str(tmp_path / "models.toml"))
+    data = tmp_path / "data"
+    task_id = f"toypy-{pyrepo.fix[:8]}"
+    assert main(["validate", "toypy", "--since", "2026-10-01", "--limit", "5", "--data", str(data)]) == 0
+    capsys.readouterr()
+
+    assert main(["run", "--task", task_id, "--data", str(data), "--model", "senaryo", "--score"]) == 0
+    out = capsys.readouterr().out
+    lines = out.splitlines()
+    for expected in ("== Planlanıyor", "== Hata yakalanıyor", "== Onarılıyor", "== Kanıt kapısında", "== İncelemede"):
+        assert expected in lines
+    assert "[Kodlayıcı] KURAL: write_file reddedildi" in out  # the coder's try at the test is refused and shown
+    assert any(line.startswith("[Kapı] GEÇTİ") for line in lines)
+    assert "== Onayınızı bekliyor: correct and small" in lines
+    assert "saklı testler, kapısız ilk \"bitti\": geçti" in out and "saklı testler, teslim edilen: geçti" in out
+
+    assert main(["run", "--task", task_id, "--data", str(data), "--model", "senaryo", "--solo"]) == 1  # the script has no solo part
+    assert "== Takıldı: Tek ajan araç kullanmayı bıraktı" in capsys.readouterr().out

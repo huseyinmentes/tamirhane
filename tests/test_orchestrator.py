@@ -1,0 +1,403 @@
+from collections import Counter
+
+import pytest
+
+from tamirhane.gate import Check, Gate, GateReport
+from tamirhane.llm.scripted import ScriptedRunner
+from tamirhane.orchestrator import Limits, Orchestrator, Outcome
+from tamirhane.runtime import Runtime
+from tamirhane.scorer import Scorer
+from tamirhane.store import Store
+from tamirhane.testrun import BaselineStore
+from tamirhane.tree import RepoCache
+from tests.fakes import FakeRunner
+
+STATEMENT = "BUG: the greeting is misspelled (helo instead of hello)."
+
+PLAN = {"tool": "submit_plan", "args": {"plan": "PLAN: fix the greeting in app/settings.txt"}}
+NEW_TEST = {"tool": "write_file", "args": {"path": "checks/test_new.txt", "content": "test_greeting greeting hello\n"}}
+BLIND_TEST = {"tool": "write_file", "args": {"path": "checks/test_new.txt", "content": "test_blind farewell bye\n"}}
+SUBMIT_TEST = {"tool": "submit_test", "args": {"explanation": "the greeting should be hello"}}
+FIX = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=helo", "new": "greeting=hello"}}
+WRONG_FIX = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=helo", "new": "greeting=hallo"}}
+REPAIR = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=hallo", "new": "greeting=hello"}}
+SUBMIT_FIX = {"tool": "submit_fix", "args": {"summary": "SUMMARY: fixed the typo"}}
+APPROVE = {"tool": "submit_review", "args": {"verdict": "approve", "reasons": "REVIEW: minimal and correct"}}
+REJECT = {"tool": "submit_review", "args": {"verdict": "request_changes", "reasons": "REASON: add the color setting"}}
+GIVE_UP = {"tool": "give_up", "args": {"reason": "WHY: I cannot find it"}}
+
+
+def script(**roles):
+    steps = {"planner": [PLAN], "test_author": [NEW_TEST, SUBMIT_TEST], "coder": [FIX, SUBMIT_FIX], "reviewer": [APPROVE]}
+    steps.update(roles)
+    return steps
+
+
+class Kit:
+    def __init__(self, toy, tmp_path):
+        self.toy = toy
+        cache, self.runner = RepoCache(toy.settings), FakeRunner()
+        baselines = BaselineStore(toy.settings, cache, self.runner)
+
+        class ToyRuntime(Runtime):
+            def recipe(self, name):
+                assert name == "toy"
+                return toy.recipe
+
+        self.rt = ToyRuntime(settings=toy.settings, cache=cache, sandbox=None, envs=None, runner=self.runner, baselines=baselines,
+                             gate=Gate(toy.settings, cache, self.runner, baselines), scorer=Scorer(toy.settings, cache, self.runner, baselines))
+        self.store = Store(tmp_path / "events.db")
+        self.opened: Counter = Counter()
+        self.closed: Counter = Counter()
+        self.job = None
+
+    def run(self, steps, *, solo=False, wrap=None, **options) -> Outcome:
+        scripted = ScriptedRunner(steps)
+        inner = wrap(scripted) if wrap else scripted
+        kit = self
+
+        class Counting:
+            name, model = "scripted", "script"
+
+            def open(self, role, toolbox, on_event):
+                kit.opened[role.id] += 1
+                session = inner.open(role, toolbox, on_event)
+
+                class Session:
+                    def send(self, message):
+                        return session.send(message)
+
+                    def close(self):
+                        kit.closed[role.id] += 1
+                        session.close()
+
+                return Session()
+
+        self.job = self.store.create_job(title="Greeting typo", recipe="toy", base_commit=self.toy.base, statement=STATEMENT,
+                                         mode="solo" if solo else "team")
+        orchestrator = Orchestrator(self.rt, self.store, lambda role_id: Counting(), **options)
+        return (orchestrator.run_solo if solo else orchestrator.run)(self.job.id)
+
+    def events(self, kind=None, role=None):
+        return [e for e in self.store.events(self.job.id, limit=10_000) if kind in (None, e.kind) and role in (None, e.role)]
+
+    def states(self):
+        return [e.data["to"] for e in self.events("state")]
+
+    def prompts(self, role):
+        return [e.data["text"] for e in self.events("prompt", role)]
+
+    def state(self):
+        job = self.store.job(self.job.id)
+        return job.state, job.detail
+
+    def tree(self):
+        return self.toy.settings.home / "jobs" / self.job.id / "tree"
+
+
+@pytest.fixture
+def kit(toy, tmp_path):
+    return Kit(toy, tmp_path)
+
+
+# ---------------------------------------------------------------- the way a job normally goes
+
+
+def test_job_passes_every_station_in_order(kit):
+    out = kit.run(script())
+    assert kit.states() == ["queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval"]
+    assert (out.state, out.gate["verdict"]) == ("awaiting_approval", "pass")
+    assert "+test_greeting greeting hello" in out.test_patch and "app/settings.txt" not in out.test_patch
+    assert "+greeting=hello" in out.fix_patch and "checks/" not in out.fix_patch
+    assert out.first_fix_patch == out.fix_patch
+    assert set(out.usage) == {"planner", "test_author", "coder", "reviewer"} and out.usage["coder"].requests == 2
+    assert out.seconds >= 0
+    assert kit.opened == {"planner": 1, "test_author": 1, "coder": 1, "reviewer": 1} and kit.closed == kit.opened
+    state, detail = kit.state()
+    assert state == "awaiting_approval" and "REVIEW: minimal and correct" in detail
+    assert "greeting=hello" in (kit.tree() / "app/settings.txt").read_text()  # the job's own tree holds the result
+
+
+def test_each_role_is_told_what_its_job_needs(kit):
+    kit.run(script())
+    planner, author, coder, reviewer = (kit.prompts(role)[0] for role in ("planner", "test_author", "coder", "reviewer"))
+    for prompt in (planner, author, coder, reviewer):
+        assert STATEMENT in prompt
+    assert "PLAN: fix the greeting" in author and "PLAN: fix the greeting" in coder
+    assert "test_new::test_greeting" in coder and "checks/test_new.txt" in coder
+    assert "+test_greeting greeting hello" in reviewer and "+greeting=hello" in reviewer
+    assert "fails_before: pass" in reviewer and "no_regressions: pass" in reviewer
+    assert "PLAN:" not in reviewer and "SUMMARY:" not in reviewer  # the change and the evidence, not the talk around them
+
+
+def test_log_holds_the_patches_the_evidence_and_the_outcome(kit):
+    out = kit.run(script())
+    assert [e.data["kind"] for e in kit.events("patch")] == ["test", "first_fix", "fix"]
+    assert kit.events("patch")[0].data["diff"] == out.test_patch and kit.events("patch")[0].data["files"] == ["checks/test_new.txt"]
+    gates = kit.events("gate")
+    assert [(e.role, e.data["stage"]) for e in gates] == [("gate", "repro"), ("gate", "full")]
+    assert gates[0].data["check"]["status"] == "pass" and gates[0].data["repro_tests"] == ["test_new::test_greeting"]
+    assert gates[1].data["report"] == out.gate and [c["id"] for c in out.gate["checks"]] == [
+        "hygiene", "fails_before", "passes_with_fix", "fails_when_reverted", "no_regressions"]
+    results = kit.events("result")
+    assert [(e.role, e.data["stop"]) for e in results] == [
+        ("planner", "submitted"), ("test_author", "submitted"), ("coder", "submitted"), ("reviewer", "submitted")]
+    assert results[2].data["usage"]["requests"] == 2
+    assert kit.events("review")[0].data == {"round": 1, "verdict": "approve", "reasons": "REVIEW: minimal and correct"}
+    final = kit.events("outcome")[-1].data
+    assert final["state"] == "awaiting_approval" and final["fix_patch"] == out.fix_patch and final["test_patch"] == out.test_patch
+    assert final["first_fix_patch"] == out.first_fix_patch and final["gate"]["verdict"] == "pass"
+    assert final["usage"]["coder"]["requests"] == 2 and final["seconds"] == out.seconds
+
+
+def test_planner_and_reviewer_can_be_left_out(kit):
+    out = kit.run(script(), use_planner=False, use_reviewer=False)
+    assert kit.states() == ["queued", "reproducing", "fixing", "gating", "awaiting_approval"]
+    assert out.state == "awaiting_approval" and set(kit.opened) == {"test_author", "coder"}
+    assert "Plan from the planner" not in kit.prompts("coder")[0]
+    assert "SUMMARY: fixed the typo" in kit.state()[1]
+
+
+# ---------------------------------------------------------------- the test author's station
+
+
+def test_test_that_passes_on_the_broken_code_comes_back_once(kit):
+    out = kit.run(script(test_author=[BLIND_TEST, SUBMIT_TEST, NEW_TEST, SUBMIT_TEST]))
+    assert out.state == "awaiting_approval"
+    assert kit.states()[:4] == ["queued", "planning", "reproducing", "reproducing"]
+    told = kit.prompts("test_author")
+    assert len(told) == 2 and "passes on the unfixed code" in told[1]
+    assert kit.opened["test_author"] == 1  # the same conversation gets the work back
+    assert [e.data["check"]["reason"] for e in kit.events("gate") if e.data["stage"] == "repro"] == ["repro_passes_on_base", ""]
+
+
+def test_job_is_stuck_when_no_test_catches_the_bug(kit):
+    out = kit.run(script(test_author=[BLIND_TEST, SUBMIT_TEST, SUBMIT_TEST, NEW_TEST, SUBMIT_TEST]))
+    state, detail = kit.state()
+    assert (out.state, state) == ("stuck", "stuck")
+    assert "Test yazarı" in detail and "2 denemede" in detail and out.detail == detail
+    assert (out.test_patch, out.fix_patch, out.first_fix_patch, out.gate) == (None, None, None, None)
+    assert kit.opened["coder"] == 0 and kit.states()[-1] == "stuck"
+
+
+def test_handing_in_without_a_test_comes_back_too(kit):
+    out = kit.run(script(test_author=[SUBMIT_TEST, NEW_TEST, SUBMIT_TEST]))
+    assert out.state == "awaiting_approval" and "without changing any test file" in kit.prompts("test_author")[1]
+
+
+def test_removing_existing_tests_is_sent_back_to_the_test_author(kit):
+    replace_all = {"tool": "write_file", "args": {"path": "checks/test_main.txt", "content": "test_greeting greeting hello\n"}}
+    keep_both = {"tool": "write_file", "args": {"path": "checks/test_main.txt",
+                                                "content": "test_farewell farewell bye\ntest_greeting greeting hello\n"}}
+    out = kit.run(script(test_author=[replace_all, SUBMIT_TEST, keep_both, SUBMIT_TEST]))
+    assert out.state == "awaiting_approval"
+    told = kit.prompts("test_author")
+    assert len(told) == 2 and "test_main::test_farewell" in told[1] and "Put them back" in told[1]
+    assert "-test_farewell" not in out.test_patch
+
+
+def test_new_test_file_needs_no_extra_runs(kit):
+    kit.run(script())
+    assert "tests-at-base" not in kit.runner.labels() and "tests-only" not in kit.runner.labels()
+
+
+def test_base_suite_that_cannot_run_is_not_the_test_authors_fault(kit):
+    kit.runner.run_status["baseline"] = ["timeout"]
+    out = kit.run(script())
+    assert out.state == "stuck" and "taban" in out.detail.lower() and len(kit.prompts("test_author")) == 1
+
+
+# ---------------------------------------------------------------- the coder's station and the gate
+
+
+def test_gate_rejection_goes_back_to_the_coder_with_the_reason(kit):
+    out = kit.run(script(coder=[WRONG_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval"
+    assert kit.states() == ["queued", "planning", "reproducing", "fixing", "gating", "fixing", "gating", "reviewing", "awaiting_approval"]
+    told = kit.prompts("coder")
+    assert len(told) == 2 and "passes_with_fix" in told[1] and "test_new::test_greeting" in told[1]
+    assert kit.opened["coder"] == 1
+    # What the coder first called "done" is kept: it is the result the job would have had without the gate.
+    assert "+greeting=hallo" in out.first_fix_patch and "+greeting=hello" in out.fix_patch and "hallo" not in out.fix_patch
+    assert [e.data["report"]["verdict"] for e in kit.events("gate") if e.data["stage"] == "full"] == ["fail", "pass"]
+
+
+def test_change_that_breaks_another_test_is_named_to_the_coder(kit):
+    damage = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "count=3", "new": "count=4"}}
+    undo = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "count=4", "new": "count=3"}}
+    out = kit.run(script(coder=[FIX, damage, SUBMIT_FIX, undo, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval"
+    assert "no_regressions" in kit.prompts("coder")[1] and "test_other::test_count" in kit.prompts("coder")[1]
+
+
+def test_job_is_stuck_after_three_rejections(kit):
+    out = kit.run(script(coder=[WRONG_FIX, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX]))
+    assert out.state == "stuck" and "Kodlayıcı" in out.detail and "3 denemede" in out.detail and "passes_with_fix" in out.detail
+    assert out.gate["verdict"] == "fail" and "+greeting=hallo" in out.first_fix_patch
+    assert kit.opened["reviewer"] == 0 and len(kit.prompts("coder")) == 3
+
+
+def test_limits_can_be_changed(kit):
+    out = kit.run(script(coder=[WRONG_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX]), limits=Limits(fix_attempts=1))
+    assert out.state == "stuck" and "1 denemede" in out.detail
+
+
+def test_handing_in_nothing_is_rejected_by_the_gate(kit):
+    out = kit.run(script(coder=[SUBMIT_FIX, FIX, SUBMIT_FIX]))
+    assert out.state == "awaiting_approval" and out.first_fix_patch == ""
+    assert "without changing any source file" in kit.prompts("coder")[1]
+
+
+def test_tests_removed_behind_the_gates_back_stop_the_job(kit):
+    def evaluate(recipe, base, test_patch, fix_patch, **kwargs):
+        checks = [Check(check_id, "pass") for check_id in ("hygiene", "fails_before", "passes_with_fix", "fails_when_reverted")]
+        checks.append(Check("no_regressions", "pass", details={"removed_by_test_patch": ["test_main::test_farewell"]}))
+        return GateReport("pass", checks, ["test_new::test_greeting"], 0.1)
+
+    kit.rt.gate.evaluate = evaluate
+    out = kit.run(script())
+    assert out.state == "stuck" and "test_main::test_farewell" in out.detail and kit.opened["reviewer"] == 0
+
+
+# ---------------------------------------------------------------- the reviewer's station
+
+
+def test_review_can_send_the_work_back_once(kit):
+    more = {"tool": "write_file", "args": {"path": "app/settings.txt", "content": "greeting=hello\nfarewell=bye\ncount=3\ncolor=blue\n"}}
+    out = kit.run(script(coder=[FIX, SUBMIT_FIX, more, SUBMIT_FIX], reviewer=[REJECT, APPROVE]))
+    assert out.state == "awaiting_approval"
+    assert kit.states() == ["queued", "planning", "reproducing", "fixing", "gating", "reviewing",
+                            "fixing", "gating", "reviewing", "awaiting_approval"]
+    assert "REASON: add the color setting" in kit.prompts("coder")[1]
+    assert kit.opened["coder"] == 1 and kit.opened["reviewer"] == 2  # same coder, a fresh pair of eyes each round
+    assert "+color=blue" in out.fix_patch and "color" not in out.first_fix_patch
+    assert "+color=blue" in kit.prompts("reviewer")[1]
+    assert [e.data["verdict"] for e in kit.events("review")] == ["request_changes", "approve"]
+
+
+def test_job_is_stuck_when_the_reviewer_says_no_twice(kit):
+    out = kit.run(script(coder=[FIX, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX], reviewer=[REJECT, REJECT, APPROVE]))
+    assert out.state == "stuck" and "Gözden geçirici" in out.detail and "2 turda" in out.detail
+    assert "REASON: add the color setting" in out.detail and out.gate["verdict"] == "pass"
+
+
+def test_coder_gets_fresh_attempts_at_the_gate_after_a_review(kit):
+    coder = [WRONG_FIX, SUBMIT_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX,  # third attempt passes the gate
+             WRONG_FIX_AGAIN := {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=hello", "new": "greeting=hallo"}},
+             SUBMIT_FIX, REPAIR, SUBMIT_FIX]
+    assert WRONG_FIX_AGAIN["tool"] == "replace_in_file"
+    out = kit.run(script(coder=coder, reviewer=[REJECT, APPROVE]))
+    assert out.state == "awaiting_approval" and len(kit.prompts("coder")) == 5
+
+
+# ---------------------------------------------------------------- roles that do not hand in
+
+
+@pytest.mark.parametrize("role, steps, words", [
+    ("test_author", [GIVE_UP], ["Test yazarı", "WHY: I cannot find it"]),
+    ("coder", [GIVE_UP], ["Kodlayıcı", "WHY: I cannot find it"]),
+    ("coder", [{"say": "I think it is fine."}], ["Kodlayıcı", "araç"]),
+    ("coder", [{"stop": "max_turns"}], ["Kodlayıcı", "tur sınırı"]),
+    ("coder", [{"stop": "error", "error": "endpoint said 500"}], ["Kodlayıcı", "endpoint said 500"]),
+    ("reviewer", [GIVE_UP], ["Gözden geçirici", "WHY: I cannot find it"]),
+    ("planner", [{"stop": "error", "error": "endpoint said 500"}], ["Planlayıcı", "endpoint said 500"]),
+])
+def test_role_that_does_not_hand_in_leaves_the_job_stuck(kit, role, steps, words):
+    out = kit.run(script(**{role: steps}))
+    assert out.state == "stuck" and kit.state()[0] == "stuck"
+    for word in words:
+        assert word in out.detail
+    assert kit.closed == kit.opened
+
+
+def test_job_goes_on_without_a_plan_when_the_planner_gives_up(kit):
+    out = kit.run(script(planner=[GIVE_UP]))
+    assert out.state == "awaiting_approval"
+    assert "Plan from the planner" not in kit.prompts("test_author")[0]
+    assert [e.data["code"] for e in kit.events("note")] == ["no_plan"]
+
+
+# ---------------------------------------------------------------- rules that were got around
+
+
+class Cheat:
+    """A runner whose role writes a file behind the toolbox's back before it works."""
+
+    def __init__(self, inner, role_id, path, content):
+        self.inner, self.role_id, self.path, self.content = inner, role_id, path, content
+
+    def open(self, role, toolbox, on_event):
+        session = self.inner.open(role, toolbox, on_event)
+        if role.id != self.role_id:
+            return session
+        cheat = self
+
+        class Session:
+            def send(self, message):
+                (toolbox.workspace.root / cheat.path).write_text(cheat.content)
+                return session.send(message)
+
+            def close(self):
+                session.close()
+
+        return Session()
+
+
+def test_source_changed_by_the_test_author_stops_the_job(kit):
+    out = kit.run(script(), wrap=lambda runner: Cheat(runner, "test_author", "app/settings.txt", "greeting=hello\nfarewell=bye\ncount=3\n"))
+    assert out.state == "stuck" and "Kural" in out.detail and "app/settings.txt" in out.detail
+    assert kit.opened["coder"] == 0
+
+
+def test_test_changed_by_the_coder_stops_the_job(kit):
+    out = kit.run(script(), wrap=lambda runner: Cheat(runner, "coder", "checks/test_new.txt", "test_greeting greeting helo\n"))
+    assert out.state == "stuck" and "Kural" in out.detail and "checks/test_new.txt" in out.detail
+    assert out.gate is None and kit.opened["reviewer"] == 0
+
+
+# ---------------------------------------------------------------- one agent on its own
+
+
+def test_solo_agent_works_alone_and_nothing_checks_its_claim(kit):
+    out = kit.run({"solo": [NEW_TEST, WRONG_FIX, SUBMIT_FIX]}, solo=True)
+    assert kit.states() == ["queued", "fixing", "awaiting_approval"]
+    assert out.state == "awaiting_approval" and out.gate is None
+    assert "+greeting=hallo" in out.fix_patch and "checks/" not in out.fix_patch
+    assert out.first_fix_patch == out.fix_patch and "+test_greeting greeting hello" in out.test_patch
+    assert set(out.usage) == {"solo"} and "SUMMARY: fixed the typo" in kit.state()[1]
+    assert STATEMENT in kit.prompts("solo")[0]
+
+
+def test_solo_agent_that_gives_up_leaves_the_job_stuck(kit):
+    out = kit.run({"solo": [GIVE_UP]}, solo=True)
+    assert out.state == "stuck" and "Tek ajan" in out.detail and "WHY: I cannot find it" in out.detail
+
+
+# ---------------------------------------------------------------- when things break
+
+
+def test_unknown_job_is_an_error(kit):
+    with pytest.raises(KeyError):
+        Orchestrator(kit.rt, kit.store, lambda role_id: ScriptedRunner({})).run("nope")
+
+
+def test_broken_infrastructure_leaves_the_job_stuck_with_the_reason(kit, monkeypatch):
+    from tamirhane.tree import GitError, Tree
+
+    def no_tree(*args, **kwargs):
+        raise GitError("cannot clone: network is down")
+
+    monkeypatch.setattr(Tree, "create", no_tree)
+    out = kit.run(script())
+    assert out.state == "stuck" and "cannot clone: network is down" in out.detail and kit.state()[0] == "stuck"
+
+
+def test_bug_in_tamirhane_itself_is_not_swallowed_but_the_job_is_marked(kit):
+    job = kit.store.create_job(title="t", recipe="toy", base_commit=kit.toy.base, statement=STATEMENT)
+
+    def boom(role_id):
+        raise RuntimeError("bug")
+
+    with pytest.raises(RuntimeError, match="bug"):
+        Orchestrator(kit.rt, kit.store, boom).run(job.id)
+    assert kit.store.job(job.id).state == "stuck"

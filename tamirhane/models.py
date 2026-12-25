@@ -7,6 +7,7 @@ a file of the user's own adds any other endpoint without touching the code.
 
 from __future__ import annotations
 
+import json
 import os
 import tomllib
 from collections.abc import Mapping
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BUILTIN = Path(__file__).parent / "models.toml"
-RUNNERS = ("openai", "claude")
+RUNNERS = ("openai", "claude", "scripted")
 
 
 class ModelError(ValueError):
@@ -32,6 +33,7 @@ class ModelSpec:
     min_interval_s: float = 0.0  # least time between two requests
     extra_body: dict = field(default_factory=dict)  # sent along with every request
     price_per_mtok: tuple[float, float] | None = None  # USD per million input and output tokens, when cost should be counted
+    script: str = ""  # scripted runner only: the JSON file with each role's steps
 
 
 def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
@@ -47,6 +49,9 @@ def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
         raise bad(f"unknown runner {raw['runner']!r}; the runners are: {', '.join(RUNNERS)}")
     if raw["runner"] == "openai" and not str(raw.get("base_url", "")).strip():
         raise bad("an openai runner needs `base_url`")
+    if raw["runner"] == "scripted" and not str(raw.get("script", "")).strip():
+        raise bad("a scripted runner needs `script`, the JSON file with the roles' steps")
+    script = str((source.parent / str(raw["script"])).resolve()) if raw["runner"] == "scripted" else ""
     price = raw.get("price_per_mtok")
     if price is not None and not (isinstance(price, list) and len(price) == 2 and all(isinstance(p, (int, float)) for p in price)):
         raise bad("`price_per_mtok` must be two numbers: [input, output]")
@@ -54,7 +59,7 @@ def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
         return ModelSpec(id=model_id, label=raw["label"].strip(), runner=raw["runner"], model=raw["model"].strip(),
                          base_url=str(raw.get("base_url", "")).strip(), api_key_env=str(raw.get("api_key_env", "")).strip(),
                          min_interval_s=float(raw.get("min_interval_s", 0.0)), extra_body=dict(raw.get("extra_body", {})),
-                         price_per_mtok=(float(price[0]), float(price[1])) if price is not None else None)
+                         price_per_mtok=(float(price[0]), float(price[1])) if price is not None else None, script=script)
     except (TypeError, ValueError) as exc:
         raise bad(str(exc)) from None
 
@@ -86,6 +91,16 @@ def build_runner(spec: ModelSpec, env: Mapping[str, str] | None = None, **option
         return OpenAICompatRunner(base_url=spec.base_url, model=spec.model, api_key=env.get(spec.api_key_env, "").strip() if spec.api_key_env else "",
                                   name=spec.id, min_interval_s=spec.min_interval_s, extra_body=spec.extra_body,
                                   price_per_mtok=spec.price_per_mtok, **options)
+    if spec.runner == "scripted":
+        from tamirhane.llm.scripted import ScriptedRunner
+
+        try:
+            script = json.loads(Path(spec.script).read_text(encoding="utf-8"))
+            if not isinstance(script, dict):
+                raise ValueError("the script must be an object: role id -> list of steps")
+        except (OSError, ValueError) as exc:
+            raise ModelError(f"model {spec.id!r}: cannot use the script {spec.script}: {exc}") from None
+        return ScriptedRunner(script, name=spec.id, model=spec.model)
     try:
         from tamirhane.llm.claude_sdk import ClaudeSdkRunner
     except ImportError as exc:

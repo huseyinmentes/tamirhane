@@ -28,7 +28,7 @@ def test_builtin_models_cover_an_open_endpoint_and_claude():
     models = load_models()
     assert {"gemini-flash-lite", "gemini-flash", "claude-opus", "claude-haiku"} <= set(models)
     for spec in models.values():
-        assert spec.label and spec.model and spec.runner in ("openai", "claude"), spec.id
+        assert spec.label and spec.model and spec.runner in ("openai", "claude"), spec.id  # no script among the built-in ones
         assert (spec.runner == "openai") == bool(spec.base_url), spec.id
     assert models["gemini-flash-lite"].api_key_env == "GEMINI_API_KEY"
     assert models["claude-opus"].model == "claude-opus-5-6" and models["claude-haiku"].model == "claude-haiku-5-5"
@@ -87,3 +87,37 @@ def test_runner_options_can_be_overridden_for_tests():
     transport = httpx.MockTransport(lambda request: httpx.Response(500))
     runner = build_runner(spec, {}, transport=transport, max_retries=0)
     assert runner.max_retries == 0
+
+
+# ---------------------------------------------------------------- a model that is a script
+
+
+def scripted_file(tmp_path, script='{"planner": [{"tool": "submit_plan", "args": {"plan": "p"}}]}', name="demo.json"):
+    (tmp_path / "scripts").mkdir(exist_ok=True)
+    (tmp_path / "scripts" / "demo.json").write_text(script, encoding="utf-8")
+    path = tmp_path / "models.toml"
+    path.write_text(f'[demo]\nlabel = "Demo"\nrunner = "scripted"\nmodel = "script"\nscript = "scripts/{name}"\n', encoding="utf-8")
+    return path
+
+
+def test_scripted_model_plays_a_script_file_next_to_the_model_file(tmp_path):
+    from tamirhane.llm.scripted import ScriptedRunner
+
+    spec = load_models(scripted_file(tmp_path))["demo"]
+    assert spec.script == str(tmp_path / "scripts" / "demo.json")
+    runner = build_runner(spec, {})
+    assert isinstance(runner, ScriptedRunner) and (runner.name, runner.model) == ("demo", "script")
+    assert runner.script["planner"] == [{"tool": "submit_plan", "args": {"plan": "p"}}]
+
+
+def test_scripted_model_needs_a_readable_script(tmp_path):
+    path = tmp_path / "models.toml"
+    path.write_text('[demo]\nlabel = "Demo"\nrunner = "scripted"\nmodel = "script"\n', encoding="utf-8")
+    with pytest.raises(ModelError, match="script"):
+        load_models(path)
+    with pytest.raises(ModelError, match="missing.json"):
+        build_runner(load_models(scripted_file(tmp_path, name="missing.json"))["demo"], {})
+    with pytest.raises(ModelError, match="demo.json"):
+        build_runner(load_models(scripted_file(tmp_path, script="not json"))["demo"], {})
+    with pytest.raises(ModelError, match="demo.json"):
+        build_runner(load_models(scripted_file(tmp_path, script='["a list"]'))["demo"], {})

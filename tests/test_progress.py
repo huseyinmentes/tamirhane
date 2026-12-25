@@ -1,0 +1,55 @@
+from tamirhane.progress import describe
+from tamirhane.store import Event
+
+
+def line(role, kind, data):
+    return describe(Event(seq=1, job_id="j", ts=0.0, role=role, kind=kind, data=data))
+
+
+def test_state_changes_read_like_the_board():
+    assert line("system", "state", {"from": "queued", "to": "planning", "detail": ""}) == "== Planlanıyor"
+    assert line("system", "state", {"from": "fixing", "to": "fixing", "detail": "2. deneme"}) == "== Onarılıyor (2. deneme)"
+    assert line("system", "state", {"from": "gating", "to": "stuck", "detail": "Kodlayıcı işi bıraktı"}) == "== Takıldı: Kodlayıcı işi bıraktı"
+    assert line("system", "state", {"from": "reviewing", "to": "awaiting_approval", "detail": "fine"}) == "== Onayınızı bekliyor: fine"
+
+
+def test_tool_calls_and_results_are_one_line_each():
+    assert line("coder", "tool_call", {"tool": "run_tests", "args": {"files": ["tests/test_x.py"]}}) == \
+        '[Kodlayıcı] run_tests {"files": ["tests/test_x.py"]}'
+    long = line("coder", "tool_call", {"tool": "write_file", "args": {"path": "a.py", "content": "x" * 500}})
+    assert len(long) < 220 and long.endswith("...")
+    assert line("coder", "tool_result", {"tool": "run_tests", "ok": True, "text": "completed in 3 s: 2 tests\nmore"}) == \
+        "[Kodlayıcı]   -> completed in 3 s: 2 tests"
+    assert line("coder", "tool_result", {"tool": "read_file", "ok": False, "text": "error: no such file"}) == \
+        "[Kodlayıcı]   -> error: no such file"
+
+
+def test_only_refusals_of_the_rules_are_shown():
+    assert line("coder", "hook", {"tool": "read_file", "allowed": True, "reason": ""}) is None
+    assert line("coder", "hook", {"tool": "write_file", "allowed": False, "reason": "tests are read-only for the coder"}) == \
+        "[Kodlayıcı] KURAL: write_file reddedildi (tests are read-only for the coder)"
+
+
+def test_gate_and_review_lines():
+    assert line("gate", "gate", {"stage": "repro", "check": {"id": "fails_before", "status": "pass", "reason": ""},
+                                 "repro_tests": ["a::b"]}) == "[Kapı] test bozuk kodda kalıyor: 1 test"
+    assert line("gate", "gate", {"stage": "repro", "check": {"id": "fails_before", "status": "fail", "reason": "repro_passes_on_base"},
+                                 "repro_tests": []}) == "[Kapı] test kabul edilmedi: repro_passes_on_base"
+    passed = {"verdict": "pass", "checks": [{"id": "hygiene", "status": "pass", "reason": ""}], "duration_s": 12.3}
+    assert line("gate", "gate", {"stage": "full", "report": passed}) == "[Kapı] GEÇTİ (12 sn)"
+    failed = {"verdict": "fail", "duration_s": 5.0, "checks": [
+        {"id": "hygiene", "status": "pass", "reason": ""}, {"id": "passes_with_fix", "status": "fail", "reason": "repro_still_fails"}]}
+    assert line("gate", "gate", {"stage": "full", "report": failed}) == "[Kapı] RET: passes_with_fix (repro_still_fails) (5 sn)"
+    assert line("reviewer", "review", {"round": 1, "verdict": "approve", "reasons": "good"}) == "[Gözden geçirici] karar: approve. good"
+
+
+def test_talk_waiting_and_quiet_events():
+    assert line("planner", "message", {"text": "I will look at the parser.\nThen plan."}) == "[Planlayıcı] I will look at the parser. Then plan."
+    assert line("coder", "retry", {"status": 429, "wait_s": 21.5, "text": "quota"}) == "[Kodlayıcı] uç nokta bekletiyor (429), 22 sn sonra yeniden"
+    assert line("coder", "error", {"status": 400, "text": "bad request"}) == "[Kodlayıcı] uç nokta hatası (400): bad request"
+    assert line("coder", "result", {"stop": "submitted", "submission": {}, "error": "", "usage": {}}) is None
+    assert line("coder", "result", {"stop": "max_turns", "submission": None, "error": "", "usage": {}}) == "[Kodlayıcı] teslim etmeden durdu: max_turns"
+    for kind in ("usage", "prompt", "outcome", "patch"):
+        assert line("coder", kind, {"text": "x"}) is None
+    assert line("system", "note", {"code": "no_plan", "stop": "gave_up"}) == "not: no_plan"
+    assert line("someone", "unheard_of", {"a": 1}) is None
