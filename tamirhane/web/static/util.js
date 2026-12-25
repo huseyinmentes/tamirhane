@@ -43,9 +43,11 @@ export const post = (path, body) =>
 
 const number = new Intl.NumberFormat("tr-TR");
 const oneDecimal = new Intl.NumberFormat("tr-TR", {maximumFractionDigits: 1});
+const money = new Intl.NumberFormat("tr-TR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const clock = new Intl.DateTimeFormat("tr-TR", {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
 
 export const count = (n) => number.format(n);
+export const usd = (n) => `${money.format(n)} USD`;
 
 export function tokens(n) {
   if (n >= 1_000_000) return `${oneDecimal.format(n / 1_000_000)} milyon`;

@@ -400,7 +400,7 @@ def render_markdown(result: dict) -> str:
     summary = result["summary"]
     lines = _measured_stale(summary) if summary.get("stale") else _measured(summary)
     for arm_id, arm in summary["arms"].items():
-        cost = f", {arm['cost_usd']:.2f} USD ({arm['cost_known_runs']} koşuda biliniyor)" if arm["cost_usd"] is not None else ""
+        cost = f", {f'{arm['cost_usd']:.2f}'.replace('.', ',')} USD ({arm['cost_known_runs']} koşuda biliniyor)" if arm["cost_usd"] is not None else ""
         lines.append(f"- `{arm_id}`: {arm['seconds'] / 60:.0f} dakika, {arm['requests']} istek, "
                      f"{arm['input_tokens']} giriş + {arm['output_tokens']} çıkış token{cost}.")
     broken = {arm_id: arm["errors"] for arm_id, arm in summary["arms"].items() if arm["errors"]}

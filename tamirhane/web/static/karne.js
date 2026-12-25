@@ -1,7 +1,7 @@
 // The report card: what was measured, read from the files under data/.
 
 import {CHECK, askedAfterwards, reasonText} from "./labels.js";
-import {api, count, duration, h, tokens} from "./util.js";
+import {api, count, duration, h, tokens, usd} from "./util.js";
 
 const KIND = {
   good: {name: "Gerçek onarım", must: "geçmeli"},
@@ -181,9 +181,9 @@ function run(one, models) {
         h("td", null, s.asked ? `${count(s.asked.stopped_wrong)}*` : s.false_done_stopped == null ? "" : count(s.false_done_stopped)),
         stale ? null : h("td", null, s.asked ? `${count(s.asked.stopped_right)}*` : s.correct_done_lost == null ? "" : count(s.correct_done_lost)),
         h("td", null, count(s.stuck)),
-        h("td", null, duration(s.seconds)),
-        h("td", null, tokens(s.input_tokens + s.output_tokens),
-          s.cost_usd != null ? h("span", {class: "sub"}, `yaklaşık ${s.cost_usd.toFixed(2)} USD`) : null)))))),
+        h("td", {class: "amount"}, duration(s.seconds)),
+        h("td", {class: "amount"}, tokens(s.input_tokens + s.output_tokens),
+          s.cost_usd != null ? h("span", {class: "sub"}, `yaklaşık ${usd(s.cost_usd)}`) : null)))))),
     gateNotes(arms, stale, models),
     tasks.length ? h("div", {class: "matrix-wrap"}, matrix(arms, tasks, byKey, models)) : null);
 }

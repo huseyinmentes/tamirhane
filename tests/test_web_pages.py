@@ -95,6 +95,12 @@ def test_the_report_card_has_every_measurement_and_opens_its_runs(base):
     assert "Ölçümün sonucu" in words(opened["main"]) and opened["menu"] == ["karne"]
 
 
+def test_money_is_written_the_turkish_way_on_every_page(base):
+    for address in ("#/", "#/is/54951c0aeb", "#/karne"):
+        amounts = re.findall(r"\S+(?= USD)", words(visit(base, address)["main"]))
+        assert amounts and all(re.fullmatch(r"[\d.]+,\d\d", amount) for amount in amounts), (address, amounts)
+
+
 def test_code_in_a_title_is_shown_as_code(base):
     job_id = "54951c0aeb"  # Fix non-ASCII digit handling in `parse_day()` (#1595)
     board, evidence, backstage = (visit(base, address) for address in ("#/", f"#/is/{job_id}", f"#/is/{job_id}/perde-arkasi"))

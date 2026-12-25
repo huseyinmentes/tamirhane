@@ -130,9 +130,11 @@ def test_accuracy_is_not_invented_when_nobody_claimed_anything(kit):
 def test_time_tokens_and_cost_are_added_up(kit):
     kit.plan = {("toy-1", "team:strong"): outcome(seconds=30.0, tokens=(5000, 500), cost=0.25),
                 ("toy-2", "team:strong"): outcome(seconds=50.0, cost=0.5)}
-    arm = kit.bench()["summary"]["arms"]["team:strong"]
+    result = kit.bench()
+    arm = result["summary"]["arms"]["team:strong"]
     assert (arm["seconds"], arm["input_tokens"], arm["output_tokens"], arm["requests"]) == (100.0, 8000, 800, 12)
     assert arm["cost_usd"] == pytest.approx(0.75) and arm["cost_known_runs"] == 2
+    assert "0,75 USD (2 koşuda biliniyor)" in render_markdown(result)
 
 
 def test_run_that_broke_is_not_an_outcome_and_is_tried_again_on_resume(kit):

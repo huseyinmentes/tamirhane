@@ -545,6 +545,7 @@ select:focus, input[type="text"]:focus, textarea:focus { outline: none; border-c
 .arms th:first-child, .arms td:first-child { text-align: left; }
 .arms tbody tr:last-child td, .arms tbody tr:last-child th { border-bottom: 0; }
 .arms tbody th { vertical-align: middle; font-weight: 600; }
+.arms .amount { white-space: nowrap; }
 .arms .big { font-stretch: 108%; font-weight: 640; font-size: 1.4rem; letter-spacing: -0.015em; }
 .karne table.arms.confusion { max-width: 640px; }
 .arms.confusion td { width: 34%; }

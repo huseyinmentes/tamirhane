@@ -19,6 +19,6 @@ Kapısız: kodlayıcının (ya da tek ajanın) ilk "bitti" dediği andaki deği�
 - `team:claude-haiku-4-5`: Kapıya ilk gelişte sorulan iş: 14; geçen: 14; geçemeyen yanlış onarım: 0; geçemeyen doğru onarım: 0.
 - `solo+gate:claude-haiku-4-5`: Kapıya ilk gelişte sorulan iş: 15; geçen: 12; geçemeyen yanlış onarım: 1; geçemeyen doğru onarım: 2. Geçememe nedenleri: var olan testler kaldırılmış (2), test onarımla da kalıyor (1).
 - `solo:claude-haiku-4-5`: Kapıya sonradan sorulan iş: 18; geçen: 9; geçemeyen yanlış onarım: 3; geçemeyen doğru onarım: 6. Geçememe nedenleri: hatayı yakalayan test yok (7), test onarımla da kalıyor (1), test onarılmamış kodda da geçiyor (1).
-- `team:claude-haiku-4-5`: 279 dakika, 1826 istek, 40279977 giriş + 827718 çıkış token, 12.86 USD (20 koşuda biliniyor).
-- `solo+gate:claude-haiku-4-5`: 223 dakika, 1184 istek, 55678052 giriş + 582761 çıkış token, 11.07 USD (20 koşuda biliniyor).
-- `solo:claude-haiku-4-5`: 148 dakika, 934 istek, 36097917 giriş + 491288 çıkış token, 8.25 USD (20 koşuda biliniyor).
+- `team:claude-haiku-4-5`: 279 dakika, 1826 istek, 40279977 giriş + 827718 çıkış token, 12,86 USD (20 koşuda biliniyor).
+- `solo+gate:claude-haiku-4-5`: 223 dakika, 1184 istek, 55678052 giriş + 582761 çıkış token, 11,07 USD (20 koşuda biliniyor).
+- `solo:claude-haiku-4-5`: 148 dakika, 934 istek, 36097917 giriş + 491288 çıkış token, 8,25 USD (20 koşuda biliniyor).

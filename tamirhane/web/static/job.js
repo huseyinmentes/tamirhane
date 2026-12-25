@@ -3,7 +3,7 @@
 import {fact, modelName, origin, tone} from "./board.js";
 import {changed, diff} from "./diff.js";
 import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, examplePart, exampleTrouble, reasonText, stateText} from "./labels.js";
-import {ApiError, api, count, duration, expandable, h, inline, plain, post, prose, tokens, when} from "./util.js";
+import {ApiError, api, count, duration, expandable, h, inline, plain, post, prose, tokens, usd, when} from "./util.js";
 
 function found(check) {
   // One line of what the gate actually saw, when there is something worth saying.
@@ -223,7 +223,7 @@ function spend(page) {
         h("tr", null, h("td", null, ROLE[role] || role), h("td", null, count(usage.requests)), h("td", null, tokens(usage.input_tokens + usage.output_tokens))))),
       h("tfoot", null, h("tr", null, h("td", null, "Toplam"), h("td", null, count(total.requests)), h("td", null, tokens(total.input_tokens + total.output_tokens))))),
     h("p", {class: "small"}, seconds != null ? `Süre: ${duration(seconds)}. ` : "",
-      total.cost_usd != null ? `Yaklaşık ${total.cost_usd.toFixed(2)} USD (liste fiyatıyla tahmin; plan girişiyle fatura değildir). ` : "",
+      total.cost_usd != null ? `Yaklaşık ${usd(total.cost_usd)} (liste fiyatıyla tahmin; plan girişiyle fatura değildir). ` : "",
       page.job.refusals ? `Kurallar ${count(page.job.refusals)} çağrıyı durdurdu.` : ""));
 }
 

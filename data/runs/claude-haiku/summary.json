@@ -18,9 +18,11 @@
     "accuracy": 1.0
    },
    "asked": null,
+   "at_first": null,
    "stuck": 0,
    "resolved": 20,
    "false_done_stopped": 0,
+   "false_done_passed_at_first": 0,
    "correct_done_lost": 0,
    "seconds": 10097.1,
    "input_tokens": 11772234,
@@ -56,9 +58,11 @@
      "repro_passes_on_base": 1
     }
    },
+   "at_first": null,
    "stuck": 1,
    "resolved": 19,
    "false_done_stopped": null,
+   "false_done_passed_at_first": null,
    "correct_done_lost": null,
    "seconds": 2068.18,
    "input_tokens": 4849614,
