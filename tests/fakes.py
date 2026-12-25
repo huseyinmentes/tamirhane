@@ -19,6 +19,9 @@ class FakeRunner:
         # run label -> statuses for the next runs with that label, e.g. {"fails-before": ["timeout"]}
         self.run_status: dict[str, list[str]] = {}
         self.timeouts: dict[str, int | None] = {}  # run label -> time limit asked for in the last run with that label
+        # Two checks of one name in a file: False, the later one replaces the earlier (a Python module); True, both
+        # run and the second is reported as "name #2", the way tamirhane.junit numbers a repeated id (node:test).
+        self.number_repeats = False
 
     def labels(self) -> list[str]:
         return [label for label, _ in self.calls]
@@ -33,6 +36,7 @@ class FakeRunner:
         flipped = harness.is_file() and "pass_all" in harness.read_text().split()
         check_files = list(files) if files else sorted(p.relative_to(tree.path).as_posix() for p in tree.path.glob("checks/test_*.txt"))
         results: dict[str, str] = {}
+        seen: dict[str, int] = {}
         for rel in check_files:
             path = tree.path / rel
             if not path.exists():
@@ -42,6 +46,9 @@ class FakeRunner:
                     continue
                 name, key, expected = line.split()
                 test_id = f"{Path(rel).stem}::{name}"
+                seen[test_id] = seen.get(test_id, 0) + 1
+                if self.number_repeats and seen[test_id] > 1:
+                    test_id = f"{test_id} #{seen[test_id]}"
                 status = "pass" if flipped or settings.get(key) == expected else "fail"
                 if self.script.get(test_id):
                     status = self.script[test_id].pop(0)

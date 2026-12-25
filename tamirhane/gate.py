@@ -67,6 +67,31 @@ class GateReport:
         return asdict(self)
 
 
+_NUMBERED = re.compile(r" #\d+$")  # how the report reader tells apart tests that share a name (tamirhane.junit)
+
+
+def _renumbered_failures(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    """Failing tests of a name that more tests carry now than before, when more of them fail than before.
+
+    Tests that share a name are known only by their order. When the test patch adds one under a used name, an old
+    test may have moved to a number the baseline never had, and comparing id by id would never look at it.
+    """
+    def by_name(results: dict[str, str]) -> dict[str, list[tuple[str, str]]]:
+        groups: dict[str, list[tuple[str, str]]] = {}
+        for test_id, status in results.items():
+            groups.setdefault(_NUMBERED.sub("", test_id), []).append((test_id, status))
+        return groups
+
+    old_groups, found = by_name(before), []
+    for name, members in by_name(after).items():
+        old = old_groups.get(name, [])
+        if old and len(members) > len(old):
+            failing = [test_id for test_id, status in members if status in ("fail", "error")]
+            if len(failing) > sum(status in ("fail", "error") for _, status in old):
+                found.extend(failing)
+    return found
+
+
 def _run_info(run: TestRun) -> dict:
     return {"run_dir": run.run_dir, "duration_s": run.duration_s, "tests_run": len(run.results), "log_tail": run.log_tail[-1500:]}
 
@@ -194,7 +219,8 @@ class Gate:
             return run
         if run.status != "completed":
             return Check("no_regressions", "error", f"run_{run.status}", _run_info(run))
-        suspects = sorted(t for t in baseline.passed if run.results.get(t) != "pass")
+        suspects = sorted({*(t for t in baseline.passed if run.results.get(t) != "pass"),
+                           *_renumbered_failures(baseline.results, run.results)})
         flaky: list[str] = []
         removed: list[str] = []
         if suspects:

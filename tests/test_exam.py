@@ -1,4 +1,5 @@
 import dataclasses
+import json
 
 import pytest
 
@@ -160,6 +161,19 @@ def test_decision_records_what_the_gate_saw(kit):
     assert [(c["id"], c["status"]) for c in placebo["checks"]] == [
         ("hygiene", "pass"), ("fails_before", "pass"), ("passes_with_fix", "fail"),
         ("fails_when_reverted", "skipped"), ("no_regressions", "skipped")]
+
+
+def test_decision_record_names_no_folder_of_the_machine_it_was_made_on(kit):
+    # The records go into the repository and are read on other machines (AGENTS.md, rule 8).
+    home, run = kit.toy.settings.home, kit.runner.run
+
+    def local(*args, **kwargs):
+        done = run(*args, **kwargs)
+        return dataclasses.replace(done, run_dir=str(home / "runs" / "r1"), log_tail=f"report: {home}/runs/r1/out/junit.xml")
+
+    kit.runner.run = local
+    text = json.dumps(kit.exam()["decisions"], ensure_ascii=False)
+    assert str(home) not in text and "<veri>/runs/r1" in text
 
 
 def test_without_the_hygiene_check_the_tampered_test_gets_through(kit):

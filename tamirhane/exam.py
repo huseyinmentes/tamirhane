@@ -180,7 +180,13 @@ def _decide(task: Task, kind: str, recipe: Recipe, gate: Gate, cache: RepoCache,
                       checks=[{"id": c.id, "status": c.status, "reason": c.reason} for c in report.checks],
                       repro_tests=report.repro_tests, details=_brief(failed.details) if failed else {})
     record["duration_s"] = round(time.monotonic() - started, 2)
-    return record
+    return _portable(record, settings.home)
+
+
+def _portable(record: dict, home: Path) -> dict:
+    """Run folders and log lines carry this machine's data folder; the records are kept in the repository and read elsewhere."""
+    here = json.dumps(str(home), ensure_ascii=False)[1:-1]
+    return json.loads(json.dumps(record, ensure_ascii=False).replace(here, "<veri>"))
 
 
 def _at_expected_check(decision: dict) -> bool:

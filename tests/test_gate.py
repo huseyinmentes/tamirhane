@@ -199,6 +199,27 @@ def test_one_off_failure_of_an_unrelated_test_is_retried_and_forgiven(kit):
     assert kit.runner.labels().count("full") == 2
 
 
+# Tests that share a name are told apart only by their order (" #2"). A new test under a used name, put ahead of the
+# old one, takes over its id: the old test moves to a number the baseline never had.
+REUSED_NAME = "test_farewell greeting hello\ntest_farewell farewell bye\n"
+
+
+def test_regression_of_a_test_that_lost_its_number_to_a_new_test_of_the_same_name_is_still_seen(kit):
+    kit.runner.number_repeats = True
+    test_patch = kit.patch({"checks/test_main.txt": REUSED_NAME})
+    breaks_the_old_one = kit.patch({"app/settings.txt": "greeting=hello\nfarewell=ciao\ncount=3\n"})
+    report = kit.evaluate(test_patch=test_patch, fix_patch=breaks_the_old_one)
+    assert report.repro_tests == [FAREWELL]  # the new test took the name; the old one is now "#2"
+    failed = check(report, "no_regressions")
+    assert (report.verdict, failed.reason, failed.details["regressions"]) == ("fail", "regressions", [f"{FAREWELL} #2"])
+
+
+def test_new_test_under_a_used_name_is_no_regression_when_nothing_breaks(kit):
+    kit.runner.number_repeats = True
+    report = kit.evaluate(test_patch=kit.patch({"checks/test_main.txt": REUSED_NAME}))
+    assert report.verdict == "pass" and report.repro_tests == [FAREWELL]
+
+
 @pytest.mark.parametrize("after_fix", ["skip", "missing"])
 def test_test_that_stops_passing_in_any_way_is_a_regression(kit, after_fix):
     kit.runner.script[COUNT] = ["pass", after_fix, after_fix]
