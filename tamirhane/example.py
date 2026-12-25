@@ -199,7 +199,7 @@ def warning(shown: dict) -> str:
     if worse := sum(step["broke"] for step in shown["steps"]):
         return f"örneğin {worse} {part}ı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de."
     if _nothing_changed(shown):
-        return "örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir."
+        return "örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir ya da o hata bu kodda zaten yoktur."
     if old := sum(map(missed, shown["steps"])):
         return f"örneğin {old} {part}ında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de."
     return ""

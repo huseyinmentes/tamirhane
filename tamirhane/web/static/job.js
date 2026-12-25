@@ -93,6 +93,8 @@ function hidden(page) {
 
 // How many statements of the report's example carry this sign: "broke" or "missed".
 const signed = (page, sign) => (page.example ? page.example.steps.filter((step) => step[sign]).length : 0);
+// The example ran, and the change left every answer as it was: it does not touch the reported bug, or the bug was gone already.
+const unmoved = (page) => !!page.example && !page.example.error && page.example.steps.length > 0 && !page.example.steps.some((step) => step.changed);
 
 function said(text) {
   if (text == null) return h("p", {class: "muted"}, "Buraya gelinmedi.");
@@ -119,7 +121,7 @@ function example(page) {
   const old = signed(page, "missed");
   let warning = null;
   if (worse) warning = `Örneğin ${count(worse)} ${part}ı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
-  else if (!error && steps.length && !steps.some((step) => step.changed)) warning = "Örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir.";
+  else if (unmoved(page)) warning = "Örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir ya da o hata bu kodda zaten yoktur.";
   else if (old) warning = `Örneğin ${count(old)} ${part}ında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.`;
   return h("section", {class: "proof example", "aria-labelledby": "example-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "example-title"}, "Kaydın kendi örneği"),
@@ -263,6 +265,7 @@ function decide(page, reload) {
       h("p", null, words),
       job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
       signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} ${examplePart(page.example)} artık hata veriyor. Önce o bölüme bakın.`) : null,
+      unmoved(page) ? h("p", {class: "warning"}, "Kaydın kendi örneğinde hiçbir yanıt değişmedi: onarım o hataya dokunmuyor olabilir ya da hata bu kodda zaten yoktur. Önce o bölüme bakın.") : null,
       signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} ${examplePart(page.example)} hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},

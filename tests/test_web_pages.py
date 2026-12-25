@@ -135,6 +135,23 @@ def test_an_example_of_whole_programs_is_told_as_programs_and_a_long_one_is_fold
     assert "2 programı yanıt verdi" in words(backstage["main"])
 
 
+def test_the_decision_says_that_the_change_moved_no_answer_of_the_report(tmp_path):
+    """Seen in the measurement: all five needless repairs that came through the gate left every answer as it was."""
+    same = {"code": "count(2)", "before": "2\n", "after": "2\n", "changed": False, "broke": False}
+    store, told = Store(tmp_path / "events.db"), {}
+    for name, steps, error in (("same", [same, same], ""), ("moved", [same, {**same, "before": "3\n", "changed": True}], ""), ("did not run", [], "timeout")):
+        job = store.create_job(title=name, recipe="toy", base_commit="abc", statement="It counts wrong.", mode="team", config={"model": "strong"})
+        store.add(job.id, "system", "patch", {"kind": "fix", "diff": "FIX-DIFF", "files": ["app/count.py"]})
+        store.add(job.id, "system", "example", {"steps": steps, "error": error})
+        store.set_state(job.id, "awaiting_approval", "")
+        told[name] = job.id
+    with served(app_of(tmp_path, store)) as base:
+        for name, job_id in told.items():
+            decision, = (part for part in every(sound(visit(base, f"#/is/{job_id}"))["main"], "section") if "Karar sizin" in words(part))
+            assert ("hiçbir yanıt değişmedi" in words(decision)) == (name == "same"), name
+            assert "Onayla" in words(decision)  # it warns; the decision stays with the person
+
+
 def test_both_objections_to_a_test_are_told_with_who_raised_them(tmp_path):
     store = Store(tmp_path / "events.db")
     job = store.create_job(title="Fix the count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="team", config={"model": "strong"})
