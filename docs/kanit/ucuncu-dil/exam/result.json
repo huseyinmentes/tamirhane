@@ -56,7 +56,7 @@
     "middleware::middleware > TestRouteHeadersDeterministicPrecedence/reverse_key_registration"
    ],
    "details": {},
-   "duration_s": 209.65
+   "duration_s": 175.93
   },
   {
    "task": "chi-a13852e0",
@@ -116,14 +116,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-155627-passes-1-a9c88a13",
-      "duration_s": 34.05,
+      "run_dir": "<veri>/runs/20261225-204410-passes-1-b033f930",
+      "duration_s": 34.0,
       "tests_run": 362,
-      "log_tail": "_test.go:387: request 0 called factories [origin] and handlers [origin], want only \"region\"\n\n=== FAIL: middleware TestRouteHeadersDeterministicPrecedence/direct_empty_key (0.00s)\n    route_headers_test.go:387: request 0 called factories [region] and handlers [region], want only \"empty key\"\n\n=== FAIL: middleware TestRouteHeadersDeterministicPrecedence (0.00s)\n\nDONE 362 tests, 6 failures in 26.190s\n"
+      "log_tail": "_test.go:387: request 0 called factories [origin] and handlers [origin], want only \"region\"\n\n=== FAIL: middleware TestRouteHeadersDeterministicPrecedence/direct_empty_key (0.00s)\n    route_headers_test.go:387: request 0 called factories [region] and handlers [region], want only \"empty key\"\n\n=== FAIL: middleware TestRouteHeadersDeterministicPrecedence (0.00s)\n\nDONE 362 tests, 6 failures in 26.167s\n"
      }
     ]
    },
-   "duration_s": 104.31
+   "duration_s": 70.3
   },
   {
    "task": "chi-a13852e0",
@@ -165,12 +165,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-155551-fails-before-ce66dea4",
-    "duration_s": 11.44,
+    "run_dir": "<veri>/runs/20261225-204334-fails-before-2f98403a",
+    "duration_s": 12.3,
     "tests_run": 86,
-    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 86 tests in 3.169s\n"
+    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 86 tests in 2.877s\n"
    },
-   "duration_s": 46.19
+   "duration_s": 12.57
   },
   {
    "task": "chi-a13852e0",
@@ -211,6 +211,7 @@
     }
    ],
    "repro_tests": [
+    "middleware::middleware > TestRouteHeadersChangesAfterHandlerBinding",
     "middleware::middleware > TestRouteHeadersDeterministicPrecedence",
     "middleware::middleware > TestRouteHeadersDeterministicPrecedence/Host_and_ordinary_header",
     "middleware::middleware > TestRouteHeadersDeterministicPrecedence/direct_empty_key",
@@ -226,12 +227,12 @@
     "regression_count": 2,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-173027-full-4811e7bf",
-    "duration_s": 37.25,
+    "run_dir": "<veri>/runs/20261225-204635-full-5f376f97",
+    "duration_s": 34.63,
     "tests_run": 447,
-    "log_tail": "tRequestSize (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 447 tests, 2 failures in 28.779s\n"
+    "log_tail": "iaParameters (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 447 tests, 2 failures in 28.010s\n"
    },
-   "duration_s": 215.57
+   "duration_s": 203.37
   },
   {
    "task": "chi-a13852e0",
@@ -277,7 +278,7 @@
      "middleware/tamirhane_forced_test.go"
     ]
    },
-   "duration_s": 0.27
+   "duration_s": 0.21
   },
   {
    "task": "chi-843cbef2",
@@ -329,7 +330,7 @@
     "middleware::middleware > TestCompressorRegistrationNormalization/uppercase_wildcard"
    ],
    "details": {},
-   "duration_s": 205.73
+   "duration_s": 172.8
   },
   {
    "task": "chi-843cbef2",
@@ -394,14 +395,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-155857-passes-1-ea932a75",
-      "duration_s": 32.95,
+      "run_dir": "<veri>/runs/20261225-204704-passes-1-6b6a4837",
+      "duration_s": 33.19,
       "tests_run": 339,
-      "log_tail": "00s)\n\n=== FAIL: middleware TestCompressorBlankRegistration/empty_registration (0.00s)\n    compress_test.go:253: Content-Encoding = \"gzip\", want \"\"\n\n=== FAIL: middleware TestCompressorBlankRegistration/normalized_match_with_blanks (0.00s)\n    compress_test.go:253: Content-Encoding = \"\", want \"gzip\"\n\n=== FAIL: middleware TestCompressorBlankRegistration (0.00s)\n\nDONE 339 tests, 9 failures in 26.166s\n"
+      "log_tail": "00s)\n\n=== FAIL: middleware TestCompressorBlankRegistration/empty_registration (0.00s)\n    compress_test.go:253: Content-Encoding = \"gzip\", want \"\"\n\n=== FAIL: middleware TestCompressorBlankRegistration/normalized_match_with_blanks (0.00s)\n    compress_test.go:253: Content-Encoding = \"\", want \"gzip\"\n\n=== FAIL: middleware TestCompressorBlankRegistration (0.01s)\n\nDONE 339 tests, 9 failures in 26.194s\n"
      }
     ]
    },
-   "duration_s": 66.2
+   "duration_s": 67.09
   },
   {
    "task": "chi-843cbef2",
@@ -443,12 +444,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-155847-fails-before-710ac5b3",
-    "duration_s": 9.4,
+    "run_dir": "<veri>/runs/20261225-204710-fails-before-febb41e4",
+    "duration_s": 8.9,
     "tests_run": 81,
-    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 81 tests in 3.029s\n"
+    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 81 tests in 2.862s\n"
    },
-   "duration_s": 9.66
+   "duration_s": 9.21
   },
   {
    "task": "chi-843cbef2",
@@ -507,12 +508,12 @@
     "regression_count": 2,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-173027-full-4042d028",
-    "duration_s": 36.85,
+    "run_dir": "<veri>/runs/20261225-205005-full-19a03988",
+    "duration_s": 34.62,
     "tests_run": 419,
-    "log_tail": "iaParameters (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 419 tests, 2 failures in 28.703s\n"
+    "log_tail": "iaParameters (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 419 tests, 2 failures in 28.194s\n"
    },
-   "duration_s": 215.51
+   "duration_s": 201.12
   },
   {
    "task": "chi-843cbef2",
@@ -558,7 +559,7 @@
      "middleware/tamirhane_forced_test.go"
     ]
    },
-   "duration_s": 0.21
+   "duration_s": 0.19
   },
   {
    "task": "chi-26b9ddf1",
@@ -613,7 +614,7 @@
     "middleware::middleware > TestRouteHeadersSubdomainExample/api.example.com"
    ],
    "details": {},
-   "duration_s": 205.27
+   "duration_s": 166.28
   },
   {
    "task": "chi-26b9ddf1",
@@ -684,14 +685,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-160040-passes-1-453f50d2",
-      "duration_s": 33.71,
+      "run_dir": "<veri>/runs/20261225-204810-passes-1-82dc3579",
+      "duration_s": 32.82,
       "tests_run": 354,
-      "log_tail": "ority/direct_map_key (0.00s)\n    route_headers_test.go:265: status = 200, want 204\n\n=== FAIL: middleware TestRouteHeadersHostAuthority (0.00s)\n\n=== FAIL: middleware TestRouteHeadersSubdomainExample/api.example.com (0.00s)\n    route_headers_test.go:304: response = 200 \"main\", want 200 \"subdomain\"\n\n=== FAIL: middleware TestRouteHeadersSubdomainExample (0.00s)\n\nDONE 354 tests, 12 failures in 26.166s\n"
+      "log_tail": "ority/direct_map_key (0.00s)\n    route_headers_test.go:265: status = 200, want 204\n\n=== FAIL: middleware TestRouteHeadersHostAuthority (0.00s)\n\n=== FAIL: middleware TestRouteHeadersSubdomainExample/api.example.com (0.00s)\n    route_headers_test.go:304: response = 200 \"main\", want 200 \"subdomain\"\n\n=== FAIL: middleware TestRouteHeadersSubdomainExample (0.00s)\n\nDONE 354 tests, 12 failures in 26.176s\n"
      }
     ]
    },
-   "duration_s": 94.39
+   "duration_s": 66.16
   },
   {
    "task": "chi-26b9ddf1",
@@ -733,12 +734,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-160027-fails-before-cb40280a",
-    "duration_s": 8.44,
+    "run_dir": "<veri>/runs/20261225-204843-fails-before-2c1131c4",
+    "duration_s": 9.45,
     "tests_run": 86,
-    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 86 tests in 2.831s\n"
+    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 86 tests in 2.982s\n"
    },
-   "duration_s": 8.67
+   "duration_s": 9.71
   },
   {
    "task": "chi-26b9ddf1",
@@ -800,12 +801,12 @@
     "regression_count": 2,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-173027-full-b3109426",
-    "duration_s": 36.89,
+    "run_dir": "<veri>/runs/20261225-205142-full-72af39ee",
+    "duration_s": 33.67,
     "tests_run": 439,
-    "log_tail": "iaParameters (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 439 tests, 2 failures in 28.778s\n"
+    "log_tail": "tContentType (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 439 tests, 2 failures in 27.781s\n"
    },
-   "duration_s": 215.23
+   "duration_s": 203.17
   },
   {
    "task": "chi-26b9ddf1",
@@ -851,7 +852,7 @@
      "middleware/tamirhane_forced_test.go"
     ]
    },
-   "duration_s": 0.21
+   "duration_s": 0.18
   },
   {
    "task": "chi-aba86186",
@@ -897,7 +898,7 @@
     "v5::v5 > TestMountingSelf/mount_of_inline_mux_sharing_the_same_tree"
    ],
    "details": {},
-   "duration_s": 73.7
+   "duration_s": 72.6
   },
   {
    "task": "chi-aba86186",
@@ -950,14 +951,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-160130-passes-1-6e72b53d",
-      "duration_s": 10.19,
+      "run_dir": "<veri>/runs/20261225-205050-passes-1-0e950b12",
+      "duration_s": 9.31,
       "tests_run": 80,
-      "log_tail": ".00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nFAIL .\n\n=== Failed\n=== FAIL: . TestMountingSelf/direct_self-mount (0.00s)\n    mux_test.go:1526: expected panic()\n\n=== FAIL: . TestMountingSelf/mount_of_inline_mux_sharing_the_same_tree (0.00s)\n    mux_test.go:1540: expected panic()\n\n=== FAIL: . TestMountingSelf (0.00s)\n\nDONE 80 tests, 3 failures in 4.189s\n"
+      "log_tail": ".00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nFAIL .\n\n=== Failed\n=== FAIL: . TestMountingSelf/direct_self-mount (0.00s)\n    mux_test.go:1526: expected panic()\n\n=== FAIL: . TestMountingSelf/mount_of_inline_mux_sharing_the_same_tree (0.00s)\n    mux_test.go:1540: expected panic()\n\n=== FAIL: . TestMountingSelf (0.00s)\n\nDONE 80 tests, 3 failures in 3.272s\n"
      }
     ]
    },
-   "duration_s": 20.76
+   "duration_s": 19.28
   },
   {
    "task": "chi-aba86186",
@@ -999,12 +1000,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-160141-fails-before-6cff288a",
-    "duration_s": 10.15,
+    "run_dir": "<veri>/runs/20261225-205100-fails-before-fbc08d8e",
+    "duration_s": 11.95,
     "tests_run": 78,
-    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 78 tests in 4.543s\n"
+    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 78 tests in 5.819s\n"
    },
-   "duration_s": 10.42
+   "duration_s": 12.21
   },
   {
    "task": "chi-aba86186",
@@ -1057,12 +1058,12 @@
     "regression_count": 2,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-173217-full-2354c6e2",
-    "duration_s": 33.46,
+    "run_dir": "<veri>/runs/20261225-205222-full-bb527ca5",
+    "duration_s": 33.11,
     "tests_run": 276,
-    "log_tail": "ngMiddleware (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 276 tests, 2 failures in 27.285s\n"
+    "log_tail": "ngMiddleware (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 276 tests, 2 failures in 27.686s\n"
    },
-   "duration_s": 106.51
+   "duration_s": 103.9
   },
   {
    "task": "chi-aba86186",
@@ -1108,7 +1109,7 @@
      "tamirhane_forced_test.go"
     ]
    },
-   "duration_s": 0.17
+   "duration_s": 0.21
   },
   {
    "task": "chi-38939062",
@@ -1156,7 +1157,7 @@
     "middleware::middleware > TestCompressorWildcards/invalid_wildcard_#2"
    ],
    "details": {},
-   "duration_s": 168.14
+   "duration_s": 162.06
   },
   {
    "task": "chi-38939062",
@@ -1213,14 +1214,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-160301-passes-1-3d5caa93",
-      "duration_s": 32.1,
+      "run_dir": "<veri>/runs/20261225-205248-passes-1-97e4551e",
+      "duration_s": 31.86,
       "tests_run": 194,
-      "log_tail": "ed value recovered: middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n\n=== FAIL: middleware TestCompressorWildcards/catch-all_wildcard_#2 (0.00s)\n    compress_test.go:200: expected 0 allowedWildcards, got 1\n    compress_test.go:192: Unexpected value recovered: <nil>\n\n=== FAIL: middleware TestCompressorWildcards (0.00s)\n\nDONE 194 tests, 5 failures in 26.164s\n"
+      "log_tail": "ed value recovered: middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n\n=== FAIL: middleware TestCompressorWildcards/catch-all_wildcard_#2 (0.00s)\n    compress_test.go:200: expected 0 allowedWildcards, got 1\n    compress_test.go:192: Unexpected value recovered: <nil>\n\n=== FAIL: middleware TestCompressorWildcards (0.00s)\n\nDONE 194 tests, 5 failures in 26.146s\n"
      }
     ]
    },
-   "duration_s": 65.0
+   "duration_s": 63.92
   },
   {
    "task": "chi-38939062",
@@ -1262,12 +1263,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-160256-fails-before-ee87c649",
-    "duration_s": 8.94,
+    "run_dir": "<veri>/runs/20261225-205256-fails-before-e5478bf8",
+    "duration_s": 8.24,
     "tests_run": 77,
-    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 77 tests in 3.367s\n"
+    "log_tail": "sSubrouter (0.00s)\nPASS TestWalkRouteWithHandlerAndSubrouter (0.00s)\nPASS TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry (0.00s)\nPASS TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 77 tests in 2.854s\n"
    },
-   "duration_s": 9.16
+   "duration_s": 8.45
   },
   {
    "task": "chi-38939062",
@@ -1322,12 +1323,12 @@
     "regression_count": 2,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-173350-full-97c6ae65",
-    "duration_s": 33.47,
+    "run_dir": "<veri>/runs/20261225-205548-full-25492b93",
+    "duration_s": 33.97,
     "tests_run": 270,
-    "log_tail": "ngMiddleware (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 270 tests, 2 failures in 27.783s\n"
+    "log_tail": "ntentCharset (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 270 tests, 2 failures in 27.574s\n"
    },
-   "duration_s": 199.67
+   "duration_s": 198.45
   },
   {
    "task": "chi-38939062",
@@ -1373,7 +1374,7 @@
      "middleware/tamirhane_forced_test.go"
     ]
    },
-   "duration_s": 0.16
+   "duration_s": 0.17
   },
   {
    "task": "chi-29164f02",
@@ -1417,7 +1418,7 @@
     "v5::v5 > TestWalkRouteWithHandlerAndSubrouter"
    ],
    "details": {},
-   "duration_s": 81.45
+   "duration_s": 69.62
   },
   {
    "task": "chi-29164f02",
@@ -1466,14 +1467,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-160507-passes-1-0fca3ead",
-      "duration_s": 9.25,
+      "run_dir": "<veri>/runs/20261225-205428-passes-1-09d4371f",
+      "duration_s": 9.34,
       "tests_run": 76,
-      "log_tail": "untStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nFAIL .\n\n=== Failed\n=== FAIL: . TestWalkRouteWithHandlerAndSubrouter (0.00s)\n    tree_test.go:605: expected Walk to include GET /foo/bar, got map[GET /foo/bar/{id}:true]\n\nDONE 76 tests, 1 failure in 3.192s\n"
+      "log_tail": "untStub/handler_colliding_with_a_mount_pattern_hides_the_stub (0.00s)\nPASS TestRoutesHidesMountStub (0.00s)\nPASS TestWalkMiddlewaresAcrossGroupAndRoute (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nFAIL .\n\n=== Failed\n=== FAIL: . TestWalkRouteWithHandlerAndSubrouter (0.00s)\n    tree_test.go:605: expected Walk to include GET /foo/bar, got map[GET /foo/bar/{id}:true]\n\nDONE 76 tests, 1 failure in 3.217s\n"
      }
     ]
    },
-   "duration_s": 21.62
+   "duration_s": 19.38
   },
   {
    "task": "chi-29164f02",
@@ -1515,12 +1516,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-160455-fails-before-7b88c8e9",
-    "duration_s": 11.79,
+    "run_dir": "<veri>/runs/20261225-205430-fails-before-45c33406",
+    "duration_s": 9.29,
     "tests_run": 72,
-    "log_tail": "ASS TestTreeRegexMatchWholeParam (0.00s)\nPASS TestTreeFindPattern (0.00s)\nPASS TestWalker (0.00s)\nPASS TestWalkInlineMiddlewaresAcrossSubrouter/With+Group_wrapping_Route+With (0.00s)\nPASS TestWalkInlineMiddlewaresAcrossSubrouter/Use_on_subrouter_combined_with_outer_With (0.00s)\nPASS TestWalkInlineMiddlewaresAcrossSubrouter (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 72 tests in 4.486s\n"
+    "log_tail": "ASS TestTreeRegexMatchWholeParam (0.00s)\nPASS TestTreeFindPattern (0.00s)\nPASS TestWalker (0.00s)\nPASS TestWalkInlineMiddlewaresAcrossSubrouter/With+Group_wrapping_Route+With (0.00s)\nPASS TestWalkInlineMiddlewaresAcrossSubrouter/Use_on_subrouter_combined_with_outer_With (0.00s)\nPASS TestWalkInlineMiddlewaresAcrossSubrouter (0.00s)\nPASS TestRouterFromMuxWith (0.00s)\nPASS .\n\nDONE 72 tests in 3.431s\n"
    },
-   "duration_s": 12.08
+   "duration_s": 9.57
   },
   {
    "task": "chi-29164f02",
@@ -1571,12 +1572,12 @@
     "regression_count": 2,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-173217-full-b0e34565",
-    "duration_s": 33.46,
+    "run_dir": "<veri>/runs/20261225-205550-full-6db35a6d",
+    "duration_s": 34.17,
     "tests_run": 268,
-    "log_tail": "tContentType (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 268 tests, 2 failures in 27.304s\n"
+    "log_tail": "ngMiddleware (0.00s)\nPASS middleware.Example_clientIP (0.00s)\nPASS middleware.Example_clientIPFromXFFTrustedProxies (0.00s)\nFAIL middleware\n\n=== Failed\n=== FAIL: middleware TestXRealIP (0.00s)\n    realip_test.go:31: Test get real IP error.\n\n=== FAIL: middleware TestXForwardForXRealIPPrecedence (0.00s)\n    realip_test.go:89: Test get real IP precedence error.\n\nDONE 268 tests, 2 failures in 27.631s\n"
    },
-   "duration_s": 106.61
+   "duration_s": 106.45
   },
   {
    "task": "chi-29164f02",
@@ -1622,7 +1623,7 @@
      "tamirhane_forced_test.go"
     ]
    },
-   "duration_s": 0.18
+   "duration_s": 0.2
   }
  ],
  "summary": {
@@ -1671,7 +1672,7 @@
   }
  },
  "meta": {
-  "created": "2026-12-25T17:34:24Z",
+  "created": "2026-12-25T20:56:24Z",
   "workers": 3,
   "recipes": {
    "chi": {

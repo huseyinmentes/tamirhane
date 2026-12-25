@@ -32,7 +32,7 @@ Python ve TypeScript görevlerinde böyle bir koşu hiç olmamıştı. Yine de a
 - Hiçbir testin geçmediği bir koşu ölçü sayılmaz ve saklanmaz. Kapı “geçti” yerine karar veremediğini söyler, bir sonrakinde koşuyu yeniden yapar. Saklı testlerle puanlamada da aynı kural geçerlidir.
 - Onarımsız kodun koşusunda adı hiç geçmeyen bir test, bütün testler birlikte koşunca kalıyorsa onarımın aleyhine sayılır.
 
-Sonra iki sınav da sıkılaşan kapıyla baştan koşuldu: burada 30, ölçümdeki 20 görevde 100 karar.
+Sonra iki sınav da sıkılaşan kapıyla baştan koşuldu: burada 30, ölçümdeki 20 görevde 100 karar. Kapı aynı akşam bir kez daha sıkılaştı (satır sonu sayılmayan karakterler) ve ikisi yeniden koşuldu; kararların hepsi aynı kaldı.
 
 ## Şansa bağlı bir test
 

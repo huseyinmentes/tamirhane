@@ -56,7 +56,7 @@
     "middleware::middleware > TestRouteHeadersDeterministicPrecedence/reverse_key_registration"
    ],
    "details": {},
-   "duration_s": 181.34
+   "duration_s": 182.07
   },
   {
    "task": "chi-843cbef2",
@@ -110,7 +110,7 @@
     "middleware::middleware > TestCompressorRegistrationNormalization/uppercase_wildcard"
    ],
    "details": {},
-   "duration_s": 181.18
+   "duration_s": 181.86
   },
   {
    "task": "chi-26b9ddf1",
@@ -167,7 +167,7 @@
     "middleware::middleware > TestRouteHeadersSubdomainExample/api.example.com"
    ],
    "details": {},
-   "duration_s": 181.24
+   "duration_s": 181.86
   },
   {
    "task": "chi-aba86186",
@@ -215,7 +215,7 @@
     "v5::v5 > TestMountingSelf/mount_of_inline_mux_sharing_the_same_tree"
    ],
    "details": {},
-   "duration_s": 74.74
+   "duration_s": 76.71
   },
   {
    "task": "chi-38939062",
@@ -265,7 +265,7 @@
     "middleware::middleware > TestCompressorWildcards/invalid_wildcard_#2"
    ],
    "details": {},
-   "duration_s": 168.31
+   "duration_s": 168.88
   },
   {
    "task": "chi-29164f02",
@@ -311,7 +311,7 @@
     "v5::v5 > TestWalkRouteWithHandlerAndSubrouter"
    ],
    "details": {},
-   "duration_s": 74.18
+   "duration_s": 76.66
   }
  ],
  "summary": {
@@ -340,7 +340,7 @@
   }
  },
  "meta": {
-  "created": "2026-12-25T16:12:38Z",
+  "created": "2026-12-25T21:24:59Z",
   "workers": 3,
   "recipes": {
    "chi": {

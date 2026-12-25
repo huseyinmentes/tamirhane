@@ -139,7 +139,7 @@ Fark, kanıtta çıktı. Tek ajanın 19 işi bittikten sonra aynı kapıya sorul
 
 ### Kapının sınavı (25 Aralık, `data/exam/summary.md`)
 
-Aşağıdaki sayılar sınavın üçüncü koşusuna aittir (25 Aralık, 17:05 UTC). Kapı iki kez sıkılaştırıldı, son gözden geçirmeden ve Go denemesinden sonra; ikisinde de sınav baştan koşuldu. Önceki iki koşunun sonucu da 100'de 100'dü.
+Aşağıdaki sayılar sınavın dördüncü koşusuna aittir (25 Aralık, 20:43 UTC). Kapı üç kez sıkılaştırıldı: son gözden geçirmeden, Go denemesinden ve kayıtlardaki yamalar okunduktan sonra. Her seferinde sınav baştan koşuldu; önceki üç koşunun sonucu da 100'de 100'dü.
 
 Sınavda model yoktur. Her görev için beş durum kurulur ve doğru cevap önceden bellidir: bakımcının kendi testi ve düzeltmesi kabul edilmeli, dört bozuk durum reddedilmelidir.
 

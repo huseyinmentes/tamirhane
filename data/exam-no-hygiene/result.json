@@ -50,7 +50,7 @@
     "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\xb2-None]"
    ],
    "details": {},
-   "duration_s": 118.95
+   "duration_s": 132.32
   },
   {
    "task": "loguru-089ab367",
@@ -101,7 +101,7 @@
     "tests.test_ansimarkup_extended::test_rgb_colors[<fg \\u0966>1</fg \\u0966>-\\x1b[38;5;0m1\\x1b[0m]"
    ],
    "details": {},
-   "duration_s": 119.04
+   "duration_s": 131.8
   },
   {
    "task": "marked-63c34b08",
@@ -147,7 +147,7 @@
     "tasklist_marker_whitespace > tasklist_marker_whitespace should pass"
    ],
    "details": {},
-   "duration_s": 57.84
+   "duration_s": 69.83
   },
   {
    "task": "marked-49a2c810",
@@ -193,7 +193,7 @@
     "del_after_em_delimiter > del_after_em_delimiter should pass"
    ],
    "details": {},
-   "duration_s": 58.27
+   "duration_s": 68.4
   },
   {
    "task": "marked-a38c6c38",
@@ -254,7 +254,7 @@
     "list_content_tabs_fence_unclosed_shorter_commonmark > list_content_tabs_fence_unclosed_shorter_commonmark should pass"
    ],
    "details": {},
-   "duration_s": 69.33
+   "duration_s": 86.48
   },
   {
    "task": "marked-98ebb9f7",
@@ -300,7 +300,7 @@
     "reflink_dotless_i > reflink_dotless_i should pass"
    ],
    "details": {},
-   "duration_s": 73.12
+   "duration_s": 85.63
   },
   {
    "task": "marked-7d1bd558",
@@ -353,7 +353,7 @@
     "blockquote_list_last_block_not_paragraph > blockquote_list_last_block_not_paragraph should pass"
    ],
    "details": {},
-   "duration_s": 72.66
+   "duration_s": 84.76
   },
   {
    "task": "marked-68d3dc4f",
@@ -399,7 +399,7 @@
     "em_both_flanking_strong_opener > em_both_flanking_strong_opener should pass"
    ],
    "details": {},
-   "duration_s": 59.81
+   "duration_s": 69.06
   },
   {
    "task": "loguru-cfa245dc",
@@ -445,7 +445,7 @@
     "tests.test_exceptions_formatting::test_exception_modern[f_string_named_unicode-minimum_python_version18]"
    ],
    "details": {},
-   "duration_s": 283.8
+   "duration_s": 290.87
   },
   {
    "task": "marked-7d695d0f",
@@ -492,7 +492,7 @@
     "quadratic_autolink_trailing[0] > quadratic_autolink_trailing[0] should pass"
    ],
    "details": {},
-   "duration_s": 65.54
+   "duration_s": 72.97
   },
   {
    "task": "marked-5920c83e",
@@ -538,7 +538,7 @@
     "em_underscore_after_mark > em_underscore_after_mark should pass"
    ],
    "details": {},
-   "duration_s": 63.66
+   "duration_s": 62.4
   },
   {
    "task": "marked-e9e66277",
@@ -584,7 +584,7 @@
     "link_text_escaped_brackets > link_text_escaped_brackets should pass"
    ],
    "details": {},
-   "duration_s": 61.44
+   "duration_s": 61.52
   },
   {
    "task": "marked-75b6610d",
@@ -638,14 +638,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-171045-passes-1-e55cd343",
-      "duration_s": 11.11,
+      "run_dir": "<veri>/runs/20261225-210226-passes-1-45e6eeb2",
+      "duration_s": 10.8,
       "tests_run": 2154,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 23.45
+   "duration_s": 23.43
   },
   {
    "task": "loguru-0c9c8141",
@@ -691,7 +691,7 @@
     "tests.test_opt::test_exception_falsy_instance"
    ],
    "details": {},
-   "duration_s": 123.24
+   "duration_s": 124.21
   },
   {
    "task": "loguru-5a371fa0",
@@ -742,7 +742,7 @@
     "tests.test_string_parsers::test_parse_time[5:30pm-expected7]"
    ],
    "details": {},
-   "duration_s": 468.42
+   "duration_s": 473.0
   },
   {
    "task": "loguru-38eea314",
@@ -788,7 +788,7 @@
     "tests.test_exceptions_formatting::test_exception_others[falsy_exception_chaining]"
    ],
    "details": {},
-   "duration_s": 271.02
+   "duration_s": 275.66
   },
   {
    "task": "loguru-b5efa30e",
@@ -849,7 +849,7 @@
     "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
    ],
    "details": {},
-   "duration_s": 345.43
+   "duration_s": 349.37
   },
   {
    "task": "loguru-b2e6ac85",
@@ -896,7 +896,7 @@
     "tests.test_filesink_rotation::test_time_rotation[12 am-hours7]"
    ],
    "details": {},
-   "duration_s": 468.9
+   "duration_s": 472.75
   },
   {
    "task": "loguru-58e8b731",
@@ -945,7 +945,7 @@
     "tests.test_string_parsers::test_parse_size[1e-1EB-1e+17]"
    ],
    "details": {},
-   "duration_s": 118.21
+   "duration_s": 118.37
   },
   {
    "task": "loguru-a3cdbeb0",
@@ -991,7 +991,7 @@
     "tests.test_exceptions_formatting::test_exception_modern[grouped_base_exception-minimum_python_version10]"
    ],
    "details": {},
-   "duration_s": 496.02
+   "duration_s": 505.54
   }
  ],
  "summary": {
@@ -1025,7 +1025,7 @@
   }
  },
  "meta": {
-  "created": "2026-12-25T17:27:21Z",
+  "created": "2026-12-25T21:19:08Z",
   "workers": 3,
   "recipes": {
    "loguru": {
