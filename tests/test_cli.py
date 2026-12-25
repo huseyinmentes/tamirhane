@@ -10,6 +10,7 @@ from tamirhane.drill import TRAPS, summarize
 from tamirhane.gate import Check, GateReport
 from tamirhane.orchestrator import Outcome
 from tamirhane.recipe import load_recipe
+from tamirhane.records import packed
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
 from tests.conftest import git
@@ -469,6 +470,7 @@ def finished_job(tmp_path, monkeypatch):
     job = store.create_job(title="A bug", recipe="toy", base_commit="abc", statement="It breaks.", config={"model": "m"})
     store.add(job.id, "gate", "gate", {"stage": "repro", "check": {"id": "fails_before", "status": "pass", "details": {
         "run_dir": str(home / "runs" / "r1"), "log_tail": f"read {home}/trees/x/file.py"}}})
+    store.add(job.id, "coder", "limit", {"utilization": 0.82})  # how much of the owner's plan is used
     store.set_state(job.id, "stuck", "No luck.")
     return store, job, home
 
@@ -499,6 +501,29 @@ def test_record_refuses_a_job_that_is_not_there_or_not_over(finished_job, tmp_pa
     assert main(["record", job.id, "--out", str(tmp_path / "k")]) == 2
     assert "bitmedi" in capsys.readouterr().err
     assert not (tmp_path / "k").exists()
+
+
+def test_bench_keeps_the_record_of_every_run_next_to_its_result(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    store = Store(tmp_path / "home" / "events.db")
+    jobs = [store.create_job(title="A bug", recipe="toy", base_commit="abc", statement="s").id for _ in range(3)]
+    for job in jobs:
+        store.set_state(job, "stuck")
+
+    def fake_bench(tasks, arms, *, out, **_):
+        out.mkdir(parents=True)
+        rows = [{"task": "toy-1", "arm": "team:dead-end", "error": "model", "job": jobs[0]},  # broke, and was run again
+                {"task": "toy-1", "arm": "team:dead-end", "error": "", "job": jobs[1]},
+                {"task": "toy-1", "arm": "solo:dead-end", "error": "", "job": jobs[2]},  # measured by an earlier call with another arm
+                {"task": "toy-2", "arm": "team:dead-end", "error": "", "job": "elsewhere"}]
+        (out / "results.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return {"rows": rows[1:2], "summary": {"tasks": 1, "arms": {}, "skipped": [], "halted": []}}
+
+    monkeypatch.setattr("tamirhane.cli.run_bench", fake_bench)
+    save_task(make_task(toy_cli), tmp_path / "tasks")
+    assert main(["bench", "--arms", "team:dead-end", "--name", "ilk", "--data", str(tmp_path)]) == 0
+    assert packed(tmp_path / "runs" / "ilk" / "kayitlar.zip") == {jobs[1], jobs[2]}
+    out = capsys.readouterr().out
+    assert "2 koşunun kaydı" in out and "1 koşunun kaydı bu bilgisayarda yok" in out
 
 
 def test_mcp_command_says_what_to_install_when_the_library_is_missing(monkeypatch, capsys):

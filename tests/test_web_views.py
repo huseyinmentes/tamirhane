@@ -5,7 +5,8 @@ import json
 import pytest
 
 from tamirhane.store import Store
-from tamirhane.web.views import CHECK_IDS, STATIONS, board_row, evidence, scoreboard
+from tamirhane.records import keep_run
+from tamirhane.web.views import CHECK_IDS, STATIONS, board_row, evidence, measured, scoreboard
 
 
 def check(check_id, status="pass", reason="", **details):
@@ -285,7 +286,33 @@ def test_scoreboard_reads_the_exam_and_every_measurement_run(tmp_path):
     assert [run["name"] for run in board["runs"]] == ["ilk"]  # a run without a summary has nothing to show yet
     run = board["runs"][0]
     assert run["summary"]["arms"]["team:strong"]["runs"] == 1
-    assert run["rows"] == [rows[0]]  # the last whole line per task and arm that is a result
+    assert run["rows"] == [{**rows[0], "recorded": False}]  # the last whole line per task and arm that is a result
+
+
+def test_scoreboard_says_which_runs_can_be_opened(tmp_path):
+    store = Store(tmp_path / "events.db")
+    job = store.create_job(title="A bug", recipe="toy", base_commit="abc", statement="s")
+    store.set_state(job.id, "stuck")
+    rows = [{"task": "toy-1", "arm": "solo:m", "error": "", "job": job.id}, {"task": "toy-2", "arm": "solo:m", "error": "", "job": "lost"},
+            {"task": "toy-3", "arm": "solo:m", "error": "model"}]
+    write(tmp_path / "runs" / "ilk" / "results.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    write(tmp_path / "runs" / "ilk" / "summary.json", {"arms": {}})
+    keep_run(tmp_path / "runs" / "ilk" / "kayitlar.zip", [job.id], store, tmp_path)
+    assert [row["recorded"] for row in scoreboard(tmp_path)["runs"][0]["rows"]] == [True, False, False]
+
+
+def test_what_the_hidden_tests_said_about_a_measured_job(tmp_path):
+    right, wrong = {"status": "resolved", "resolved": True}, {"status": "unresolved", "resolved": False}
+    rows = [{"task": "toy-1", "arm": "team:m", "mode": "team", "error": "", "job": "j1", "first": wrong, "final": right, "usage": {}},
+            {"task": "toy-1", "arm": "solo:m", "mode": "solo", "error": "", "job": "j2", "first": right, "final": right,
+             "proof": {"verdict": "fail", "check": "fails_before", "reason": "empty_test_patch"}}]
+    stale = {"task": "toy-1", "arm": "solo:m", "mode": "solo", "stale": True, "error": "", "job": "j3", "first": None, "final": None}
+    write(tmp_path / "runs" / "ilk" / "results.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    write(tmp_path / "runs" / "bayat" / "results.jsonl", json.dumps(stale) + "\n")
+    assert measured(tmp_path, "j1") == {"run": "ilk", "stale": False, "first": False, "final": True, "proof": None}
+    assert measured(tmp_path, "j2") == {"run": "ilk", "stale": False, "first": True, "final": True, "proof": {"verdict": "fail", "reason": "empty_test_patch"}}
+    assert measured(tmp_path, "j3") == {"run": "bayat", "stale": True, "first": None, "final": None, "proof": None}
+    assert measured(tmp_path, "j4") is None
 
 
 def test_scoreboard_lists_every_exam_decision_without_its_bulk(tmp_path):

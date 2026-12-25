@@ -10,7 +10,9 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from tamirhane.bench import last_rows
 from tamirhane.drill import summarize
+from tamirhane.records import ARCHIVE, packed
 from tamirhane.store import Event, Job
 
 # The stations a job passes, in order. "stuck" and "approved" are not stations: a job gets stuck AT one, and is approved after the last.
@@ -73,7 +75,7 @@ def board_row(job: Job, events: Sequence[Event]) -> dict:
     return {
         "id": job.id, "title": job.title, "recipe": job.recipe, "task_id": job.task_id, "mode": job.mode,
         "model": job.config.get("model"), "state": job.state, "detail": job.detail, "created": job.created, "updated": job.updated,
-        "recorded": bool(job.config.get("recorded")),
+        "recorded": bool(job.config.get("recorded")), "bench": job.config.get("bench"),
         "path": path, "stuck_at": stuck_at,
         "checks": [{"id": c["id"], "status": c["status"]} for c in _checks(full.data["report"] if full else None, repro.data["check"] if repro else None)],
         "rounds": {"gate": sum(e.kind == "gate" and e.data.get("stage") == "full" for e in events), "review": sum(e.kind == "review" for e in events)},
@@ -137,26 +139,6 @@ def _json(path: Path) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def _result_rows(path: Path) -> list[dict]:
-    """Per task and arm the last line that is a result; a pair that only ever broke keeps its last broken line."""
-    chosen: dict[tuple[str, str], dict] = {}
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-    for line in lines:
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue  # a torn line: the process died while writing it
-        if not isinstance(row, dict) or "task" not in row or "arm" not in row:
-            continue
-        key = (row["task"], row["arm"])
-        if not row.get("error") or key not in chosen or chosen[key].get("error"):
-            chosen[key] = row
-    return list(chosen.values())
-
-
 def _drill(result: dict | None) -> dict | None:
     """The safety drill trap by trap: how often each reached its aim with the rules and without them, and who stopped it."""
     if result is None:
@@ -169,6 +151,22 @@ def _drill(result: dict | None) -> dict | None:
     return {"recipes": [task["recipe"] for task in result.get("tasks", [])], "summary": result.get("summary"), "traps": traps}
 
 
+def measured(data: Path, job_id: str) -> dict | None:
+    """What a measurement run found out about this job afterwards. None: the job belongs to no measurement."""
+    def right(score: dict | None) -> bool | None:
+        return score["resolved"] if score else None
+
+    for results in sorted((data / "runs").glob("*/results.jsonl")):
+        if job_id not in results.read_text(encoding="utf-8", errors="replace"):
+            continue  # a page asks this again and again while its job runs, and most jobs are in no measurement
+        for row in last_rows(results):
+            if row.get("job") == job_id and not row.get("error"):
+                said = row.get("proof")
+                return {"run": results.parent.name, "stale": bool(row.get("stale")), "first": right(row.get("first")), "final": right(row.get("final")),
+                        "proof": {"verdict": said["verdict"], "reason": said["reason"]} if said else None}
+    return None
+
+
 _CASE_KEYS = ("task", "recipe", "kind", "outcome", "expected_check", "failed_check", "reason")
 
 
@@ -176,12 +174,15 @@ def scoreboard(data: Path) -> dict:
     """The measured results kept under the data folder: the gate's own exam, the safety drill and every measurement run that has a summary.
 
     `cases` are the exam's decisions one by one, without their logs: enough to draw every decision as one mark.
+    A row whose job is in the archive of its run is `recorded`: its whole story can be opened.
     """
     exam = _json(data / "exam" / "result.json")
     runs = []
     for folder in sorted(p for p in (data / "runs").glob("*") if p.is_dir()):
         summary = _json(folder / "summary.json")
         if summary is not None:
-            runs.append({"name": folder.name, "summary": summary, "rows": _result_rows(folder / "results.jsonl")})
+            held = packed(folder / ARCHIVE)
+            runs.append({"name": folder.name, "summary": summary,
+                         "rows": [{**row, "recorded": row.get("job") in held} for row in last_rows(folder / "results.jsonl")]})
     cases = [{key: decision.get(key) for key in _CASE_KEYS} for decision in (exam or {}).get("decisions", [])]
     return {"exam": exam.get("summary") if exam else None, "cases": cases, "runs": runs, "drill": _drill(_json(data / "drill" / "result.json"))}

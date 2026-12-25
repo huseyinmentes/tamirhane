@@ -29,12 +29,13 @@ from tamirhane.llm.base import Runner
 from tamirhane.models import CLAUDE_KEYS, ModelSpec, build_runner, load_models
 from tamirhane.orchestrator import MODES, Orchestrator
 from tamirhane.recipe import RecipeError
+from tamirhane.records import ARCHIVE, unpack
 from tamirhane.runtime import Runtime
 from tamirhane.store import ACTIVE, OVER, Event, Job, Store
 from tamirhane.tasks import load_tasks
 from tamirhane.tree import GitError
 from tamirhane.web.note import evidence_note
-from tamirhane.web.views import board_row, evidence, scoreboard
+from tamirhane.web.views import board_row, evidence, measured, scoreboard
 
 log = logging.getLogger("tamirhane.web")
 STATIC = Path(__file__).parent / "static"
@@ -143,6 +144,19 @@ def _load_recordings(store: Store, folder: Path) -> int:
     return loaded
 
 
+def _fetch_measured(store: Store, data: Path, job_id: str) -> None:
+    """Take a run that was measured elsewhere out of the archive it came in. From then on it is here like any other recording."""
+    for archive in sorted((data / "runs").glob(f"*/{ARCHIVE}")):
+        record = unpack(archive, job_id)
+        if record is None:
+            continue
+        try:
+            store.import_job(record)
+            return
+        except (KeyError, TypeError) as exc:
+            log.warning("the record of %s in %s was not loaded: %s", job_id, archive, exc)
+
+
 def _wire(event: Event) -> dict:
     return asdict(event)
 
@@ -154,6 +168,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     docker_check = docker_check or _docker_check(rt.settings.docker_bin, bool(rt.settings.volume))
     store.interrupt_running()  # nobody is working on what an earlier server left half done
     _load_recordings(store, data / "kayitlar")
+    picked = {path.stem for path in (data / "kayitlar").glob("*.json")}
     jobs = JobQueue(rt, store, models, runner_factory, workers)
     app = FastAPI(title="Tamirhane", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -165,16 +180,25 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     def known(job_id: str) -> Job:
         job = store.job(job_id)
         if job is None:
+            _fetch_measured(store, data, job_id)
+            job = store.job(job_id)
+        if job is None:
             raise HTTPException(404, f"iş bulunamadı: {job_id}")
         return job
 
+    def on_the_card(job: Job) -> bool:
+        """A finished run of a measurement: there are many of them, and their place is the report card, not the board."""
+        return bool(job.config.get("bench")) and job.state in OVER and job.id not in picked
+
     def page(job_id: str) -> dict:
-        return evidence(known(job_id), store.events(job_id, limit=-1))
+        return {**evidence(known(job_id), store.events(job_id, limit=-1)), "measured": measured(data, job_id)}
 
     @app.get("/api/health")
     def health() -> dict:
-        states = [job.state for job in store.jobs()]
-        return {"ok": True, "docker": docker_check(), "jobs": {"total": len(states), "active": sum(s in ACTIVE for s in states)}}
+        jobs = store.jobs()
+        measured_here = sum(on_the_card(job) and not job.config.get("recorded") for job in jobs)
+        return {"ok": True, "docker": docker_check(),
+                "jobs": {"total": len(jobs), "active": sum(job.state in ACTIVE for job in jobs), "measured": measured_here}}
 
     @app.get("/api/tasks")
     def tasks() -> list[dict]:
@@ -203,7 +227,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     @app.get("/api/jobs")
     def job_list() -> list[dict]:
         return [board_row(job, store.events(job.id, limit=-1, kinds=("state", "gate", "usage", "hook", "outcome", "review")))
-                for job in store.jobs()]
+                for job in store.jobs() if not on_the_card(job)]
 
     @app.post("/api/jobs", status_code=201)
     def open_job(body: NewJob) -> dict:
@@ -321,7 +345,10 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
 
     @app.get("/api/scoreboard")
     def scores() -> dict:
-        return scoreboard(data)
+        board, here = scoreboard(data), {job.id for job in store.jobs()}
+        for row in (row for run in board["runs"] for row in run["rows"]):
+            row["recorded"] = row["recorded"] or row.get("job") in here
+        return board
 
     @app.get("/")
     def home() -> FileResponse:

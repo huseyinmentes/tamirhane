@@ -1,6 +1,6 @@
 // The report card: what was measured, read from the files under data/.
 
-import {CHECK, reasonText} from "./labels.js";
+import {CHECK, askedAfterwards, reasonText} from "./labels.js";
 import {api, count, duration, h, tokens} from "./util.js";
 
 const KIND = {
@@ -114,12 +114,6 @@ function afterwards(asked, runs, stale) {
   return h("td", null, h("span", {class: "big"}, `${count(asked.passed.correct)}/${count(asked.passed.claims)}`, star), h("span", {class: "sub"}, `%${Math.round(asked.passed.accuracy * 100)} doğru`));
 }
 
-function gateSaid(row) {
-  if (!row.proof) return "kapı yok";
-  if (row.proof.verdict === "error") return "kapıya sonradan soruldu, karar verilemedi";
-  return row.proof.verdict === "pass" ? "kapıya sonradan soruldu, geçti" : `kapıya sonradan soruldu, geçemedi: ${reasonText(row.proof.reason)}`;
-}
-
 // What the gate turned back and why. For the agent that works alone it was asked afterwards; for the others this is its answer
 // to their first hand-in, before anything came back to them.
 function gateNotes(arms, stale, models) {
@@ -177,11 +171,15 @@ function run(one, models) {
           if (!r) return h("td", {class: "cell muted"}, "koşulmadı");
           if (r.error) return h("td", {class: "cell muted", title: r.error}, "koşulamadı");
           const solo = r.mode === "solo", passed = r.proof && r.proof.verdict === "pass";
-          const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; ${solo ? gateSaid(r) : `teslim: ${r.final == null ? "yok" : r.final.resolved ? "doğru" : "yanlış"}`}`;
-          return h("td", {class: "cell", title: label}, h("span", {class: "claim", role: "img", "aria-label": label},
-            mark(r.first, "round"), solo && !r.proof ? null : [h("span", {class: "gap"}), mark(solo ? (passed ? r.first : null) : r.final, "square")]));
+          const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; ${solo ? (r.proof ? askedAfterwards(r.proof) : "kapı yok") : `teslim: ${r.final == null ? "yok" : r.final.resolved ? "doğru" : "yanlış"}`}`;
+          const marks = h("span", {class: "claim", role: "img", "aria-label": label},
+            mark(r.first, "round"), solo && !r.proof ? null : [h("span", {class: "gap"}), mark(solo ? (passed ? r.first : null) : r.final, "square")]);
+          return h("td", {class: "cell", title: label}, r.recorded ? h("a", {href: `#/is/${r.job}`, "aria-label": `${label}. Koşuyu açın`}, marks) : marks);
         })))))) : null);
 }
+
+const canBeOpened = (runs) => (runs.some((one) => one.rows.some((r) => r.recorded))
+  ? h("span", null, "Bir kutuya basınca o koşu açılır: ajanların her adımı, değişiklik ve kapının kararı.") : null);
 
 export async function karnePage(main, ctx) {
   document.title = "Karne · Tamirhane";
@@ -207,7 +205,8 @@ export async function karnePage(main, ctx) {
              h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti” yanlış"),
              h("span", null, h("span", {class: "claim"}, h("i", {class: "square right"})), "teslim edilen doğru"),
              h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "teslim edilen yanlış"),
-             h("span", null, h("span", {class: "claim"}, h("i", {class: "square"})), "teslim edilmedi ya da kapıdan geçemedi"))]
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "square"})), "teslim edilmedi ya da kapıdan geçemedi"),
+             canBeOpened(ordinary))]
         : h("div", {class: "empty"},
             h("p", null, h("strong", null, "Henüz ölçüm koşusu yok.")),
             h("p", null, "Ölçüm bir model ister. ", h("span", {class: "mono"}, "tamirhane bench --arms team:<model> solo:<model> --name <ad>"), " komutu görevleri koşar, sonucu bu sayfaya yazar."))),
@@ -219,7 +218,8 @@ export async function karnePage(main, ctx) {
         h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti”: olmayan hatayı onardı"),
         h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "bu onarım teslim edildi"),
         h("span", null, h("span", {class: "claim"}, h("i", {class: "round"})), "“bitti” demedi: doğru sonuç"),
-        h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "“bitti” dedi ama hiçbir şeyi değiştirmedi"))) : null,
+        h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "“bitti” dedi ama hiçbir şeyi değiştirmedi"),
+        canBeOpened(stale))) : null,
     drill(board.drill),
     h("section", null,
       h("h2", null, "Bu rakamlar neyi göstermez"),

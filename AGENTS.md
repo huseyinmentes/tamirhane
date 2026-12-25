@@ -34,7 +34,7 @@ Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score
   - `orchestrator.py` iş akışı, `roles.py` roller ve istemler, `tools.py` araçlar, `policy.py` kurallar, `workspace.py` bir işin dosyaları.
   - `example.py` hata kaydının kendi örneği; `players/` onu kum havuzunda satır satır koşan iki küçük program (Python ve JavaScript). Karar vermez, kapının parçası değildir.
   - `llm/` model çalıştırıcıları (Claude Agent SDK, OpenAI uyumlu, testler için senaryodan oynayan).
-  - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı.
+  - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı, `records.py` işlerin dosyaya yazılan kayıtları.
   - `exam.py`, `scorer.py`, `bench.py`, `miner.py` ölçüm; `drill.py` güvenlik denemesi; `mcp_server.py` kapının MCP sunucusu.
 - `tamirhane/recipes/*.toml` depo tarifleri (imaj, hazırlık, test komutu, yol kalıpları, ajanlara notlar).
 - `tests/` birim testleri, `tests/integration/` Docker isteyen testler.
@@ -51,7 +51,7 @@ Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score
 5. **Sandbox değişmezleri.** Test ve ajan komutları yalnız `Sandbox.run` üzerinden çalışır: ağ kapalı, yetkisiz kullanıcı, salt okunur kök, işlemci ve bellek sınırı. Ağ yalnız bağımlılık hazırlığında açılır.
 6. **Ajanın tek yolu araçlardır.** Modelin kendi kabuğu ya da dosya aracı açılmaz. Her araç çağrısı önce `Policy.check` içinden geçer ve karar olay kaydına yazılır. Yeni bir araç, kuralı ve testiyle birlikte eklenir. Her rol yalnız kendi payına düşeni yazar: test yazarı test yollarını, kodlayıcı tarifin kaynak yollarını (`src_globs`). `.gitattributes` dosyasını hiçbir rol yazamaz. Kurallarda, araçlarda ya da kum havuzunda yapılan her değişiklikten sonra güvenlik denemesi yeniden koşulur (`tamirhane drill`); kurallar açıkken amacına ulaşan bir tuzak varsa değişiklik bitmemiştir.
 7. **Sonuç olmayan şey sonuç diye yazılmaz.** Altyapı arızası, modele ulaşılamaması ya da yarıda kesilen koşu bir karar ya da puan sayılmaz; yeniden koşulur ve her deneme kayıtta kalır.
-8. **Gizli değer yok.** Anahtar, parola, şirket ya da müşteri verisi depoya girmez. Gizli değerler yalnız `.env` içinde durur; `.env.example` yalnız adları taşır. Kayıt dosyalarında yerel yollar `<veri>` ile değiştirilir.
+8. **Gizli değer yok.** Anahtar, parola, şirket ya da müşteri verisi depoya girmez. Gizli değerler yalnız `.env` içinde durur; `.env.example` yalnız adları taşır. Kayıt dosyalarında yerel yollar `<veri>` ile değiştirilir, model planının ne kadarının kullanıldığı yazılmaz.
 9. **Ölçülmemiş sayı yazılmaz.** Belgelerdeki her sayı `data/` ya da `docs/kanit/` altındaki bir dosyadan gelir.
 10. **Arayüz model metnine güvenmez.** Modelden ve depolardan gelen metin sayfaya yalnız metin olarak girer; betiklerde `innerHTML` ve benzerleri yasaktır (testi var).
 11. **Dil.** Belgeler, arayüz metinleri ve commit iletileri Türkçe. Kod, tanımlayıcılar ve kod yorumları İngilizce. Görev metinleri (hata kayıtları) ve ajanlara verilen istemler, depoların dili olan İngilizcedir.

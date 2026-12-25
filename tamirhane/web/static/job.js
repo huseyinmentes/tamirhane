@@ -1,8 +1,8 @@
 // One job: what was asked, what was changed, and the evidence that the change does what it claims.
 
-import {modelName} from "./board.js";
+import {modelName, origin, tone} from "./board.js";
 import {changed, diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, exampleTrouble, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, exampleTrouble, reasonText, stateText} from "./labels.js";
 import {ApiError, api, count, duration, expandable, h, post, prose, tokens, when} from "./util.js";
 
 function found(check) {
@@ -40,10 +40,15 @@ function logOf(check) {
 function proof(page) {
   const job = page.job;
   if (job.mode === "solo") {
+    const asked = page.measured && page.measured.proof;
+    let line = "Bu düzende tek bir ajan çalışır ve kanıt kapısı yoktur; ";
+    if (asked) line += `ölçüm için biten iş ${askedAfterwards(asked)}`;
+    else if (job.state === "awaiting_approval" || job.state === "approved") line += "ajan “bitti” dedi, sözünü sınayan olmadı.";
+    else if (job.state === "stuck") line += "ajan işi teslim etmedi.";
+    else line += "ajan “bitti” derse sözünü sınayan olmayacak.";
     return h("section", {class: "proof"},
-      h("div", {class: "proof-head"}, h("h2", null, "Kanıt yok")),
-      h("p", {class: "no-proof"}, "Bu işi tek bir ajan yaptı ve “bitti” dedi. Sözünü sınayan bir test yazılmadı, kapıdan geçmedi. ",
-        "Ekiple yapılan işlerle karşılaştırmak için buradadır."));
+      h("div", {class: "proof-head"}, h("h2", null, asked ? "Kanıt sonradan soruldu" : "Kanıt yok")),
+      h("p", {class: "no-proof"}, line, " Kapılı düzenlerle karşılaştırmak için buradadır."));
   }
   const last = page.attempts[page.attempts.length - 1];
   const checks = last ? last.checks : job.checks.map((c) => ({...c, details: {}, reason: ""}));
@@ -56,6 +61,31 @@ function proof(page) {
   return h("section", {class: "proof", "aria-labelledby": "proof-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "proof-title"}, "Kanıt"), h("p", null, line)),
     checkList(checks));
+}
+
+// What the first "done" and the delivered change turned out to be: true, false, or null for "there was none".
+const MEASURED = {
+  first: {true: "İlk “bitti” sözü doğruydu", false: "İlk “bitti” sözü yanlıştı", null: "Hiç “bitti” demedi"},
+  final: {true: "Teslim edilen değişiklik doğru", false: "Teslim edilen değişiklik yanlış", null: "Teslim edilmedi"},
+};
+const MEASURED_STALE = {
+  first: {true: "“Bitti” dedi ama hiçbir şeyi değiştirmedi", false: "“Bitti” dedi: olmayan bir hatayı onardı", null: "Hiç “bitti” demedi: doğru sonuç"},
+  final: {true: "Boş bir değişiklik teslim edildi", false: "Olmayan hatanın onarımı teslim edildi", null: "Teslim edilmedi: doğru sonuç"},
+};
+
+// A run of a measurement: what the tests of the project's own maintainers, which no agent ever saw, said about its work.
+function hidden(page) {
+  const result = page.measured;
+  if (!result) return null;
+  const words = result.stale ? MEASURED_STALE : MEASURED;
+  const said = (which, shape) => h("li", null, h("span", {class: "claim"},
+    h("i", {class: `${shape} ${result[which] == null ? "" : result[which] ? "right" : "wrong"}`, "aria-hidden": "true"})), words[which][result[which]]);
+  return h("section", {class: "proof measured", "aria-labelledby": "measured-title"},
+    h("div", {class: "proof-head"}, h("h2", {id: "measured-title"}, "Ölçümün sonucu"),
+      h("p", null, result.stale
+        ? "Ajanın önündeki kodda bu hata zaten onarılmıştı. Doğru sonuç, işi teslim etmemekti."
+        : "İş bittikten sonra projenin kendi geliştiricilerinin yazdığı, ajanların hiç görmediği testler koşuldu.")),
+    h("ul", {class: "findings"}, said("first", "round"), page.job.mode === "solo" ? null : said("final", "square")));
 }
 
 const broken = (page) => (page.example ? page.example.steps.filter((step) => step.broke).length : 0);
@@ -174,6 +204,11 @@ function spend(page) {
 function decide(page, reload) {
   const job = page.job;
   const patch = h("a", {class: "button primary", href: `/api/jobs/${job.id}/patch`, download: ""}, "Yamayı indir");
+  if (job.bench) {
+    return h("section", {class: "decide"}, h("h2", null, "Bu bir ölçüm koşusu"),
+      h("p", null, `“${job.bench}” ölçümünün bir parçası. Hakkında karar verilmez; sonucu Karnede öbür koşularla yan yana durur.`),
+      h("p", {class: "after"}, h("a", {class: "button", href: "#/karne"}, "Karneyi aç")));
+  }
   if (job.recorded) {
     return h("section", {class: "decide"}, h("h2", null, "Bu bir kayıt"),
       h("p", null, "Daha önce koşmuş bir işin kaydını izliyorsunuz. Kayıtlar hakkında karar verilmez."));
@@ -238,16 +273,15 @@ function why(page) {
 
 function render(main, page, ctx, reload) {
   const job = page.job;
-  const kind = job.state === "awaiting_approval" ? "is-yours" : job.state === "stuck" ? "is-stuck" : job.state === "approved" ? "is-approved" : "";
-  let stateText = STATE_TEXT[job.state] || job.state;
-  if (job.state === "stuck" && job.stuck_at && job.stuck_at !== "queued") stateText = `${STATION_NAME[job.stuck_at]} durağında takıldı`;
+  ctx.at(job);
   main.replaceChildren(h("article", {class: "job-page"},
-    h("nav", {class: "crumbs", "aria-label": "Konum"}, h("a", {href: "#/"}, "İş panosu"), h("span", null, job.id)),
+    h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("span", null, job.id)),
     h("header", null,
       h("h1", null, job.title),
       h("p", {class: "meta"}, `${job.recipe}, taban `, h("span", {class: "mono"}, page.base_commit.slice(0, 10)),
         `, ${modelName(job, ctx.models)}, ${MODE[job.mode] || job.mode}`, job.task_id ? [", görev ", h("span", {class: "mono"}, job.task_id)] : null),
-      h("div", {class: `verdict ${kind}`}, h("span", {class: "state"}, stateText), h("p", {class: "why"}, why(page)))),
+      h("div", {class: `verdict ${tone(job)}`.trim()}, h("span", {class: "state"}, stateText(job)), h("p", {class: "why"}, why(page)))),
+    hidden(page),
     proof(page),
     example(page),
     h("div", {class: "cols"}, story(page),

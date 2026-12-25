@@ -15,6 +15,16 @@ export const STATE_TEXT = {
 
 export const ACTIVE = ["planning", "reproducing", "fixing", "gating", "reviewing"];
 
+// Nobody decides about a recording or about a run of a measurement: what was delivered there waits for no one.
+export const forShow = (job) => Boolean(job.recorded || job.bench);
+export const DELIVERED = "Teslim edildi";
+
+export function stateText(job) {
+  if (job.state === "awaiting_approval" && forShow(job)) return DELIVERED;
+  if (job.state === "stuck" && job.stuck_at && job.stuck_at !== "queued") return `${STATION_NAME[job.stuck_at]} durağında takıldı`;
+  return STATE_TEXT[job.state] || job.state;
+}
+
 export const CHECK_IDS = ["hygiene", "fails_before", "passes_with_fix", "fails_when_reverted", "no_regressions"];
 
 export const CHECK = {
@@ -55,6 +65,12 @@ export function reasonText(reason) {
   const run = /^(run|baseline)_(.+)$/.exec(reason);
   if (run) return `${run[1] === "baseline" ? "Onarılmamış kodun test koşusu" : "Test koşusu"} ${RUN_STATUS[run[2]] || `tamamlanamadı (${run[2]})`}.`;
   return REASON[reason] || reason;
+}
+
+// The gate's answer about the work of an agent that has no gate of its own.
+export function askedAfterwards(proof) {
+  if (proof.verdict === "error") return "kapıya sonradan soruldu, karar verilemedi.";
+  return proof.verdict === "pass" ? "kapıya sonradan soruldu, geçti." : `kapıya sonradan soruldu, geçemedi: ${reasonText(proof.reason)}`;
 }
 
 export const ROLE = {

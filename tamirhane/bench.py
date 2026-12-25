@@ -185,6 +185,26 @@ def _read(path: Path) -> list[dict]:
     return rows
 
 
+def last_rows(path: Path) -> list[dict]:
+    """Per task and arm the last line that is a result; a pair that only ever broke keeps its last broken line."""
+    chosen: dict[tuple[str, str], dict] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue  # a torn line: the process died while writing it
+        if not isinstance(row, dict) or "task" not in row or "arm" not in row:
+            continue
+        key = (row["task"], row["arm"])
+        if not row.get("error") or key not in chosen or chosen[key].get("error"):
+            chosen[key] = row
+    return list(chosen.values())
+
+
 def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[Task, Arm], tuple[str, Outcome]],
               score: Callable[[Task, str], Score], out: Path, resume: bool = False, workers: int = 1,
               on_row: Callable[[dict], None] | None = None, on_plan: Callable[[int, int], None] | None = None,

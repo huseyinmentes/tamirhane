@@ -7,7 +7,8 @@ import {karnePage} from "./karne.js";
 import {ApiError, api, h, post, prose} from "./util.js";
 
 const main = document.getElementById("main");
-const ctx = {models: new Map()};
+// What every page is given. `at` moves the mark in the menu once a page knows where its job belongs.
+const ctx = {models: new Map(), at: (job) => markMenu(job.bench ? "karne" : "pano")};
 let leave = null;  // what the page that is showing has to stop when it is left
 let turn = 0;
 
@@ -19,15 +20,19 @@ function route() {
   return {nav: "pano", open: () => boardPage(main, ctx)};
 }
 
+function markMenu(name) {
+  for (const link of document.querySelectorAll("[data-nav]")) {
+    if (link.dataset.nav === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
 async function show() {
   const mine = ++turn;
   if (leave) leave();
   leave = null;
   const {nav, open} = route();
-  for (const link of document.querySelectorAll("[data-nav]")) {
-    if (link.dataset.nav === nav) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
+  markMenu(nav);
   document.title = "Tamirhane";
   window.scrollTo(0, 0);
   const stop = await open();

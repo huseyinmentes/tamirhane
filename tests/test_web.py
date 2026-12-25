@@ -5,6 +5,7 @@ import json
 import re
 import time
 import tomllib
+import zipfile
 from dataclasses import fields
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from tamirhane.cli import _parser as cli_parser
 from tamirhane.llm.scripted import ScriptedRunner
 from tamirhane.models import ModelSpec
 from tamirhane.recipe import RecipeError
+from tamirhane.records import keep_run
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
 from tamirhane.web.app import create_app, engine_verdict
@@ -84,7 +86,7 @@ def site(toy, tmp_path):
 def test_health_says_what_is_there(site):
     health = site.client.get("/api/health").json()
     assert health["ok"] is True and health["docker"] == {"ok": True, "version": "29.0-test"}
-    assert health["jobs"] == {"total": 0, "active": 0}
+    assert health["jobs"] == {"total": 0, "active": 0, "measured": 0}
 
 
 def test_tasks_are_listed_without_what_must_stay_hidden(site):
@@ -290,6 +292,72 @@ def test_recordings_are_loaded_at_start_and_marked(toy, tmp_path):
     rows = site.client.get("/api/jobs").json()
     assert [(r["title"], r["recorded"], r["state"], r["model"]) for r in rows] == [("Kayıtlı iş", True, "awaiting_approval", "claude-opus")]
     assert site.client.post(f"/api/jobs/{rows[0]['id']}/approve", json={}).status_code == 409  # a recording is watched, not decided
+
+
+def measured_run(site, *jobs, **row):
+    """A measurement run in the data folder with one result per job."""
+    folder = site.data / "runs" / "ilk"
+    folder.mkdir(parents=True)
+    rows = [{"task": f"toy-{n}", "arm": "solo:m", "mode": "solo", "error": "", "job": job, "first": None, "final": None, **row} for n, job in enumerate(jobs)]
+    (folder / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (folder / "summary.json").write_text(json.dumps({"arms": {}}))
+    return folder / "kayitlar.zip"
+
+
+def bench_job(store, state="stuck", title="Ölçüm işi"):
+    job = store.create_job(title=title, recipe="toy", base_commit="abc", statement="s", config={"model": "m", "bench": "ilk"})
+    store.add(job.id, "solo", "message", {"text": "hello"})
+    store.set_state(job.id, state)
+    return job.id
+
+
+def test_every_run_of_a_measurement_can_be_opened_from_its_record(site, tmp_path):
+    elsewhere = Store(tmp_path / "elsewhere" / "events.db")
+    job = bench_job(elsewhere, "awaiting_approval")
+    keep_run(measured_run(site, job, first={"resolved": True}, final={"resolved": True}), [job], elsewhere, tmp_path / "elsewhere")
+
+    row = site.client.get("/api/scoreboard").json()["runs"][0]["rows"][0]
+    assert row["job"] == job and row["recorded"] is True
+    page = site.client.get(f"/api/jobs/{job}").json()
+    assert page["job"]["title"] == "Ölçüm işi" and page["job"]["recorded"] is True
+    assert page["measured"] == {"run": "ilk", "stale": False, "first": True, "final": True, "proof": None}
+    assert [event["kind"] for event in site.client.get(f"/api/jobs/{job}/trace").json()] == ["state", "message", "state"]
+    assert site.client.post(f"/api/jobs/{job}/approve", json={}).status_code == 409
+    assert site.client.get("/api/jobs").json() == []  # its place is the report card, not the board
+    assert site.client.get("/api/health").json()["jobs"]["measured"] == 0  # looked at here, not measured here
+    assert site.client.get("/api/jobs/0000000000").status_code == 404
+
+
+def test_a_record_that_is_no_job_is_not_found(site):
+    with zipfile.ZipFile(measured_run(site, "torn", "0000000000"), "w") as archive:
+        archive.writestr("torn.json", json.dumps({"job": {"id": "torn"}, "events": []}))
+        archive.writestr("0000000000.json", "{}")
+    assert site.client.get("/api/jobs/torn").status_code == 404
+    assert site.client.get("/api/jobs/0000000000").status_code == 404
+
+
+def test_a_measurement_on_this_machine_is_on_the_board_only_while_it_runs(site):
+    over, running = bench_job(site.store), bench_job(site.store, "fixing", "Süren ölçüm işi")
+    assert [(row["id"], row["bench"]) for row in site.client.get("/api/jobs").json()] == [(running, "ilk")]
+    assert site.client.get("/api/health").json()["jobs"] == {"total": 2, "active": 1, "measured": 1}
+    measured_run(site, over)
+    assert site.client.get("/api/scoreboard").json()["runs"][0]["rows"][0]["recorded"] is True  # no archive yet, but the job is here
+    assert site.client.get(f"/api/jobs/{over}").json()["measured"]["run"] == "ilk"
+
+
+def test_a_measured_run_that_was_picked_as_a_recording_stays_on_the_board(toy, tmp_path):
+    def before(site):
+        other = Store(tmp_path / "elsewhere" / "events.db")
+        job = bench_job(other, title="Örnek kayıt")
+        (site.data / "kayitlar").mkdir(parents=True)
+        (site.data / "kayitlar" / f"{job}.json").write_text(json.dumps(other.export_job(job)), encoding="utf-8")
+
+    assert [row["title"] for row in Site(toy, tmp_path, before=before).client.get("/api/jobs").json()] == ["Örnek kayıt"]
+
+
+def test_an_ordinary_job_has_no_measured_result(site):
+    _, page = site.delivered()
+    assert page["measured"] is None
 
 
 def test_jobs_cut_off_by_a_restart_are_shown_as_stopped(toy, tmp_path):

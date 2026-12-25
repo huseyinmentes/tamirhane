@@ -1,6 +1,6 @@
 // The board: every job on the same line of seven stations.
 
-import {ACTIVE, CHECK, CHECK_IDS, CHECK_STATUS, MODE, STATE_TEXT, STATION_NAME, STATIONS} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_IDS, CHECK_STATUS, MODE, STATION_NAME, STATIONS, forShow, stateText} from "./labels.js";
 import {api, clip, count, duration, h, s, tokens} from "./util.js";
 
 const CROSS = () => s("svg", {viewBox: "0 0 22 22", "aria-hidden": "true"},
@@ -30,6 +30,7 @@ function stops(row) {
     let mark = h("span", {class: `mark ${step.status}`});
     if (step.status === "stuck") mark = h("span", {class: "mark stuck"}, CROSS());
     else if (approved && last) mark = h("span", {class: "mark approved"}, TICK());
+    else if (step.status === "current" && last && forShow(row)) mark = h("span", {class: "mark done"});  // nobody's decision is waited for
     else if (step.status === "current" && ACTIVE.includes(row.state)) mark = h("span", {class: "mark current working"});
     let under = null;
     if (step.station === "gating" && row.mode !== "solo" && row.checks.some((c) => c.status !== "none")) under = strip(row.checks);
@@ -39,16 +40,21 @@ function stops(row) {
   });
 }
 
+// Where a job's pages lead back to: a run of a measurement was opened from the report card.
+export const origin = (job) => (job.bench ? h("a", {href: "#/karne"}, "Karne") : h("a", {href: "#/"}, "İş panosu"));
+
+// The word the page's paint hangs on: whose turn it is, or how the job ended.
+export function tone(job) {
+  if (job.state === "awaiting_approval") return forShow(job) ? "" : "is-yours";
+  if (job.state === "stuck") return "is-stuck";
+  return job.state === "approved" ? "is-approved" : "";
+}
+
 function says(row) {
-  if (row.state === "stuck") {
-    const where = row.stuck_at && row.stuck_at !== "queued" ? `${STATION_NAME[row.stuck_at]} durağında takıldı` : "Takıldı";
-    return [h("span", {class: "state"}, where), row.detail ? `: ${clip(row.detail, 150)}` : ""];
-  }
-  if (row.state === "awaiting_approval") {
-    const proof = row.mode === "solo" ? " Kanıt yok: tek ajanın sözü." : "";
-    return [h("span", {class: "state"}, STATE_TEXT[row.state]), proof];
-  }
-  return [h("span", {class: "state"}, STATE_TEXT[row.state] || row.state)];
+  const state = h("span", {class: "state"}, stateText(row));
+  if (row.state === "stuck") return [state, row.detail ? `: ${clip(row.detail, 150)}` : ""];
+  if (row.state === "awaiting_approval" && row.mode === "solo") return [state, " Kanıt yok: tek ajanın sözü."];
+  return [state];
 }
 
 function cost(row, now) {
@@ -62,10 +68,9 @@ function cost(row, now) {
 }
 
 function jobRow(row, models, now) {
-  const kind = row.state === "awaiting_approval" ? " is-yours" : row.state === "stuck" ? " is-stuck" : "";
-  return h("a", {class: `job${kind}`, href: `#/is/${row.id}`, role: "row"},
+  return h("a", {class: `job ${tone(row)}`.trim(), href: `#/is/${row.id}`, role: "row"},
     h("span", {class: "job-what", role: "cell"},
-      h("span", {class: "job-title"}, row.title, row.recorded ? h("span", {class: "tag"}, "kayıt") : null),
+      h("span", {class: "job-title"}, row.title, row.bench ? h("span", {class: "tag"}, "ölçüm") : row.recorded ? h("span", {class: "tag"}, "kayıt") : null),
       h("div", {class: "job-meta"}, `${row.recipe}, ${modelName(row, models)}, ${MODE[row.mode] || row.mode}`),
       h("div", {class: "job-says"}, says(row)),
       h("div", {class: "job-narrow"}, row.mode === "solo" ? null : strip(row.checks))),
@@ -76,12 +81,17 @@ export async function boardPage(main, ctx) {
   const list = h("div", {class: "line-board", role: "table", "aria-label": "İşler"});
   const turn = h("div");
   const trouble = h("div");
+  const elsewhere = h("div");
   main.replaceChildren(
     h("div", {class: "board-head"},
       h("div", null,
         h("h1", null, "İş panosu"),
         h("p", {class: "lede"}, "Her iş aynı hattan, aynı sırayla geçer. Kanıt kapısından geçemeyen iş önünüze “bitti” diye gelmez."))),
-    turn, trouble, list);
+    turn, trouble, list, elsewhere);
+  api("/api/health").then(({jobs}) => {
+    if (jobs.measured) elsewhere.replaceChildren(h("p", {class: "elsewhere"}, `Bu bilgisayarda biten ${count(jobs.measured)} ölçüm koşusu burada durmaz; `,
+      h("a", {href: "#/karne"}, "Karnede"), " sonuçlarıyla birlikte görünür."));
+  }).catch(() => {});  // the board itself says when the server is gone
 
   const rows = new Map();  // job id -> [signature, element]
   const head = h("div", {class: "stations", role: "row"},

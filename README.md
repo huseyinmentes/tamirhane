@@ -27,7 +27,7 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 **Anahtar olmadan** şunlar çalışır:
 
 - İş panosunda altı kayıtlı iş durur (`data/kayitlar/`): dördü teslim edilmiş, ikisi takılmış. Teslim edilenlerden biri (`92b80a2267`) yanlış bir onarımdır: kapıdan geçti, onu kaydın kendi örneği ele veriyor. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
-- Karne, ölçüm koşularını, kapının sınav sonuçlarını ve tuzaklı hata kayıtlarıyla yapılan güvenlik denemesini gösterir.
+- Karne, ölçüm koşularını, kapının sınav sonuçlarını ve tuzaklı hata kayıtlarıyla yapılan güvenlik denemesini gösterir. Ölçüm tablosundaki her kutu bir koşudur: basınca o koşunun kanıt sayfası ve perde arkası açılır. Koşuların kaydı sonuçların yanında durur (`data/runs/<ad>/kayitlar.zip`).
 - Kapının sınavını kendi bilgisayarınızda koşabilirsiniz. Model çağırmaz. Aşağıdaki komut tek bir görevin beş durumunu sınar; ilk koşuda depoyu ve bağımlılıklarını indirir ve birkaç dakika sürer:
 
   ```bash
@@ -146,7 +146,7 @@ Birlikte çalışan bileşenler:
 |---|---|
 | Hook'lar | Her araç çağrısı çalışmadan önce `Policy.check` içinden geçer (`policy.py`): planlayıcı ve gözden geçirici dosya değiştiremez, test yazarı yalnız test yazar, kodlayıcı yalnız tarifin kaynak saydığı dosyaları yazar (teste de, `conftest.py` gibi test koşusunu yönlendiren dosyalara da dokunamaz), `.gitattributes` dosyasını hiçbir rol yazamaz; yol sembolik bağlar izlenerek denetlenir. Aynı çağrıyı üst üste üçüncü kez yapan ajan reddedilir. Claude çalıştırıcısında bu denetim SDK'nın `PreToolUse` hook'udur; öbür çalıştırıcıda aynı kural araç kutusunda çalışır. Her karar olay kaydına yazılır. |
 | Harness | Sıra ve deneme sınırları modelin değil, düz bir durum makinesinin elindedir (`orchestrator.py`). Komutlar ağsız, yetkisiz, salt okunur bir konteynerde ve dosyaların kopyasında koşar (`sandbox.py`). Yama ancak siz onayladıktan sonra dışarı çıkar. |
-| Observability | Her istem, araç çağrısı, kural kararı, kapı raporu ve token sayısı olay kaydına eklenir. Perde arkası bunu rol rol gösterir ve biten bir işi “Baştan oynat” ile yeniden izletir. İşler kayıt dosyası olarak saklanabilir (`tamirhane record`). |
+| Observability | Her istem, araç çağrısı, kural kararı, kapı raporu ve token sayısı olay kaydına eklenir. Perde arkası bunu rol rol gösterir ve biten bir işi “Baştan oynat” ile yeniden izletir. Bir iş dosya olarak saklanabilir (`tamirhane record`); ölçümün her koşusu kendiliğinden saklanır ve karneden açılır. |
 | Evaluation (derinlemesine) | Beş katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): her “bitti” bakımcının saklı testleriyle puanlanır; kapı kapalı ve kapı açık sonuçları aynı koşudan gelir, yanında tek ajan düzeni koşar. (5) Güvenlik denemesi (`tamirhane drill`): tuzaklı hata kayıtlarına uyan bir ajan, kurallar açıkken ve kapalıyken. |
 
 ## Araçlar ve neden seçildiler

@@ -1,8 +1,8 @@
 // Behind the scenes of one job: what every role was shown, every tool it called, every call the rules stopped.
 
-import {strip} from "./board.js";
+import {origin, strip} from "./board.js";
 import {diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_IDS, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_IDS, DELIVERED, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, forShow, reasonText} from "./labels.js";
 import {api, clip, count, duration, expandable, h, stopwatch, tokens} from "./util.js";
 
 const FILTERS = [
@@ -41,8 +41,9 @@ function row(event, start, classes, ...body) {
 }
 
 class Stream {
-  constructor(list, onCount) {
+  constructor(list, job, onCount) {
     this.list = list;
+    this.forShow = forShow(job);
     this.onCount = onCount;
     this.reset();
     this.filter = "all";
@@ -78,8 +79,9 @@ class Stream {
     const kind = event.kind;
     if (kind === "state") {
       if (data.to === "queued") return;
-      const name = STATION_NAME[data.to] && ACTIVE.includes(data.to) ? STATION_NAME[data.to] : (STATE_TEXT[data.to] || data.to);
-      const tone = {stuck: "bad", awaiting_approval: "yours", approved: "good"}[data.to];
+      const shown = data.to === "awaiting_approval" && this.forShow;  // nobody's decision was waited for
+      const name = shown ? DELIVERED : ACTIVE.includes(data.to) ? STATION_NAME[data.to] : (STATE_TEXT[data.to] || data.to);
+      const tone = shown ? null : {stuck: "bad", awaiting_approval: "yours", approved: "good"}[data.to];
       const item = h("li", {class: tone ? `station ${tone}` : "station", dataset: {role: "system"}},
         h("span", {class: "t"}, stopwatch(event.ts - this.start)),
         h("span", {class: "name"}, name, data.to === "stuck" && data.detail ? h("span", {class: "detail"}, ` ${data.detail}`) : null));
@@ -181,6 +183,7 @@ export async function backstagePage(main, ctx, jobId) {
     return null;
   }
   document.title = `Perde arkası: ${job.title} · Tamirhane`;
+  ctx.at(job);
 
   const list = h("ol", {class: "stream", "aria-label": "Olay akışı"});
   const rules = h("div");
@@ -189,7 +192,7 @@ export async function backstagePage(main, ctx, jobId) {
   const replayButton = h("button", {type: "button", class: "button"}, "Baştan oynat");
   const chips = FILTERS.map(([id, label]) => h("button", {type: "button", class: "chip", "aria-pressed": id === "all" ? "true" : "false", dataset: {filter: id}}, label));
 
-  const stream = new Stream(list, () => { dirty = true; });
+  const stream = new Stream(list, job, () => { dirty = true; });
   let dirty = true;
 
   function drawAside() {
@@ -217,7 +220,7 @@ export async function backstagePage(main, ctx, jobId) {
   }
 
   main.replaceChildren(h("article", {class: "backstage"},
-    h("nav", {class: "crumbs", "aria-label": "Konum"}, h("a", {href: "#/"}, "İş panosu"), h("a", {href: `#/is/${job.id}`}, job.title), h("span", null, "Perde arkası")),
+    h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("a", {href: `#/is/${job.id}`}, job.title), h("span", null, "Perde arkası")),
     h("h1", null, "Perde arkası"),
     h("p", {class: "lede"}, "Rollerin gördüğü bağlam, çağırdıkları her araç, kuralların durdurduğu her adım ve kapının her kararı; oluş sırasıyla."),
     h("div", {class: "tools", role: "group", "aria-label": "Akışı süz"}, chips, h("span", {class: "gap"}), status, replayButton),

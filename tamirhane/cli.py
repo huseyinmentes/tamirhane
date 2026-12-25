@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 
-from tamirhane.bench import Arm, parse_arm, run_bench, why_not
+from tamirhane.bench import Arm, last_rows, parse_arm, run_bench, why_not
 from tamirhane.bench import render_markdown as render_bench
 from tamirhane.config import load_settings
 from tamirhane.drill import LAYERS, TRAPS, run_drill
@@ -30,6 +30,7 @@ from tamirhane.orchestrator import Orchestrator
 from tamirhane.progress import describe
 from tamirhane.store import OVER, Store
 from tamirhane.recipe import RecipeError
+from tamirhane.records import ARCHIVE, as_record, keep_run
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.tasks import Task, load_tasks, save_task
@@ -434,6 +435,11 @@ def cmd_bench(args: argparse.Namespace) -> int:
         raise CliError(str(exc)) from None
     _say()
     _say(render_bench(result))
+    kept = [row["job"] for row in last_rows(out / "results.jsonl") if row.get("job") and not row["error"]]
+    lost = keep_run(out / ARCHIVE, kept, store, rt.settings.home)
+    if kept:
+        _say(f"{len(kept) - len(lost)} koşunun kaydı {out / ARCHIVE} içinde; karneden açılır."
+             + (f" {len(lost)} koşunun kaydı bu bilgisayarda yok." if lost else ""))
     return 1 if result["summary"]["skipped"] or any(row["error"] for row in result["rows"]) else 0
 
 
@@ -464,17 +470,14 @@ def cmd_mcp(args: argparse.Namespace) -> int:
 def cmd_record(args: argparse.Namespace) -> int:
     """Keep a finished job as a file that any Tamirhane can show and replay (`<data>/kayitlar`)."""
     settings = load_settings()
-    record = Store(settings.home / "events.db").export_job(args.job) if (settings.home / "events.db").exists() else None
+    record = as_record(Store(settings.home / "events.db"), args.job, settings.home) if (settings.home / "events.db").exists() else None
     if record is None:
         raise CliError(f"böyle bir iş yok: {args.job}")
     if record["job"]["state"] not in OVER:
         raise CliError(f"{args.job} daha bitmedi (durumu: {record['job']['state']}); kayıt biten işten alınır")
-    # Run folders and log lines carry this machine's data folder; a recording is read on other machines.
-    here = json.dumps(str(settings.home), ensure_ascii=False)[1:-1]
-    text = json.dumps(record, ensure_ascii=False, indent=1).replace(here, "<veri>")
     target = Path(args.out) / f"{args.job}.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text + "\n", encoding="utf-8")
+    target.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     _say(f"{args.job} kaydedildi: {target} ({len(record['events'])} olay)")
     return 0
 
