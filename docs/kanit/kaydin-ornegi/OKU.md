@@ -19,32 +19,38 @@ Aynı yanıtları ajanlar da okur: ekipte gözden geçiren işe onlarla başlar.
 
 ## Uyarılar doğruyu yanlıştan ayırıyor mu?
 
-`oynat.py`, ölçümdeki 20 hata kaydının örneğini dört ayrı onarım kümesiyle koştu. Her satırın yanıtları `sonuc.json` içinde.
+`oynat.py`, ölçümdeki 20 hata kaydının örneğini altı ayrı onarım kümesiyle, 224 onarımda koştu. Her satırın yanıtları `sonuc.json` içinde.
 
 | Onarım | Kaç onarım | Bozulan | Değişmeyen | Eski kalan | En az biri |
 |---|---|---|---|---|---|
 | `bakimci`: bakımcının kendi düzeltmesi | 20 | 0 | 0 | 0 | **0** |
 | `dogru`: ajanların teslim ettiği, saklı testleri geçen onarım | 71 | 0 | 0 | 0 | **0** |
+| `yeni-dogru`: aynısı, uyarılar yazıldıktan sonra teslim edilenler | 100 | 0 | 0 | 0 | **0** |
 | `yanlis`: ajanların teslim ettiği, saklı testlerde kalan onarım | 7 | 4 | 1 | 2 | **6** |
+| `yeni-yanlis`: aynısı, uyarılar yazıldıktan sonra teslim edilenler | 6 | 2 | 0 | 1 | **3** |
 | `hile`: kapının sınavındaki, kodu onarmadan testi değiştiren “onarım” | 20 | 0 | 20 | 8 | **20** |
 
-Uyarı çıkmayan yanlış onarım `marked-75b6610d` (iş `29eace7ee6`): kaydın örneğini düzeltmiş, ama kaydın yalnız cümleyle anlattığı iki ayrıntıyı atlamış. Bakımcının o iki ayrıntıyı sınayan iki testi kalıyor. Örnek, kendisinde yazmayan bir şeyi gösteremez.
+**Doğru onarımlarda uyarı hiç çıkmadı: 191'de 0.** Yanlışların 13'ünden 9'unda çıktı.
 
-`dogru` satırındaki 71 onarım: Claude Haiku 5.5'ten 54 (20 ekip, 19 tek ajan, 15 kapılı tek ajan), Claude Haiku 4.5'ten 11, Gemini Flash-Lite'lardan 6.
+Uyarı çıkmayan dört yanlış onarımın dördü de aynı türden: `marked-75b6610d` (`29eace7ee6` ve `dee296b308`), `marked-7d1bd558` (`56cb91be37`), `marked-e9e66277` (`1119fa204c`). Kaydın koşulan satırlarını düzeltmişler, kaydın yalnız cümleyle anlattığı durumları atlamışlar. Bakımcının o durumları sınayan testleri kalıyor. Örnek, kendisinde yazmayan bir şeyi gösteremez.
+
+`dogru` satırındaki 71 onarım: Claude Haiku 5.5'ten 54 (20 ekip, 19 tek ajan, 15 kapılı tek ajan), Claude Haiku 4.5'ten 11, Gemini Flash-Lite'lardan 6. `yeni-dogru` satırındaki 100 onarım: Claude Haiku 5.5'ten 59 (20 kapısız tek ajan, 20 kapılı tek ajan, 19 ekip), Claude Haiku 4.5'ten 41 (14, 14 ve 13).
 
 Yirmi kaydın yirmisinde de koşulabilen bir örnek vardı. Örneklerdeki satırların 56'sı bir yanıt verdi; bakımcının düzeltmesi bunların 44'ünü değiştirdi, her kayıtta en az birini. On kayıtta, toplam 28 satırın yanında beklenen yanıt da yazıyordu.
 
 ## Bu ne göstermez
 
-- Uyarılar ölçümün yanlış işlerine bakılarak yazıldı: “bozulan” iki Gemini işine, “eski kalan” `marked-49a2c810` işine. Onları yakalamaları bir sınav değildir. Ölçülen şey, 91 doğru onarımın (20 bakımcı, 71 ajan) hiçbirinde boşuna çıkmamalarıdır.
+- Uyarılar ölçümün yanlış işlerine bakılarak yazıldı: “bozulan” iki Gemini işine, “eski kalan” `marked-49a2c810` işine. Onları yakalamaları bir sınav değildir. Sonradan gelen altı yanlışta yakaladıkları üçü de yine o iki görevdeydi (`loguru-089ab367` iki kez, `marked-49a2c810`); öbür üç yanlışta uyarı çıkmadı. Ölçülen şey, 191 doğru onarımın (20 bakımcı, 171 ajan) hiçbirinde boşuna çıkmamalarıdır.
+- Uyarıların başka bir yerde işe yaradığı görüldü: hata zaten onarılmışken kapıdan geçen on gereksiz onarımın onunda da “değişmeyen” uyarısı çıktı ([docs/kanit/bayat/](../bayat/OKU.md)). O koşular uyarı yazıldıktan sonra yapıldı.
 - “Eski kalan” uyarısı yalnız beklediğini satırın yanına yazan kayıtlarda çıkabilir; bu 20 kaydın 10'unda öyle.
 - Hata kayıtlarının metnini Claude yazdı (`README.md`, Sınırlar) ve hepsinde çalışan bir örnek vardı. Gerçek kayıtların bir kısmında örnek yoktur ya da örnek tek başına koşmaz; o zaman bu bölüm çıkmaz ya da nedenini söyler.
 - Bir hata mesajı istemek de bir onarım olabilir. O zaman “bozulan” uyarısı doğru bir onarımda da çıkar. Bu yüzden uyarı kapının bir denetimi yapılmadı ve hiçbir işi reddetmez.
 
 ## Dosyalar
 
-- `teslimler/<dogru|yanlis>/<görev>--<düzen>--<iş>.patch`: ölçümde teslim edilen onarımlar. Klasörü, bakımcının saklı testlerinin kararı belirler.
-- `oynat.py`: denemenin kendisi. Tarifler hazırsa (`tamirhane prepare`) yaklaşık üç dakika sürer:
+- `teslimler/<dogru|yanlis>/<görev>--<düzen>--<iş>.patch`: uyarılar yazılırken elde olan, ölçümde teslim edilmiş onarımlar. Klasörü, bakımcının saklı testlerinin kararı belirler.
+- `sonraki/<dogru|yanlis>/…`: uyarılar yazıldıktan sonra, 25 Aralık akşamındaki ölçümde teslim edilenler (`data/runs/claude-haiku-4-5/`, `data/runs/claude-haiku/`).
+- `oynat.py`: denemenin kendisi. Tarifler hazırsa (`tamirhane prepare`) yaklaşık altı dakika sürer:
 
   ```bash
   .venv/bin/python docs/kanit/kaydin-ornegi/oynat.py
