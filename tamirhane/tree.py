@@ -1,0 +1,177 @@
+"""Git plumbing: cached upstream clones (RepoCache) and disposable work trees (Tree).
+
+A Tree is an export of one commit with its own tiny repository holding a single
+"base" commit. It carries no upstream history, so nothing run inside it can read
+the future fix out of `git log`, and `git apply` can never touch an outer repo.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from tamirhane.config import Settings
+from tamirhane.recipe import Recipe
+
+
+class GitError(RuntimeError):
+    pass
+
+
+class PatchError(GitError):
+    pass
+
+
+@dataclass(frozen=True)
+class CommitInfo:
+    sha: str
+    parent: str
+    date: str  # committer date, YYYY-MM-DD
+    subject: str
+    files: tuple[str, ...]
+
+
+# Tree and query commands ignore the user's git configuration (signing, hooks, diff options).
+_ISOLATED = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
+_IDENTITY = ("-c", "user.name=tamirhane", "-c", "user.email=tamirhane@localhost", "-c", "commit.gpgsign=false")
+_DIFF = ("diff", "--binary", "--no-color", "--no-ext-diff", "--no-renames")
+
+
+def _git(cwd: Path, *args: str, stdin: str | None = None, isolated: bool = True, extra_env: dict | None = None,
+         check: bool = True) -> subprocess.CompletedProcess:
+    env = dict(os.environ)
+    if isolated:
+        env.update(_ISOLATED)
+        env["GIT_CEILING_DIRECTORIES"] = str(cwd.parent)
+    env.update(extra_env or {})
+    done = subprocess.run(
+        ["git", "-C", str(cwd), "-c", "core.quotePath=false", *args],
+        input=stdin.encode() if stdin is not None else None,
+        capture_output=True,
+        env=env,
+    )
+    if check and done.returncode != 0:
+        raise GitError(f"git {' '.join(args[:3])} failed: {done.stderr.decode(errors='replace').strip()[-800:]}")
+    return done
+
+
+def _text(done: subprocess.CompletedProcess) -> str:
+    return done.stdout.decode("utf-8", errors="surrogateescape")
+
+
+class RepoCache:
+    """One full clone per recipe under <home>/repos, used read-only."""
+
+    def __init__(self, settings: Settings):
+        self.root = settings.home / "repos"
+
+    def path(self, recipe: Recipe) -> Path:
+        return self.root / recipe.name
+
+    def ensure(self, recipe: Recipe, *, fetch: bool = False) -> Path:
+        path = self.path(recipe)
+        if not (path / "HEAD").exists() and not (path / ".git").exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            # The clone uses the user's own git configuration (proxies, credentials).
+            done = subprocess.run(
+                ["git", "clone", "--quiet", "--no-checkout", recipe.repo_url, str(path)], capture_output=True
+            )
+            if done.returncode != 0:
+                raise GitError(f"cannot clone {recipe.repo_url}: {done.stderr.decode(errors='replace').strip()[-800:]}")
+        elif fetch:
+            _git(path, "fetch", "--quiet", "origin", isolated=False)
+        return path
+
+    def resolve(self, recipe: Recipe, rev: str) -> str:
+        return _text(_git(self.ensure(recipe), "rev-parse", "--verify", f"{rev}^{{commit}}")).strip()
+
+    def export(self, recipe: Recipe, commit: str, dest: Path) -> None:
+        """Write the files of `commit` into the empty directory `dest`."""
+        repo = self.ensure(recipe)
+        dest.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory() as scratch:
+            index = {"GIT_INDEX_FILE": str(Path(scratch) / "index")}
+            _git(repo, "read-tree", commit, extra_env=index)
+            _git(repo, f"--work-tree={dest}", "checkout-index", "--all", "--force", extra_env=index)
+
+    def diff(self, recipe: Recipe, a: str, b: str, paths: Sequence[str] | None = None) -> str:
+        if paths is not None and not paths:
+            return ""
+        return _text(_git(self.ensure(recipe), *_DIFF, a, b, "--", *(paths or ())))
+
+    def changed_files(self, recipe: Recipe, a: str, b: str) -> list[str]:
+        out = _text(_git(self.ensure(recipe), "diff", "--no-renames", "--name-only", "-z", a, b))
+        return sorted(p for p in out.split("\0") if p)
+
+    def file_at(self, recipe: Recipe, commit: str, path: str) -> bytes | None:
+        done = _git(self.ensure(recipe), "show", f"{commit}:{path}", check=False)
+        return done.stdout if done.returncode == 0 else None
+
+    def log(self, recipe: Recipe, since: str) -> list[CommitInfo]:
+        """Non-merge commits since a date, newest first, with the files each one touched."""
+        repo = self.ensure(recipe)
+        out = _text(_git(repo, "log", "--no-merges", f"--since={since}", "--format=%H%x1f%P%x1f%cs%x1f%s%x1e"))
+        commits = []
+        for record in out.split("\x1e"):
+            if not record.strip():
+                continue
+            sha, parent, date, subject = record.strip().split("\x1f")
+            if not parent:
+                continue  # root commit: nothing to revert to
+            files = tuple(self.changed_files(recipe, parent, sha))
+            commits.append(CommitInfo(sha=sha, parent=parent, date=date, subject=subject, files=files))
+        return commits
+
+
+class Tree:
+    def __init__(self, path: Path):
+        self.path = path
+
+    @classmethod
+    def create(cls, cache: RepoCache, recipe: Recipe, commit: str, dest: Path) -> "Tree":
+        if dest.exists() and any(dest.iterdir()):
+            raise GitError(f"tree directory is not empty: {dest}")
+        cache.export(recipe, commit, dest)
+        _git(dest, "init", "--quiet", "--initial-branch=work")
+        _git(dest, "config", "core.autocrlf", "false")
+        _git(dest, "add", "--all", "--force")
+        _git(dest, *_IDENTITY, "commit", "--quiet", "--allow-empty", "--no-verify", "-m", "base")
+        return cls(dest)
+
+    @classmethod
+    def open(cls, path: Path) -> "Tree":
+        if not (path / ".git").exists():
+            raise GitError(f"not a tree: {path}")
+        return cls(path)
+
+    def apply(self, patch: str, *, reverse: bool = False) -> None:
+        if not patch.strip():
+            raise PatchError("empty patch")
+        args = ["apply", "--whitespace=nowarn"] + (["--reverse"] if reverse else []) + ["-"]
+        done = _git(self.path, *args, stdin=patch, check=False)
+        if done.returncode != 0:
+            raise PatchError(done.stderr.decode(errors="replace").strip()[-800:] or "patch does not apply")
+
+    def _stage(self) -> None:
+        _git(self.path, "add", "--all")
+
+    def diff(self, paths: Sequence[str] | None = None) -> str:
+        """Everything that differs from the base commit, new files included, ignored files excluded."""
+        if paths is not None and not paths:
+            return ""
+        self._stage()
+        return _text(_git(self.path, *_DIFF, "--cached", "HEAD", "--", *(paths or ())))
+
+    def changed_files(self) -> list[str]:
+        self._stage()
+        out = _text(_git(self.path, "diff", "--cached", "--no-renames", "--name-only", "-z", "HEAD"))
+        return sorted(p for p in out.split("\0") if p)
+
+    def snapshot(self) -> str:
+        """A hash of the current content; equal snapshots mean identical trees."""
+        self._stage()
+        return _text(_git(self.path, "write-tree")).strip()
