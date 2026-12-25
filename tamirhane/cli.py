@@ -91,7 +91,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         _say(f"{candidate.fix_commit[:8]} {candidate.date} {result:<24} {candidate.subject}")
 
     def check(candidate):
-        return validate(candidate, recipe, rt.cache, rt.runner, rt.baselines, rt.settings, max_seconds=args.max_seconds)
+        return validate(candidate, recipe, rt.cache, rt.runner, rt.baselines, rt.settings, max_seconds=args.max_seconds,
+                        max_src_lines=args.max_src_lines)
 
     queue = list(candidates)  # newest first: the first valid ones are the ones kept
     workers = max(1, args.workers)
@@ -118,9 +119,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
     record = {
         "recipe": recipe.name, "repo_url": recipe.repo_url, "upstream_head": rt.cache.resolve(recipe, "HEAD"),
-        "since": args.since, "limit": args.limit, "max_seconds": args.max_seconds, "excluded": args.exclude,
+        "since": args.since, "limit": args.limit, "max_seconds": args.max_seconds, "max_src_lines": args.max_src_lines,
+        "excluded": args.exclude,
         "candidates": [{"fix_commit": c.fix_commit, "date": c.date, "subject": c.subject, "src_files": c.src_files,
-                        "test_files": c.test_files, "result": outcome[c.fix_commit][0], "task": outcome[c.fix_commit][1]}
+                        "src_lines": c.src_lines, "test_files": c.test_files, "result": outcome[c.fix_commit][0],
+                        "task": outcome[c.fix_commit][1]}
                        for c in candidates],
     }
     target = Path(args.data) / "candidates" / f"{recipe.name}.json"
@@ -233,6 +236,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=0, help="en yeni kaç geçerli görev alınsın (0: hepsi)")
     p.add_argument("--exclude", action="append", default=[], metavar="SHA", help="aday dışı bırakılacak commit (yinelenebilir)")
     p.add_argument("--max-seconds", type=float, default=90.0, help="testleri bundan uzun süren aday alınmaz")
+    p.add_argument("--max-src-lines", type=int, default=100, help="düzeltmesi kaynakta bundan çok satır değiştiren aday alınmaz")
     p.add_argument("--workers", type=int, default=2)
     data(p)
 

@@ -14,12 +14,14 @@ class FakeRunner:
         self.script: dict[str, list[str]] = {}
         # run label -> statuses for the next runs with that label, e.g. {"fails-before": ["timeout"]}
         self.run_status: dict[str, list[str]] = {}
+        self.timeouts: dict[str, int | None] = {}  # run label -> time limit asked for in the last run with that label
 
     def labels(self) -> list[str]:
         return [label for label, _ in self.calls]
 
-    def run(self, recipe, tree, base_commit, *, files=None, label="run") -> TestRun:
+    def run(self, recipe, tree, base_commit, *, files=None, label="run", timeout_s=None) -> TestRun:
         self.calls.append((label, tuple(files) if files else None))
+        self.timeouts[label] = timeout_s
         settings = dict(
             line.split("=", 1) for line in (tree.path / "app" / "settings.txt").read_text().splitlines() if "=" in line
         )

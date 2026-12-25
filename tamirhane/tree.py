@@ -54,7 +54,7 @@ def _git(cwd: Path, *args: str, stdin: str | None = None, isolated: bool = True,
     done = subprocess.run(
         # safe.directory: trees are handed to the sandbox user, so their owner differs from ours.
         ["git", "-C", str(cwd), "-c", "core.quotePath=false", "-c", "safe.directory=*", *args],
-        input=stdin.encode() if stdin is not None else None,
+        input=stdin.encode("utf-8", errors="surrogateescape") if stdin is not None else None,
         capture_output=True,
         env=env,
     )
@@ -110,6 +110,24 @@ class RepoCache:
     def changed_files(self, recipe: Recipe, a: str, b: str) -> list[str]:
         out = _text(_git(self.ensure(recipe), "diff", "--no-renames", "--name-only", "-z", a, b))
         return sorted(p for p in out.split("\0") if p)
+
+    def changed_lines(self, recipe: Recipe, a: str, b: str, paths: Sequence[str]) -> int:
+        """Added plus deleted lines between two commits in the given files; binary files count as nothing."""
+        if not paths:
+            return 0
+        out = _text(_git(self.ensure(recipe), "diff", "--numstat", "--no-renames", a, b, "--", *paths))
+        total = 0
+        for line in out.splitlines():
+            added, deleted, _ = line.split("\t", 2)
+            if added != "-":
+                total += int(added) + int(deleted)
+        return total
+
+    def patch_id(self, recipe: Recipe, commit: str) -> str:
+        """Identifies the change a commit makes: the same patch applied elsewhere (a cherry-pick) has the same id."""
+        repo = self.ensure(recipe)
+        patch = _text(_git(repo, "diff-tree", "-p", "--no-renames", commit))
+        return _text(_git(repo, "patch-id", "--stable", stdin=patch)).split(" ")[0].strip()
 
     def file_at(self, recipe: Recipe, commit: str, path: str) -> bytes | None:
         done = _git(self.ensure(recipe), "show", f"{commit}:{path}", check=False)

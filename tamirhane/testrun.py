@@ -69,8 +69,11 @@ class TestRunner:
         self.envs = envs
 
     def run(self, recipe: Recipe, tree: Tree, base_commit: str, *, files: Sequence[str] | None = None,
-            label: str = "run") -> TestRun:
-        """Run all tests, or only `files`, on the tree as it is now. `base_commit` picks the dependency environment."""
+            label: str = "run", timeout_s: int | None = None) -> TestRun:
+        """Run all tests, or only `files`, on the tree as it is now. `base_commit` picks the dependency environment.
+
+        `timeout_s` shortens the recipe's time limit for this run; it never extends it.
+        """
         run_dir = self.settings.home / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{label}-{uuid.uuid4().hex[:8]}"
         out = run_dir / "out"
         self.sandbox.prepare_dir(out)
@@ -82,7 +85,7 @@ class TestRunner:
             *self.envs.mounts(recipe, base_commit),
         ]
         result = self.sandbox.run(recipe.image, build_command(recipe, files), mounts=mounts, env=recipe.test_env,
-                                  timeout_s=recipe.timeout_s)
+                                  timeout_s=min(timeout_s, recipe.timeout_s) if timeout_s else recipe.timeout_s)
         (out / "output.log").write_text(result.output, encoding="utf-8")
         results: dict[str, str] = {}
         if result.timed_out:

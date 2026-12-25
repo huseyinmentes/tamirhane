@@ -107,3 +107,50 @@ def test_task_patches_are_split_by_role(toy, kit):
     task = make_task(toy)
     assert "test_greeting" in task.test_patch(cache, toy.recipe) and "app/settings.txt" not in task.test_patch(cache, toy.recipe)
     assert "+greeting=hello" in task.fix_patch(cache, toy.recipe) and "checks/" not in task.fix_patch(cache, toy.recipe)
+
+
+def test_mine_keeps_the_original_and_drops_later_copies_of_the_same_change(toy, kit):
+    from tests.conftest import git
+
+    cache, _, _ = kit
+    # A release branch receives a cherry-picked copy of the fix and is merged back, as some projects do.
+    git(toy.origin, "switch", "-q", "-c", "release", toy.docs)
+    git(toy.origin, "cherry-pick", toy.fix, date="2026-10-21")
+    copy = git(toy.origin, "rev-parse", "HEAD")
+    git(toy.origin, "switch", "-q", "main")
+    git(toy.origin, "merge", "-q", "--no-ff", "-m", "Merge release into main", "release", date="2026-10-22")
+    found = mine(cache, toy.recipe, "2026-10-01")
+    assert [c.subject for c in found] == ["fix: count was off by one", "Fix greeting typo (#12)"]
+    assert found[1].fix_commit == toy.fix != copy
+
+
+def test_mine_trusts_the_commit_type_when_the_subject_states_one(toy, kit):
+    from tests.conftest import git, write
+
+    cache, _, _ = kit
+    subjects = ["perf: fix slow count", "docs(app): fix wording", "fix(app)!: count again", "Bugfix for the count", "Fix: last one"]
+    for n, subject in enumerate(subjects, start=5):
+        write(toy.origin, "app/settings.txt", f"greeting=hello\nfarewell=bye\ncount={n}\ncolor=blue\n")
+        write(toy.origin, "checks/test_other.txt", f"test_count count {n}\ntest_color color blue\n")
+        git(toy.origin, "commit", "-q", "-am", subject, date=f"2026-11-{n:02d}")
+    found = [c.subject for c in mine(cache, toy.recipe, "2026-11-01")]
+    assert found == ["Fix: last one", "Bugfix for the count", "fix(app)!: count again"]
+
+
+def test_candidate_knows_how_many_source_lines_the_fix_changes(toy, kit):
+    cache, _, _ = kit
+    assert greeting_candidate(toy, cache).src_lines == 2  # one line out, one line in; tests and changelog do not count
+
+
+def test_validate_rejects_a_fix_that_is_too_large_without_running_anything(toy, kit):
+    cache, runner, baselines = kit
+    candidate = greeting_candidate(toy, cache)
+    assert validate(candidate, toy.recipe, cache, runner, baselines, toy.settings, max_src_lines=1) == (None, "too_large")
+    assert runner.labels() == []
+    assert validate(candidate, toy.recipe, cache, runner, baselines, toy.settings, max_src_lines=2)[1] == "ok"
+
+
+def test_validate_does_not_wait_for_a_run_beyond_the_time_limit(toy, kit):
+    cache, runner, baselines = kit
+    validate(greeting_candidate(toy, cache), toy.recipe, cache, runner, baselines, toy.settings, max_seconds=42.5)
+    assert runner.timeouts == {"baseline": None, "validate-before": 43, "validate-after": 43}

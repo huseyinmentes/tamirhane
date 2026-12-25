@@ -85,3 +85,11 @@ def test_baseline_is_computed_once(pyrepo, parts):
     second = store.get(pyrepo.recipe, pyrepo.base)
     assert first.status == "completed" and len(first.passed) == 3
     assert second.run_dir == first.run_dir  # came from the cache, not from a second run
+
+
+def test_single_run_can_ask_for_a_shorter_time_limit(pyrepo, parts):
+    cache, runner = parts
+    recipe = replace(pyrepo.recipe, test_all="sleep 60", timeout_s=120)
+    with temp_tree(cache, recipe, pyrepo.base, pyrepo.settings) as tree:
+        run = runner.run(recipe, tree, pyrepo.base, timeout_s=3)
+    assert run.status == "timeout" and run.duration_s < 30
