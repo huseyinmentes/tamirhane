@@ -93,14 +93,14 @@ function hidden(page) {
 const signed = (page, sign) => (page.example ? page.example.steps.filter((step) => step[sign]).length : 0);
 
 function said(text) {
-  if (text == null) return h("p", {class: "muted"}, "Bu satıra gelinmedi.");
+  if (text == null) return h("p", {class: "muted"}, "Buraya gelinmedi.");
   return text.trim() ? expandable(text.trimEnd(), {lines: 10}) : h("p", {class: "muted"}, "Hatasız koştu, çıktı vermedi.");
 }
 
 function playedRow(step) {
   const sign = step.broke ? "Önce çalışıyordu, şimdi hata veriyor" : step.missed ? "Kayıt burada başka bir yanıt bekliyor" : null;
   return h("tr", {class: sign ? "broke" : null},
-    h("th", {scope: "row"}, h("pre", {class: "mono"}, step.code)),
+    h("th", {scope: "row"}, expandable(step.code, {lines: 12})),
     h("td", null, said(step.before)),
     h("td", null,
       sign ? h("p", {class: "mark-broke"}, sign) : null,
@@ -111,13 +111,14 @@ function playedRow(step) {
 // Here the reader can hold the change against the report itself: its own example, before the fix and after it.
 function example(page) {
   if (!page.example) return null;
-  const {steps, error, later} = page.example;
+  const {steps, error, later, programs} = page.example;
+  const [part, inPart, head] = programs ? ["programı", "programında", "Kayıttaki program"] : ["satırı", "satırında", "Kayıttaki satır"];
   const worse = signed(page, "broke");
   const old = signed(page, "missed");
   let warning = null;
-  if (worse) warning = `Örneğin ${count(worse)} satırı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
+  if (worse) warning = `Örneğin ${count(worse)} ${part} onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
   else if (!error && steps.length && !steps.some((step) => step.changed)) warning = "Örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir.";
-  else if (old) warning = `Örneğin ${count(old)} satırında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.`;
+  else if (old) warning = `Örneğin ${count(old)} ${inPart} kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.`;
   return h("section", {class: "proof example", "aria-labelledby": "example-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "example-title"}, "Kaydın kendi örneği"),
       h("p", null, "Hata kaydındaki örnek, onarımdan önceki ve sonraki kodda koşuldu. Burada model de karar da yok: yanıtları kaydın beklediğiyle siz karşılaştırırsınız.",
@@ -126,9 +127,9 @@ function example(page) {
     error ? h("p", {class: "warning"}, exampleTrouble(error)) : null,
     steps.length
       ? h("table", {class: "played"},
-          h("thead", null, h("tr", null, ["Kayıttaki satır", "Onarımdan önce", "Onarımdan sonra"].map((name) => h("th", {scope: "col"}, name)))),
+          h("thead", null, h("tr", null, [head, "Onarımdan önce", "Onarımdan sonra"].map((name) => h("th", {scope: "col"}, name)))),
           h("tbody", null, steps.map(playedRow)))
-      : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiçbir satırı çıktı vermedi."));
+      : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiç çıktı vermedi."));
 }
 
 function attemptBlock(attempt, only, speaker) {

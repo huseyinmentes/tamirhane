@@ -173,7 +173,7 @@ def before_and_after(rt: Runtime, recipe: Recipe, base_commit: str, statement: s
 
 def _answer(text: str | None) -> str:
     if text is None:
-        return "bu satıra gelinmedi"
+        return "buraya gelinmedi"
     return (text.strip() or "hatasız koştu, çıktı vermedi").replace("\n", "\n         ")  # under its label
 
 

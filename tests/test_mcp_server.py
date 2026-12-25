@@ -138,6 +138,13 @@ def test_a_report_with_nothing_to_play_says_why(kit, playing):
     assert "recipe" in kit.check(report=REPORT).structured_content["report_example"]  # its recipe does not say how
 
 
+def test_a_report_whose_code_is_no_whole_program_says_so(toy):
+    whole = Kit(toy, replace(toy.recipe, language="toylang", example_fences=("python",), example_run="run it", example_program="main.toy", example_program_has="main("))
+    answer = whole.check(report=REPORT).structured_content["report_example"]
+    assert "whole program" in answer and "main(" in answer and "python" in answer
+    assert "whole program" in whole.check(report="It says helo.").structured_content["report_example"]
+
+
 def test_a_fix_that_does_not_fix_is_an_answer_not_an_error(kit):
     answer = kit.check(fix_patch=kit.fix_patch.replace("+greeting=hello", "+greeting=hullo"))
     assert not answer.is_error

@@ -123,7 +123,8 @@ def _example_of(rt: Runtime, recipe: Recipe, commit: str, report: str, fix_patch
         return told_to_a_role(shown) or f"The example gave no answer ({shown['error']})."
     if not recipe.example_run:
         return "Nothing was run: this repository's recipe does not say how to run an example."
-    return f"Nothing was run: the report has no fenced code block marked as one of these: {', '.join(recipe.example_fences)}."
+    none = f"Nothing was run: the report has no fenced code block marked as one of these: {', '.join(recipe.example_fences)}"
+    return f"{none}, or none of them is a whole program (one with \"{recipe.example_program_has}\")." if recipe.example_program else f"{none}."
 
 
 def _known_recipe(rt: Runtime, name: str) -> Recipe:

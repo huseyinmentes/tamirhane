@@ -23,13 +23,15 @@ QUOTED_CLASSES = {"prose", "diff", "mono", "args", "answer"}
 pytestmark = needs_node
 
 
+def app_of(home: Path, store: Store):
+    return create_app(rt=build_runtime(replace(load_settings({}), home=home)), store=store, data=DATA, models=load_models(None),
+                      docker_check=lambda: {"ok": True, "version": "29.0-test"})
+
+
 @pytest.fixture(scope="module")
 def base(tmp_path_factory):
     home = tmp_path_factory.mktemp("home")
-    rt = build_runtime(replace(load_settings({}), home=home))
-    app = create_app(rt=rt, store=Store(home / "events.db"), data=DATA, models=load_models(None),
-                     docker_check=lambda: {"ok": True, "version": "29.0-test"})
-    with served(app) as address:
+    with served(app_of(home, Store(home / "events.db"))) as address:
         yield address
 
 
@@ -102,6 +104,23 @@ def test_code_in_a_title_is_shown_as_code(base):
                                                        "Perde arkası: Fix non-ASCII digit handling in parse_day() (#1595) · Tamirhane")
     choices = every(visit(base, "#/", "Yeni iş aç")["dialog"], "option")  # no element can stand in one of these
     assert "Fix non-ASCII digit handling in parse_day() (#1595)" in map(words, choices) and not any("`" in words(choice) for choice in choices)
+
+
+def test_an_example_of_whole_programs_is_told_as_programs_and_a_long_one_is_folded(tmp_path):
+    long = "\n".join(["package main", "", "func main() {", *(f'\tprintln("{n}")' for n in range(20)), "}"])
+    steps = [{"code": long, "before": "1\n", "after": "panic: no\n", "changed": True, "broke": True},
+             {"code": "func main() {}  // expected: 2", "before": "1\n", "after": None, "changed": False, "broke": False}]
+    store = Store(tmp_path / "events.db")
+    job = store.create_job(title="Fix the count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="solo", config={"model": "strong"})
+    store.add(job.id, "system", "example", {"steps": steps, "error": "build_failed", "programs": True})
+    with served(app_of(tmp_path, store)) as base:
+        folded = sound(run("const page = await dom.browse(args[0], args[1]);\ndom.finish(page.seen());", base, f"#/is/{job.id}"))
+        opened = sound(visit(base, f"#/is/{job.id}"))
+    section, = every(folded["main"], "section", of="example")
+    assert [words(cell) for cell in every(every(section, "thead")[0], "th")] == ["Kayıttaki program", "Onarımdan önce", "Onarımdan sonra"]
+    assert "Örneğin 1 programı onarımdan önce çalışıyordu" in words(section) and "satırı" not in words(section) and "satıra" not in words(section)
+    assert "func main() {" in words(section) and 'println("19")' not in words(section) and "Tamamını göster (24 satır)" in words(section)
+    assert 'println("19")' in words(opened["main"])
 
 
 def test_an_address_that_leads_nowhere_says_so(base):

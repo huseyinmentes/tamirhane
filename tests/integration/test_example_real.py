@@ -27,6 +27,9 @@ ANSWERS = [
 ]
 
 
+PROGRAM = "import sys\nfrom calc import mul\nprint(mul(2, 3))\nsys.exit(mul(2, 3) - 4)"
+
+
 def played(pyrepo, settings, statement=REPORT, **recipe):
     rt = build_runtime(settings)
     toypy = replace(pyrepo.recipe, example_fences=("python",), example_run="/env/bin/python", **recipe)
@@ -53,3 +56,9 @@ def test_the_example_has_no_network_and_cannot_change_the_repository_that_is_kep
 def test_code_that_has_to_be_built_is_built_first(pyrepo):
     assert played(pyrepo, pyrepo.settings, build_commands=("test -f calc/__init__.py",))["steps"] == ANSWERS
     assert played(pyrepo, pyrepo.settings, build_commands=("echo no; false",)) == {"steps": [], "error": "build_failed"}
+
+
+def test_a_whole_program_is_run_as_it_stands_where_the_recipe_says_so(pyrepo):
+    shown = played(pyrepo, pyrepo.settings, f"```python\n{PROGRAM}\n```\n{REPORT}", example_program="main.py", example_program_has="sys.exit(")
+    assert shown == {"programs": True, "error": "",
+                     "steps": [{"code": PROGRAM, "before": "4\n", "after": "6\n", "changed": True, "broke": True}]}  # it ends with an error now

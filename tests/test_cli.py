@@ -445,7 +445,7 @@ def test_example_says_in_the_terminal_what_the_page_says(example_cli, monkeypatc
     code, out = said(same, quiet, worse)
     assert code == 0
     assert "load(1)\n  önce : 1\n         2\n  sonra: aynı kaldı\n" in out
-    assert "load(2)\n  önce : hatasız koştu, çıktı vermedi\n  sonra: bu satıra gelinmedi\n" in out
+    assert "load(2)\n  önce : hatasız koştu, çıktı vermedi\n  sonra: buraya gelinmedi\n" in out
     assert "load(3)\n  önce : 3\n  sonra: ValueError: no\n         (önce çalışıyordu, şimdi hata veriyor)\n" in out
     assert "Dikkat: örneğin 1 satırı onarımdan önce çalışıyordu, şimdi hata veriyor." in out and "hiçbir yanıtı değişmedi" not in out
     assert "Dikkat: örneğin hiçbir yanıtı değişmedi" in said(same)[1]

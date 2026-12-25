@@ -134,7 +134,7 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "reviews": [{"round": e.data.get("round"), "verdict": e.data.get("verdict"), "reasons": e.data.get("reasons")} for e in events if e.kind == "review"],
         "removed_tests": removed,
         "said": _last_word(events) if job.mode == "solo" else None,
-        "example": {"steps": [{**step, "missed": missed(step)} for step in example.data["steps"]], "error": example.data["error"],
+        "example": {**example.data, "steps": [{**step, "missed": missed(step)} for step in example.data["steps"]],
                     "later": bool(outcome and example.seq > outcome.seq)} if example else None,
         "decision": {"action": decision.data.get("action"), "note": decision.data.get("note", ""), "ts": decision.ts} if decision else None,
         "outcome": {key: outcome.data.get(key) for key in ("state", "detail", "seconds", "fault")} if outcome else None,

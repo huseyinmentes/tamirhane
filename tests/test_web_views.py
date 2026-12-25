@@ -283,6 +283,8 @@ def test_the_page_shows_what_the_reports_example_did_before_and_after(tmp_path):
     assert play.evidence()["example"] == {"steps": [{**steps[0], "missed": False}, {**steps[1], "missed": True}], "error": "", "later": False}
     play.add("system", "example", steps=[], error="timeout")
     assert play.evidence()["example"] == {"steps": [], "error": "timeout", "later": True}  # asked for again after the job was over
+    play.add("system", "example", steps=[], error="", programs=True)
+    assert play.evidence()["example"]["programs"]
 
 
 def write(path, data):
