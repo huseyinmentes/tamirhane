@@ -3,20 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Tamirhane</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2313262E'/%3E%3Cg fill='%2300A36C'%3E%3Crect x='4' y='8' width='3.4' height='16'/%3E%3Crect x='9.2' y='8' width='3.4' height='16'/%3E%3Crect x='14.4' y='8' width='3.4' height='16'/%3E%3Crect x='19.6' y='8' width='3.4' height='16'/%3E%3C/g%3E%3Crect x='24.8' y='8' width='3.4' height='16' fill='%23F9A800'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D1B21'/%3E%3Cg fill='%2335D39A'%3E%3Ccircle cx='7' cy='16' r='2.6'/%3E%3Ccircle cx='13' cy='16' r='2.6'/%3E%3Ccircle cx='19' cy='16' r='2.6'/%3E%3C/g%3E%3Ccircle cx='25' cy='16' r='2.6' fill='%23FFB829'/%3E%3C/svg%3E">
 <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">İçeriğe geç</a>
 <header class="top">
-  <a class="brand" href="#/">Tamirhane</a>
+  <a class="brand" href="#/">
+    <svg class="brand-mark" viewBox="0 0 44 22" aria-hidden="true">
+      <rect class="housing" width="44" height="22" rx="11"/>
+      <circle class="lamp" cx="9" cy="11" r="3.1"/>
+      <circle class="lamp" cx="17.7" cy="11" r="3.1"/>
+      <circle class="lamp" cx="26.3" cy="11" r="3.1"/>
+      <circle class="lamp yours" cx="35" cy="11" r="3.1"/>
+    </svg>
+    <span>Tamirhane</span>
+  </a>
   <nav aria-label="Sayfalar">
     <a href="#/" data-nav="pano">İş panosu</a>
     <a href="#/karne" data-nav="karne">Karne</a>
   </nav>
   <span class="health" id="health" role="status"></span>
+  <button class="icon-button" id="theme" type="button">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg>
+  </button>
   <button class="button primary" id="open-job" type="button">Yeni iş aç</button>
 </header>
 <main id="main" tabindex="-1"></main>

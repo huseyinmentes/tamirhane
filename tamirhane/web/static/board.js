@@ -20,10 +20,15 @@ export function modelName(row, models) {
   return models.get(row.model) || row.model || "model belirtilmemiş";
 }
 
+// One small fact about a job, such as its repository or its model.
+export const fact = (...what) => h("span", {class: "fact"}, what);
+
 function stops(row) {
   const approved = row.state === "approved";
   const at = row.path.findIndex((step) => step.status === "current" || step.status === "stuck");
   const reached = at === -1 ? row.path.length - 1 : at;
+  // The gate counts the fixes it has judged; while the coder is at it again, the fix in the making is one more.
+  const attempt = row.rounds.gate + (row.state === "fixing" || row.state === "gating" ? 1 : 0);
   return row.path.map((step, index) => {
     const last = index === row.path.length - 1;
     const classes = ["stop", index === 0 && "first", last && "last", index <= reached && "in", index < reached && "out"];
@@ -34,7 +39,7 @@ function stops(row) {
     else if (step.status === "current" && ACTIVE.includes(row.state)) mark = h("span", {class: "mark current working"});
     let under = null;
     if (step.station === "gating" && row.mode !== "solo" && row.checks.some((c) => c.status !== "none")) under = strip(row.checks);
-    else if (step.station === "fixing" && row.rounds.gate > 1) under = h("span", {class: "round"}, `${row.rounds.gate}. deneme`);
+    else if (step.station === "fixing" && attempt > 1) under = h("span", {class: "round"}, `${attempt}. deneme`);
     else if (step.station === "reviewing" && row.rounds.review > 1) under = h("span", {class: "round"}, `${row.rounds.review}. tur`);
     return h("span", {class: classes.filter(Boolean).join(" "), role: "cell"}, mark, under);
   });
@@ -47,13 +52,14 @@ export const origin = (job) => (job.bench ? h("a", {href: "#/karne"}, "Karne") :
 export function tone(job) {
   if (job.state === "awaiting_approval") return forShow(job) ? "" : "is-yours";
   if (job.state === "stuck") return "is-stuck";
-  return job.state === "approved" ? "is-approved" : "";
+  if (job.state === "approved") return "is-approved";
+  return ACTIVE.includes(job.state) ? "is-running" : "";
 }
 
 function says(row) {
   const state = h("span", {class: "state"}, stateText(row));
-  if (row.state === "stuck") return [state, row.detail ? `: ${clip(row.detail, 150)}` : ""];
-  if (row.state === "awaiting_approval" && row.mode === "solo") return [state, " Kanıt yok: tek ajanın sözü."];
+  if (row.state === "stuck") return [state, row.detail ? h("span", {class: "said", title: row.detail}, clip(row.detail, 150)) : null];
+  if (row.state === "awaiting_approval" && row.mode === "solo") return [state, h("span", {class: "said"}, "Kanıt yok: tek ajanın sözü.")];
   return [state];
 }
 
@@ -68,12 +74,14 @@ function cost(row, now) {
 }
 
 function jobRow(row, models, now) {
+  const shown = row.bench ? ["ölçüm", "Bir ölçüm koşusu"] : row.recorded ? ["kayıt", "Daha önce koşmuş bir işin kaydı"] : null;
   return h("a", {class: `job ${tone(row)}`.trim(), href: `#/is/${row.id}`, role: "row"},
     h("span", {class: "job-what", role: "cell"},
-      h("span", {class: "job-title"}, inline(row.title), row.bench ? h("span", {class: "tag"}, "ölçüm") : row.recorded ? h("span", {class: "tag"}, "kayıt") : null),
-      h("div", {class: "job-meta"}, `${row.recipe}, ${modelName(row, models)}, ${MODE[row.mode] || row.mode}`),
-      h("div", {class: "job-says"}, says(row)),
-      h("div", {class: "job-narrow"}, row.mode === "solo" ? null : strip(row.checks))),
+      h("span", {class: "job-title"}, inline(row.title)),
+      h("span", {class: "facts"}, fact(row.recipe), fact(modelName(row, models)), fact(MODE[row.mode] || row.mode),
+        shown ? h("span", {class: "fact recorded", title: shown[1]}, shown[0]) : null),
+      h("span", {class: "job-says"}, says(row)),
+      h("span", {class: "job-narrow"}, row.mode !== "solo" && row.checks.some((c) => c.status !== "none") ? strip(row.checks) : null)),
     stops(row), cost(row, now));
 }
 
@@ -112,7 +120,7 @@ export async function boardPage(main, ctx) {
     const waiting = jobs.filter((job) => job.state === "awaiting_approval" && !job.recorded);
     turn.replaceChildren(waiting.length
       ? h("p", {class: "your-turn"}, `Onayınızı bekleyen ${count(waiting.length)} iş var.`,
-          h("a", {href: `#/is/${waiting[0].id}`}, waiting.length === 1 ? "Kanıtına bakın" : "İlkinin kanıtına bakın"))
+          h("a", {class: "button", href: `#/is/${waiting[0].id}`}, waiting.length === 1 ? "Kanıtına bakın" : "İlkinin kanıtına bakın"))
       : "");
     if (!jobs.length) {
       list.replaceChildren(h("div", {class: "empty"},

@@ -1,6 +1,6 @@
 // One job: what was asked, what was changed, and the evidence that the change does what it claims.
 
-import {modelName, origin, tone} from "./board.js";
+import {fact, modelName, origin, tone} from "./board.js";
 import {changed, diff} from "./diff.js";
 import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, examplePart, exampleTrouble, reasonText, stateText} from "./labels.js";
 import {ApiError, api, count, duration, expandable, h, inline, plain, post, prose, tokens, when} from "./util.js";
@@ -10,9 +10,10 @@ function found(check) {
   const d = check.details || {};
   if (check.status === "none") return null;
   if (check.status !== "pass") {
-    const names = d.regressions || d.still_failing || d.not_failing || d.paths;
-    const text = reasonText(check.reason) + (names && names.length ? ` ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` ve ${names.length - 3} tane daha` : ""}` : "");
-    return h("p", {class: "found"}, text);
+    const names = d.regressions || d.still_failing || d.not_failing || d.paths || [];
+    return [h("p", {class: "found"}, reasonText(check.reason)),
+      names.length ? h("ul", {class: "names"}, names.slice(0, 3).map((name) => h("li", {class: "mono"}, name)),
+        names.length > 3 ? h("li", null, `ve ${count(names.length - 3)} tane daha`) : null) : null];
   }
   if (check.id === "fails_before" && d.repro_tests) return h("p", {class: "found"}, `${count(d.repro_tests.length)} test kaldı.`);
   if (check.id === "passes_with_fix" && d.runs) return h("p", {class: "found"}, `${count(d.runs.length)} koşu, ${duration(d.runs.reduce((sum, run) => sum + (run.duration_s || 0), 0))}.`);
@@ -60,7 +61,7 @@ function proof(page) {
   else if (last) line = `Kapı bu değişikliği geri çevirdi: beş denetimin ${count(passed)} tanesi geçti.`;
   else if (passed) line = over ? "Test hatayı yakalıyor, ama kapıya bir onarım gelmedi." : "Test hatayı yakalıyor. Öbür denetimler onarım gelince koşulacak.";
   return h("section", {class: "proof", "aria-labelledby": "proof-title"},
-    h("div", {class: "proof-head"}, h("h2", {id: "proof-title"}, "Kanıt"), h("p", null, line)),
+    h("div", {class: "proof-head"}, h("h2", {id: "proof-title"}, "Kanıt kapısı"), h("p", null, line)),
     checkList(checks));
 }
 
@@ -285,8 +286,9 @@ function render(main, page, ctx, reload) {
     h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("span", null, job.id)),
     h("header", null,
       h("h1", null, inline(job.title)),
-      h("p", {class: "meta"}, `${job.recipe}, taban `, h("span", {class: "mono"}, page.base_commit.slice(0, 10)),
-        `, ${modelName(job, ctx.models)}, ${MODE[job.mode] || job.mode}`, job.task_id ? [", görev ", h("span", {class: "mono"}, job.task_id)] : null),
+      h("p", {class: "facts"}, fact(job.recipe), fact("taban ", h("span", {class: "mono"}, page.base_commit.slice(0, 10))),
+        fact(modelName(job, ctx.models)), fact(MODE[job.mode] || job.mode),
+        job.task_id ? fact("görev ", h("span", {class: "mono"}, job.task_id)) : null),
       h("div", {class: `verdict ${tone(job)}`.trim()}, h("span", {class: "state"}, stateText(job)), h("p", {class: "why"}, why(page)))),
     hidden(page),
     proof(page),

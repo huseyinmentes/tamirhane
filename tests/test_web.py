@@ -404,7 +404,9 @@ STATIC = Path(__file__).parent.parent / "tamirhane" / "web" / "static"
 
 def test_every_script_and_font_the_page_asks_for_is_served(site):
     """One missing file leaves a visitor with an empty page, so everything the page refers to is fetched once."""
-    wanted, seen = ["app.js", "app.css"], set()
+    home = site.client.get("/").text
+    wanted, seen = re.findall(r'(?:src|href)="/static/([\w./-]+)"', home), set()
+    assert {"app.js", "app.css"} <= set(wanted)
     while wanted:
         name = wanted.pop()
         if name in seen:

@@ -65,6 +65,26 @@ async function checkHealth() {
   }
 }
 
+// ------------------------------------------------------------ light or dark
+
+const themeButton = document.getElementById("theme");
+
+function nameTheme() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  themeButton.setAttribute("aria-label", dark ? "Açık görünüme geç" : "Koyu görünüme geç");
+  themeButton.title = dark ? "Açık görünüm" : "Koyu görünüm";
+}
+
+themeButton.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try {
+    localStorage.setItem("tamirhane-theme", next);
+  } catch { /* the choice then lasts until the page is closed */ }
+  nameTheme();
+});
+nameTheme();
+
 // ------------------------------------------------------------ opening a job
 
 const dialog = document.getElementById("new-job");
