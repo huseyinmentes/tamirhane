@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 
 import pytest
 
@@ -195,3 +196,12 @@ def test_record_refuses_a_job_that_is_not_there_or_not_over(finished_job, tmp_pa
     assert main(["record", job.id, "--out", str(tmp_path / "k")]) == 2
     assert "bitmedi" in capsys.readouterr().err
     assert not (tmp_path / "k").exists()
+
+
+def test_mcp_command_says_what_to_install_when_the_library_is_missing(monkeypatch, capsys):
+    loaded = [name for name in sys.modules if name == "mcp" or name.startswith("mcp.")]
+    for name in {*loaded, "mcp", "mcp.server.mcpserver"}:
+        monkeypatch.setitem(sys.modules, name, None)
+    monkeypatch.delitem(sys.modules, "tamirhane.mcp_server", raising=False)
+    assert main(["mcp"]) == 2
+    assert "tamirhane[mcp]" in capsys.readouterr().err

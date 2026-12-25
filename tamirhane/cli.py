@@ -380,6 +380,17 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    try:
+        from tamirhane.mcp_server import serve
+    except ImportError as exc:
+        if (exc.name or "").split(".")[0] not in ("mcp", "pydantic"):
+            raise
+        raise CliError("MCP sunucusu için mcp kitaplığının 2. sürümü gerekir; kurmak için: pip install 'tamirhane[mcp]'") from exc
+    serve()
+    return 0
+
+
 def cmd_record(args: argparse.Namespace) -> int:
     """Keep a finished job as a file that any Tamirhane can show and replay (`<data>/kayitlar`)."""
     settings = load_settings()
@@ -489,6 +500,8 @@ def _parser() -> argparse.ArgumentParser:
     p = add("record", cmd_record, "Biten bir işi kayıt dosyası olarak saklar; arayüz kayıtları anahtar istemeden gösterir ve oynatır.")
     p.add_argument("job", help="işin kimliği (arayüzdeki adresinde yazar)")
     p.add_argument("--out", default="data/kayitlar", help="kayıt klasörü (varsayılan: data/kayitlar)")
+
+    add("mcp", cmd_mcp, "Kanıt kapısını MCP sunucusu olarak açar (stdin ve stdout üzerinden); MCP konuşan her ajan kapıya sorabilir.")
 
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")
     p = add("model-check", cmd_model_check, "Bir modelin araç çağırıp sonucu okuyabildiğini kısa bir çağrıyla dener.")
