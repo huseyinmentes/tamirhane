@@ -48,3 +48,14 @@ model = "claude-haiku-5-5"
 label = "Claude Haiku 4.5"
 runner = "claude"
 model = "claude-haiku-4-5"
+
+# ChatGPT planınızla çalışan modeller. Anahtar istemezler; bir kez `tamirhane codex-login` komutuyla giriş yapılır.
+[gpt-luna]
+label = "GPT-6 Luna"
+runner = "codex"
+model = "gpt-6-luna"
+
+[gpt-sol]
+label = "GPT-6.2 Sol"
+runner = "codex"
+model = "gpt-6.2-sol"

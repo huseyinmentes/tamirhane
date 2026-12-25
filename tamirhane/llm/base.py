@@ -16,6 +16,11 @@ from tamirhane.roles import RoleSpec
 from tamirhane.tools import ToolBox
 
 STOPS = ("submitted", "gave_up", "disputed", "max_turns", "no_tool", "error", "fault")
+HANDED_IN = "not run: you had already handed in your work in this turn"  # the answer to a call that comes after the hand-in
+# How long a program that runs the model for us may say nothing while none of our tools is running. A model that thinks hard
+# can be quiet for minutes; a process that hangs is quiet for ever, and a job (and a whole measurement behind it) must not
+# hang with it.
+IDLE_LIMIT = 900.0
 
 OnEvent = Callable[[str, dict], None]
 

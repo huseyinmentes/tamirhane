@@ -23,6 +23,7 @@ from tamirhane.envs import EnvError
 from tamirhane.example import before_and_after, in_words, warning
 from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
 from tamirhane.gate import CHECK_IDS
+from tamirhane.llm import codex_setup
 from tamirhane.llm.probe import probe
 from tamirhane.miner import mine, validate
 from tamirhane.models import ModelError, ModelSpec, build_runner, load_models, tidy_keys
@@ -292,7 +293,7 @@ def _model(model_id: str) -> ModelSpec:
 
 def cmd_models(args: argparse.Namespace) -> int:
     for spec in load_models(load_settings().models_file).values():
-        where = spec.base_url if spec.runner == "openai" else "Claude Agent SDK"
+        where = {"openai": spec.base_url, "claude": "Claude Agent SDK", "codex": "Codex, ChatGPT girişiyle", "scripted": spec.script}[spec.runner]
         _say(f"{spec.id:<20} {spec.label:<28} {spec.model:<26} {where}")
     return 0
 
@@ -308,6 +309,24 @@ def cmd_model_check(args: argparse.Namespace) -> int:
     _say(f"{spec.id} ({spec.model}): çalışmadı. {result.error}")
     _say(f"  {used}")
     return 1
+
+
+def cmd_codex_login(args: argparse.Namespace) -> int:
+    if args.logout:
+        done = codex_setup.logout()
+        _say("Çıkış yapıldı." if done else "Çıkış yapılamadı.")
+        return 0 if done else 1
+    if codex_setup.find_program() is None and not args.package:
+        _say(f"Codex {codex_setup.VERSION} indiriliyor (registry.npmjs.org, yaklaşık {codex_setup.MEGABYTES} MB) ...")
+    codex_setup.fetch(package_file=args.package)
+    _say("ChatGPT hesabınızla giriş: aşağıda çıkan bağlantıyı tarayıcıda açın, giriş yapın ve kodu orada yazın.\n"
+         "Kod yalnız sizin içindir, kimseyle paylaşmayın. Tamirhane şifrenizi görmez.\n")
+    if not codex_setup.login():
+        _say("\nGiriş yapılamadı. ChatGPT'nin güvenlik ayarlarında cihaz koduyla giriş açık olmalı; açıp bu komutu yeniden çalıştırın.")
+        return 1
+    _say("\nGiriş tamam. İşler ChatGPT planınızın sınırından harcar; sınır dolunca durur, kredinize dokunmaz.\n"
+         "Denemek için: model-check gpt-luna")
+    return 0
 
 
 @contextmanager
@@ -634,6 +653,9 @@ def _parser() -> argparse.ArgumentParser:
     p = add("model-check", cmd_model_check, "Bir modelin araç çağırıp sonucu okuyabildiğini ve aynı konuşmada ikinci iletiyi de işleyebildiğini kısa bir çağrıyla dener.")
     p.add_argument("model", help="model adı (`tamirhane models` listeler)")
     p.add_argument("--retries", type=int, default=2, help="uç nokta yanıt vermezse kaç kez yeniden denensin (varsayılan: 2)")
+    p = add("codex-login", cmd_codex_login, "GPT modelleri için: Codex programını indirir ve ChatGPT hesabınızla giriş yaptırır. API anahtarı gerekmez.")
+    p.add_argument("--package", type=Path, metavar="DOSYA", help="önceden indirilmiş Codex paketi (.tgz); parmak izi yine denetlenir")
+    p.add_argument("--logout", action="store_true", help="girişi siler")
     return parser
 
 
@@ -650,6 +672,6 @@ def main(argv: list[str] | None = None) -> int:
     _tidy_environment()
     try:
         return args.run(args)
-    except (CliError, RecipeError, GitError, ExamError, SandboxError, EnvError, ModelError) as exc:
+    except (CliError, RecipeError, GitError, ExamError, SandboxError, EnvError, ModelError, codex_setup.SetupError) as exc:
         print(f"tamirhane: hata: {exc}", file=sys.stderr)
         return 2

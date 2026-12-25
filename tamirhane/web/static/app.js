@@ -100,7 +100,8 @@ async function openDialog() {
     return;
   }
   const ready = models.filter((model) => model.ready);
-  const needs = [...new Set(models.filter((model) => !model.ready && model.needs).map((model) => model.needs))];
+  const needs = [...new Set(models.map((model) => model.needs).filter(Boolean))];
+  const login = models.map((model) => model.login).find(Boolean);
 
   const taskSelect = h("select", {id: "nj-task", name: "task"}, recipes.map((recipe) => {
     const own = tasks.filter((task) => task.recipe === recipe.name);
@@ -139,7 +140,8 @@ async function openDialog() {
   sources.addEventListener("change", sync);
 
   const modelSelect = h("select", {id: "nj-model"}, models.map((model) =>
-    h("option", {value: model.id, disabled: !model.ready, selected: ready[0] && model.id === ready[0].id}, model.ready ? model.label : `${model.label} (anahtarı yok)`)));
+    h("option", {value: model.id, disabled: !model.ready, selected: ready[0] && model.id === ready[0].id}, 
+      model.ready ? model.label : `${model.label} (${model.login ? "giriş yapılmamış" : "anahtarı yok"})`)));
   const mode = h("fieldset", null, h("legend", null, "Kim çalışsın?"),
     h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "team", checked: true}),
       h("span", null, "Ekip", h("br"), h("small", null, "Planlayıcı, test yazarı, kodlayıcı, gözden geçirici. İş kanıt kapısından geçmeden önünüze gelmez."))),
@@ -156,9 +158,10 @@ async function openDialog() {
       : "Docker’a ulaşılamıyor. İş açılır ama Docker gelene kadar çalışamaz: ajanlar yalnızca kum havuzunda çalışır."),
     sources, fromSet, own,
     h("label", {class: "field"}, h("span", null, "Model"), modelSelect,
-      ready.length
-        ? (needs.length ? h("small", null, `Öbür modeller için .env dosyasında şunlardan biri gerekli: ${needs.join("; ")}.`) : null)
-        : h("small", {class: "form-error"}, `Hazır model yok. .env dosyasına bir model anahtarı yazıp Tamirhane’yi yeniden başlatın: ${needs.join("; ")}.`)),
+      !needs.length ? null : ready.length
+        ? h("small", null, `Öbür modeller için .env dosyasında şunlardan biri gerekli: ${needs.join("; ")}.`)
+        : h("small", {class: "form-error"}, `Hazır model yok. .env dosyasına bir model anahtarı yazıp Tamirhane’yi yeniden başlatın: ${needs.join("; ")}.`),
+      login ? h("small", null, "GPT modelleri ChatGPT planınızla çalışır. Bir kez giriş yapmanız yeter; terminalde: ", h("code", null, login)) : null),
     mode, error,
     h("div", {class: "form-actions"},
       h("button", {type: "button", class: "button", onclick: () => dialog.close()}, "Vazgeç"), submit));

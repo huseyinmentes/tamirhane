@@ -40,14 +40,13 @@ from claude_agent_sdk import (
     create_sdk_mcp_server,
 )
 
-from tamirhane.llm.base import OnEvent, SessionResult, Usage, handed_in, reminder
+from tamirhane.llm.base import HANDED_IN, IDLE_LIMIT, OnEvent, SessionResult, Usage, handed_in, reminder
 from tamirhane.roles import RoleSpec
 from tamirhane.sandbox import WORK_DIR
 from tamirhane.tools import BROKEN, RESULT_CHARS, ToolBox, ToolSpec
 
 SERVER = "tamirhane"
 PREFIX = f"mcp__{SERVER}__"  # how Claude Code names the tools of an MCP server
-HANDED_IN = "not run: you had already handed in your work in this turn"
 
 # Settings of Claude Code that would get in the way of a role (https://code.claude.com/docs/en/agent-sdk/tool-search and /en/mcp, /en/memory):
 ENV = {
@@ -63,9 +62,6 @@ ABOUT_THE_NOTE = """
 The conversation opens with a note on the machine that Claude Code runs on. Your tools work somewhere else, in the sandbox. What the note says about downloaded files is not about this repository: you are here to build and run its code."""
 ABOUT_THE_FOLDER = " The working directory it names is an empty folder that no tool of yours can see; the repository is at {folder}."
 _INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
-# How long Claude Code may say nothing while none of our tools is running. A model that thinks hard can be quiet for
-# minutes; a process that hangs is quiet for ever, and a job (and a whole measurement behind it) must not hang with it.
-IDLE_LIMIT = 900.0
 BILLED = "the limit of the Claude plan is used up, and going on would be billed as extra usage; the session was stopped"
 
 

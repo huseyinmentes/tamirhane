@@ -1,8 +1,9 @@
 """The models Tamirhane can put behind its roles, and how to build a runner for one.
 
 A model is a named entry in a TOML file: which runner speaks to it and where it
-lives. The built-in file covers Gemini's OpenAI-compatible endpoint and Claude;
-a file of the user's own adds any other endpoint without touching the code.
+lives. The built-in file covers Gemini's OpenAI-compatible endpoint, Claude and,
+through Codex, the GPT models of a ChatGPT plan; a file of the user's own adds any
+other endpoint without touching the code.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 BUILTIN = Path(__file__).parent / "models.toml"
-RUNNERS = ("openai", "claude", "scripted")
+RUNNERS = ("openai", "claude", "codex", "scripted")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 CLAUDE_KEYS = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")  # either one signs the Claude runner in
 
@@ -36,7 +37,7 @@ class ModelSpec:
     extra_body: dict = field(default_factory=dict)  # sent along with every request
     price_per_mtok: tuple[float, float] | None = None  # USD per million input and output tokens, when cost should be counted
     script: str = ""  # scripted runner only: the JSON file with each role's steps
-    effort: str = ""  # claude runner only: how hard the model works (one of EFFORTS); empty leaves the model's own default
+    effort: str = ""  # claude and codex runners: how hard the model works (one of EFFORTS); empty leaves the model's own default
 
 
 def _spec(model_id: str, raw: object, source: Path) -> ModelSpec:
@@ -103,6 +104,19 @@ def tidy_keys(env: MutableMapping[str, str], models: Mapping[str, ModelSpec]) ->
                 del env[name]
 
 
+def wants(spec: ModelSpec, env: Mapping[str, str] | None = None) -> tuple[str, str] | None:
+    """What is still missing before this model can work: ("key", the variables that may hold it), ("login", the command to type), or None."""
+    env = os.environ if env is None else env
+    if spec.runner == "claude":
+        return None if any(env.get(key) for key in CLAUDE_KEYS) else ("key", " ya da ".join(CLAUDE_KEYS))
+    if spec.runner == "codex":
+        from tamirhane.llm.codex_setup import find_program, signed_in
+
+        in_compose = "docker compose run --rm " if env.get("TAMIRHANE_VOLUME") else ""
+        return None if find_program(env) and signed_in(env) else ("login", f"{in_compose}tamirhane codex-login")
+    return ("key", spec.api_key_env) if spec.api_key_env and not env.get(spec.api_key_env) else None
+
+
 def build_runner(spec: ModelSpec, env: Mapping[str, str] | None = None, **options):
     """A runner for this model. `options` go to the runner as they are (tests, tuning)."""
     env = os.environ if env is None else env
@@ -112,6 +126,16 @@ def build_runner(spec: ModelSpec, env: Mapping[str, str] | None = None, **option
         return OpenAICompatRunner(base_url=spec.base_url, model=spec.model, api_key=env.get(spec.api_key_env, "").strip() if spec.api_key_env else "",
                                   name=spec.id, min_interval_s=spec.min_interval_s, extra_body=spec.extra_body,
                                   price_per_mtok=spec.price_per_mtok, **options)
+    if spec.runner == "codex":
+        from tamirhane.llm.codex import CodexRunner
+        from tamirhane.llm.codex_setup import codex_home, find_program, signed_in
+
+        program = find_program(env)
+        if program is None:
+            raise ModelError(f"model {spec.id!r} works through Codex, which is not set up here; run: tamirhane codex-login")
+        if not signed_in(env):
+            raise ModelError(f"model {spec.id!r}: Codex is not signed in to a ChatGPT account; run: tamirhane codex-login")
+        return CodexRunner(model=spec.model, name=spec.id, program=[program], home=codex_home(env), env=env, **{"effort": spec.effort or None, **options})
     if spec.runner == "scripted":
         from tamirhane.llm.scripted import ScriptedRunner
 

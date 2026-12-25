@@ -98,8 +98,8 @@ def test_tasks_are_listed_without_what_must_stay_hidden(site):
 def test_models_say_what_they_need(site, monkeypatch):
     monkeypatch.delenv("SOME_KEY", raising=False)
     models = {m["id"]: m for m in site.client.get("/api/models").json()}
-    assert models["script"] == {"id": "script", "label": "Senaryo", "runner": "scripted", "model": "script", "needs": None, "ready": True}
-    assert models["keyed"]["needs"] == "SOME_KEY" and models["keyed"]["ready"] is False
+    assert models["script"] == {"id": "script", "label": "Senaryo", "runner": "scripted", "model": "script", "ready": True, "needs": None, "login": None}
+    assert (models["keyed"]["ready"], models["keyed"]["needs"], models["keyed"]["login"]) == (False, "SOME_KEY", None)
     monkeypatch.setenv("SOME_KEY", "k")
     assert {m["id"]: m for m in site.client.get("/api/models").json()}["keyed"]["ready"] is True
 
