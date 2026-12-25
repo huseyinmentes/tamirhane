@@ -1,0 +1,75 @@
+diff --git a/src/Instance.ts b/src/Instance.ts
+index 233f1bd..8c3dc34 100644
+--- a/src/Instance.ts
++++ b/src/Instance.ts
+@@ -66,39 +66,44 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+   /**
+    * Run callback for every token
+    */
+-  walkTokens(tokens: Token[] | TokensList, callback: (token: Token) => MaybePromise | MaybePromise[]) {
++  walkTokens(tokens: Token[] | TokensList, callback: (token: Token) => MaybePromise | MaybePromise[], options?: MarkedOptions<ParserOutput, RendererOutput>) {
+     const values: MaybePromise[] = [];
++    // Use extensions from options if provided, otherwise use instance defaults
++    // If options is provided (from a parse call), use its extensions (which could be undefined)
++    // If options is not provided (from public API), use instance defaults
++    const extensions = options !== undefined ? options.extensions : this.defaults.extensions;
++    
+     for (const token of tokens) {
+       pushValues(values, callback.call(this, token));
+       switch (token.type) {
+         case 'table': {
+           const tableToken = token as Tokens.Table;
+           for (const cell of tableToken.header) {
+-            pushValues(values, this.walkTokens(cell.tokens, callback));
++            pushValues(values, this.walkTokens(cell.tokens, callback, options));
+           }
+           for (const row of tableToken.rows) {
+             for (const cell of row) {
+-              pushValues(values, this.walkTokens(cell.tokens, callback));
++              pushValues(values, this.walkTokens(cell.tokens, callback, options));
+             }
+           }
+           break;
+         }
+         case 'list': {
+           const listToken = token as Tokens.List;
+-          pushValues(values, this.walkTokens(listToken.items, callback));
++          pushValues(values, this.walkTokens(listToken.items, callback, options));
+           break;
+         }
+         default: {
+           const genericToken = token as Tokens.Generic;
+-          if (this.defaults.extensions?.childTokens?.[genericToken.type]) {
+-            this.defaults.extensions.childTokens[genericToken.type].forEach((childTokens) => {
++          if (extensions?.childTokens && Object.prototype.hasOwnProperty.call(extensions.childTokens, genericToken.type)) {
++            extensions.childTokens[genericToken.type].forEach((childTokens) => {
+               if (genericToken[childTokens]) {
+                 const tokens = genericToken[childTokens].flat(Infinity) as Token[] | TokensList;
+-                pushValues(values, this.walkTokens(tokens, callback));
++                pushValues(values, this.walkTokens(tokens, callback, options));
+               }
+             });
+           } else if (genericToken.tokens) {
+-            pushValues(values, this.walkTokens(genericToken.tokens, callback));
++            pushValues(values, this.walkTokens(genericToken.tokens, callback, options));
+           }
+         }
+       }
+@@ -377,7 +382,7 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+           const tokens = await lexer(processedSrc, opt);
+           const processedTokens = opt.hooks ? await opt.hooks.processAllTokens(tokens) : tokens;
+           if (opt.walkTokens) {
+-            await Promise.all(this.walkTokens(processedTokens, opt.walkTokens));
++            await Promise.all(this.walkTokens(processedTokens, opt.walkTokens, opt));
+           }
+           const parser = opt.hooks ? await opt.hooks.provideParser(blockType) : (blockType ? _Parser.parse : _Parser.parseInline);
+           const html = await parser(processedTokens, opt);
+@@ -397,7 +402,7 @@ export class Marked<ParserOutput = string, RendererOutput = string> {
+           tokens = opt.hooks.processAllTokens(tokens);
+         }
+         if (opt.walkTokens) {
+-          this.walkTokens(tokens, opt.walkTokens);
++          this.walkTokens(tokens, opt.walkTokens, opt);
+         }
+         const parser = opt.hooks ? opt.hooks.provideParser(blockType) : (blockType ? _Parser.parse : _Parser.parseInline);
+         let html = parser(tokens, opt);

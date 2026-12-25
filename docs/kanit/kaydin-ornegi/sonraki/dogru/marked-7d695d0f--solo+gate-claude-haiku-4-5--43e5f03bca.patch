@@ -1,0 +1,108 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..62b54ce 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -156,6 +156,68 @@ function skipNestedMarkers(line: string, hr: RegExp, rules: Rules) {
+   return block;
+ }
+ 
++/**
++ * Remove trailing punctuation and unbalanced closing parentheses from an extended autolink.
++ * According to the GFM spec:
++ * - Trailing punctuation (. , : ; ! ? * _ ' " ~ &) is excluded
++ * - A trailing ) is excluded unless it's part of a balanced () pair
++ * - Entity references at the end are excluded
++ */
++function backpedal(text: string): string {
++  // The algorithm:
++  // 1. Count total ( and ) in the entire text
++  // 2. Remove unmatched ) from the end (while closeCount > openCount)
++  // 3. Remove trailing other punctuation and entities
++  
++  let pos = text.length;
++  
++  // Count parentheses in entire text
++  let totalOpen = 0;
++  let totalClose = 0;
++  for (let i = 0; i < text.length; i++) {
++    if (text[i] === '(') totalOpen++;
++    if (text[i] === ')') totalClose++;
++  }
++  
++  // Remove unmatched closing parentheses from the end
++  // A ) is unmatched if there are more ) than ( in the entire link
++  let closeToRemove = Math.max(0, totalClose - totalOpen);
++  while (pos > 0 && closeToRemove > 0 && text[pos - 1] === ')') {
++    pos--;
++    closeToRemove--;
++  }
++  
++  // Now remove other trailing punctuation and entity references
++  while (pos > 0) {
++    const char = text[pos - 1];
++    
++    // Handle trailing entity references: &...;
++    if (char === ';') {
++      // Look for entity pattern: &...;
++      let entityStart = pos - 2;
++      while (entityStart >= 0 && /[a-zA-Z0-9]/.test(text[entityStart])) {
++        entityStart--;
++      }
++      if (entityStart >= 0 && text[entityStart] === '&') {
++        // Found entity, remove it
++        pos = entityStart;
++        continue;
++      }
++    }
++    
++    // Handle trailing punctuation (but not unmatched parens, we already handled those)
++    if (/[?!.,:;*_'"~&]/.test(char)) {
++      pos--;
++      continue;
++    }
++    
++    // Not trailing punctuation
++    break;
++  }
++  
++  return text.substring(0, pos);
++}
++
+ function isLabelEndInsideToken(src: string, label: string, labelStart: number, rules: Rules) {
+   if (!label.includes('<')) {
+     return false;
+@@ -1485,27 +1547,24 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+   url(src: string): Tokens.Link | undefined {
+     let cap;
+     if (cap = this.rules.inline.url.exec(src)) {
+-      let text, href;
++      let text, href, raw;
+       if (cap[2] === '@') {
+         text = cap[0];
+         href = 'mailto:' + text;
++        raw = text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
+-        text = cap[0];
++        text = backpedal(cap[0]);
++        raw = text;
+         if (cap[1] === 'www.') {
+-          href = 'http://' + cap[0];
++          href = 'http://' + text;
+         } else {
+-          href = cap[0];
++          href = text;
+         }
+       }
+       return {
+         type: 'link',
+-        raw: cap[0],
++        raw,
+         text,
+         href,
+         autolink: true,

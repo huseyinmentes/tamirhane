@@ -1,0 +1,99 @@
+diff --git a/src/Renderer.ts b/src/Renderer.ts
+index 76b058c..bc0167b 100644
+--- a/src/Renderer.ts
++++ b/src/Renderer.ts
+@@ -226,6 +226,11 @@ export class _Renderer<ParserOutput = string, RendererOutput = string> {
+     if (tokens) {
+       text = this.parser.parseInline(imageTextTokens(tokens), this.parser.textRenderer) as string;
+     }
++    // Restore bracket placeholders used to prevent escaped brackets from being
++    // interpreted as link/image delimiters during inline token parsing
++    if (text && (text.includes('\x1aLB\x1a') || text.includes('\x1aRB\x1a'))) {
++      text = text.replace(/\x1aLB\x1a/g, '[').replace(/\x1aRB\x1a/g, ']');
++    }
+     const cleanHref = cleanUrl(href);
+     if (cleanHref === null) {
+       return escapeHtmlEntities(text) as RendererOutput;
+diff --git a/src/TextRenderer.ts b/src/TextRenderer.ts
+index c0aa8fd..c9f46b5 100644
+--- a/src/TextRenderer.ts
++++ b/src/TextRenderer.ts
+@@ -29,6 +29,11 @@ export class _TextRenderer<RendererOutput = string> {
+   }
+ 
+   text({ text }: Tokens.Text | Tokens.Escape | Tokens.Tag): RendererOutput {
++    // Restore bracket placeholders used to prevent escaped brackets from being
++    // interpreted as link/image delimiters during inline token parsing
++    if (text.includes('\x1aLB\x1a') || text.includes('\x1aRB\x1a')) {
++      text = text.replace(/\x1aLB\x1a/g, '[').replace(/\x1aRB\x1a/g, ']');
++    }
+     return text as RendererOutput;
+   }
+ 
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..4e97086 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -21,6 +21,9 @@ import type { MarkedOptions } from './MarkedOptions.ts';
+  * Remove the bracket escapes that the label match consumed, but leave code
+  * spans untouched: their content is literal, so a `\[` or `\]` inside a
+  * code span is not an escape.
++ * 
++ * Uses placeholder strings for unescaped brackets to prevent them from
++ * being interpreted as link/image delimiters during inline token parsing.
+  */
+ function unescapeLinkLabel(label: string, rules: Rules): string {
+   let result = '';
+@@ -34,7 +37,9 @@ function unescapeLinkLabel(label: string, rules: Rules): string {
+       }
+     }
+     if (label[i] === '\\' && (label[i + 1] === '[' || label[i + 1] === ']')) {
+-      result += label[i + 1];
++      // Use placeholder markers for escaped brackets to prevent them from being
++      // interpreted as link/image delimiters during inline parsing
++      result += label[i + 1] === '[' ? '\x1aLB\x1a' : '\x1aRB\x1a';
+       i++;
+       continue;
+     }
+@@ -43,6 +48,23 @@ function unescapeLinkLabel(label: string, rules: Rules): string {
+   return result;
+ }
+ 
++/**
++ * Restore bracket placeholders in token text and nested tokens.
++ * This is called after inline token parsing to convert placeholder markers
++ * back to actual brackets.
++ */
++function restoreBracketPlaceholders(tokens: Token[]): void {
++  for (let i = 0; i < tokens.length; i++) {
++    const token = tokens[i];
++    if ('text' in token && typeof token.text === 'string') {
++      (token as any).text = token.text.replace(/\x1aLB\x1a/g, '[').replace(/\x1aRB\x1a/g, ']');
++    }
++    if ('tokens' in token && token.tokens) {
++      restoreBracketPlaceholders(token.tokens);
++    }
++  }
++}
++
+ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer<ParserOutput, RendererOutput>, rules: Rules): Tokens.Link | Tokens.Image | undefined {
+   const href = link.href;
+   const title = link.title || null;
+@@ -72,12 +94,16 @@ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[
+     lexer.state.linkEmitted = true;
+   }
+ 
++  // Restore bracket placeholders in tokens and final text
++  restoreBracketPlaceholders(tokens);
++  const finalText = text.replace(/\x1aLB\x1a/g, '[').replace(/\x1aRB\x1a/g, ']');
++
+   return {
+     type: isImage ? 'image' : 'link',
+     raw,
+     href,
+     title,
+-    text,
++    text: finalText,
+     tokens,
+   };
+ }

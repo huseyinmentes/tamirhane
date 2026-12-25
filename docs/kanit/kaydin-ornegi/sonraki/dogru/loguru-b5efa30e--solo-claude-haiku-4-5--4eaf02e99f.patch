@@ -1,0 +1,46 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index ed6a1bb..39092e6 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -429,21 +429,35 @@ class Colorizer:
+             parser.feed(literal_text, raw=recursive)
+ 
+             if field_name is not None:
+-                if field_name == "":
++                # Extract the base field name (before any index or attribute)
++                # e.g., "0" from "0[0]", "" from "[0]", "key" from "key.attr"
++                base_end = len(field_name)
++                for i, c in enumerate(field_name):
++                    if c in "[.":
++                        base_end = i
++                        break
++                base_field_name = field_name[:base_end]
++                
++                # Determine if this is auto-numbering, manual numbering, or keyword
++                is_auto = base_field_name == ""
++                # Only ASCII decimal digits (0-9) indicate positional indexing
++                is_positional = base_field_name and all(c in "0123456789" for c in base_field_name)
++                
++                if is_auto:
+                     if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
+-                    field_name = str(auto_arg_index)
++                    field_name = str(auto_arg_index) + field_name[base_end:]
+                     auto_arg_index += 1
+-                elif field_name.isdigit():
++                elif is_positional:
+                     if auto_arg_index:
+                         raise ValueError(
+-                            "cannot switch from manual field "
+-                            "specification to automatic field "
+-                            "numbering"
++                            "cannot switch from automatic field "
++                            "numbering to manual field "
++                            "specification"
+                         )
+                     auto_arg_index = False
+ 

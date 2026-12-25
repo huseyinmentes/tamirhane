@@ -1,0 +1,57 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..b491d96 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -207,9 +207,9 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+           // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..63a5568 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,27 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++/**
++ * Whether a lazy line can continue the paragraph that ends `token`, the last
++ * block of a quoted list. A raw ending in a newline means a blank line closed
++ * the block before it, so only the innermost open text counts.
++ */
++function endsWithOpenParagraph(token: Token | undefined): boolean {
++  if (!token || token.raw.endsWith('\n')) return false;
++  switch (token.type) {
++    case 'text':
++    case 'paragraph':
++    case 'def':
++      return true;
++    case 'list':
++      return endsWithOpenParagraph((token as Tokens.List).items.at(-1)?.tokens.at(-1));
++    case 'blockquote':
++      return endsWithOpenParagraph((token as Tokens.Blockquote).tokens.at(-1));
++    default:
++      return false;
++  }
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -483,6 +504,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           }
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
++          // A lazy line after a list is only a continuation of its open paragraph
++          if (type === 'list' && i < total && !endsWithOpenParagraph(tokens[index])) break;
+           if (type === 'blockquote' || type === 'list') {
+             replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+             tokens.length = index;

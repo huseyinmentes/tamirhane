@@ -1,0 +1,29 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..9920e81 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -73,14 +73,20 @@ class SyntaxHighlighter:
+         style = self._style
+         row, column = 0, 0
+         output = ""
++        tokens = list(self.tokenize(source))
+ 
+-        for token in self.tokenize(source):
++        for index, token in enumerate(tokens):
+             type_, string, (start_row, start_column), (_, end_column), line = token
+ 
+             if type_ in self._string_middles:
+-                # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+-                # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                # The "string" attribute of f-string middle tokens holds the decoded text (e.g. "{"
++                # for "{{", or the named escape decoded), so its length and the reported end column
++                # do not reliably match the source. The next token starts right where the raw text
++                # ends, so use its start column when it is on the same row.
++                if index + 1 < len(tokens):
++                    next_token = tokens[index + 1]
++                    if next_token.start[0] == start_row:
++                        end_column = next_token.start[1]
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:

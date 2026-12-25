@@ -1,0 +1,16 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..b491d96 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -207,9 +207,9 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+           // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);

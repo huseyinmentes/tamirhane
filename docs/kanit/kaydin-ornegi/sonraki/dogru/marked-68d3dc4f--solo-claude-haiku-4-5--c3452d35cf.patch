@@ -1,0 +1,19 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..36d39d3 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1271,6 +1271,14 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           }
+         }
+ 
++        // Handle closing of mid-run openers outside of rules 9-10
++        // A right-only delimiter can close a mid-run opener even if rules 9-10 don't apply
++        if (closesMid && (match[1] || match[2])) {
++          midDelimTotal -= rLength;
++          midOpenTotal -= rLength;
++          continue;
++        }
++
+         // shortcut: where this closer would end the scan, this run stays
+         // unmatched even if a later closer could close it. Known gap:
+         // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives

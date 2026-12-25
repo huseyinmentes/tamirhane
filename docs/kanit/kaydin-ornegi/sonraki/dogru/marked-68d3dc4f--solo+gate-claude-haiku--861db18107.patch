@@ -1,0 +1,27 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..379c151 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1249,7 +1249,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         if (match[3] || match[4]) { // found another Left Delim
+           delimTotal += rLength;
+           continue;
+-        } else if (match[5] || match[6] || (openerCanClose && closesRun)) { // either Left or Right Delim
++        } else if (match[5] || match[6] || closesMid || (openerCanClose && closesRun)) { // either Left or Right Delim
+           if (runLength % 3 && !((runLength + rLength) % 3)) { // CommonMark Emphasis Rules 9-10
+             if (midRun && (match[5] || match[6])) {
+               // A delimiter that can also open and cannot close this run
+@@ -1272,10 +1272,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         }
+ 
+         // shortcut: where this closer would end the scan, this run stays
+-        // unmatched even if a later closer could close it. Known gap:
+-        // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives
+-        // `<em>a<strong>b</strong> c</em>`; scanning on would make emphasis
+-        // quadratic.
++        // unmatched even if a later closer could close it. Closers that pair
++        // with a mid-run opener were handled above, so this only applies when
++        // the rules 9-10 check did not consume the closer.
+         if (closesMid && delimTotal <= rLength) break;
+ 
+         delimTotal -= rLength;

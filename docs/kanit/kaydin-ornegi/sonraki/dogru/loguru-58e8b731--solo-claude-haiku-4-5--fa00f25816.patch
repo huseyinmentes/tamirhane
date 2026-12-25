@@ -1,0 +1,29 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index ffd96e6..2fdb853 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -120,12 +120,21 @@ def parse_size(size: str) -> Optional[float]:
+         If numeric value or unit is invalid.
+     """
+     size = size.strip()
+-    reg = re.compile(r"([e\+\-\.\d]+)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
++    # Strict pattern that correctly handles exabyte units without space.
++    # Prevents "1E" from being captured as the number in "1EB" by requiring
++    # digits after the exponent marker: (?:[eE][+\-]?\d+)?
++    reg = re.compile(r"([+\-]?(?:\d+\.?\d*|\d*\.\d+)(?:[eE][+\-]?\d+)?)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
+ 
+     match = reg.fullmatch(size)
+-
++    
++    # Fallback to old regex pattern for backwards compatibility with error handling.
++    # This catches clearly invalid inputs like "111.111.111 kb" or "e KB" that the
++    # strict pattern rejects, allowing float() to raise an informative error.
+     if not match:
+-        return None
++        reg_fallback = re.compile(r"([e\+\-\.\d]+)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
++        match = reg_fallback.fullmatch(size)
++        if not match:
++            return None
+ 
+     s, u, i, b = match.groups()
+ 

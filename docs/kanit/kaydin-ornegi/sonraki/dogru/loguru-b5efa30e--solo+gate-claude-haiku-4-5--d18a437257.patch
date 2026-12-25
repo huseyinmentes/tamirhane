@@ -1,0 +1,50 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index ed6a1bb..40ff528 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -429,7 +429,16 @@ class Colorizer:
+             parser.feed(literal_text, raw=recursive)
+ 
+             if field_name is not None:
++                # Extract the first component of the field name (before [ or .)
++                # to determine if it's auto-numbered, manually-numbered, or a keyword
++                first_component = ""
++                for char in field_name:
++                    if char in ".[":
++                        break
++                    first_component += char
++
+                 if field_name == "":
++                    # Empty field name means auto-numbered
+                     if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+@@ -438,14 +447,26 @@ class Colorizer:
+                         )
+                     field_name = str(auto_arg_index)
+                     auto_arg_index += 1
+-                elif field_name.isdigit():
++                elif first_component.isdecimal():
++                    # First component is all decimal digits, so it's manually-numbered
+                     if auto_arg_index:
++                        raise ValueError(
++                            "cannot switch from automatic field "
++                            "numbering to manual field "
++                            "specification"
++                        )
++                    auto_arg_index = False
++                elif first_component == "":
++                    # First component is empty (field starts with [ or .), so it's auto-numbered with index/attribute
++                    if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
+-                    auto_arg_index = False
++                    field_name = str(auto_arg_index) + field_name
++                    auto_arg_index += 1
++                # else: first_component is a keyword name, don't change auto_arg_index
+ 
+                 try:
+                     obj, _ = formatter.get_field(field_name, args, kwargs)

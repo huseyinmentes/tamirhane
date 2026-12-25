@@ -1,0 +1,24 @@
+diff --git a/loguru/_logger.py b/loguru/_logger.py
+index 39d41d6..d39a369 100644
+--- a/loguru/_logger.py
++++ b/loguru/_logger.py
+@@ -2145,7 +2145,9 @@ class Logger:
+         process = current_process()
+         elapsed = current_datetime - start_time
+ 
+-        if exception:
++        if exception is None or exception is False or exception == ():
++            exception = None
++        else:
+             if isinstance(exception, BaseException):
+                 type_, value, traceback = (type(exception), exception, exception.__traceback__)
+             elif isinstance(exception, tuple):
+@@ -2153,8 +2155,6 @@ class Logger:
+             else:
+                 type_, value, traceback = sys.exc_info()
+             exception = RecordException(type_, value, traceback)
+-        else:
+-            exception = None
+ 
+         if is_template(message):
+             message = self._template_to_string(message)

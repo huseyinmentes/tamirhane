@@ -15,7 +15,7 @@ Hata kayıtlarında çoğu zaman bir örnek vardır: birkaç satır kod ve ne ol
 - **değişmeyen:** örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım kaydın anlattığı hataya dokunmuyor olabilir.
 - **eski kalan:** kayıt satırın yanına beklediği yanıtı yazmış (`expected: …`), ama onarımdan sonra da eski yanıt geliyor. Onarım eksik olabilir.
 
-Aynı yanıtları ajanlar da okur: ekipte gözden geçiren işe onlarla başlar, kapılı tek ajana ise göze çarpan bir yanıt varsa iş bir kez geri verilir. Hiçbir uyarı bir işi kendiliğinden reddetmez.
+Aynı yanıtları ajanlar da okur: ekipte gözden geçiren işe onlarla başlar. Göze çarpan bir yanıt varsa iş, ekipte de kapılı tek ajanda da bir kez geri verilir. Hiçbir uyarı bir işi kendiliğinden reddetmez.
 
 ## Uyarılar doğruyu yanlıştan ayırıyor mu?
 

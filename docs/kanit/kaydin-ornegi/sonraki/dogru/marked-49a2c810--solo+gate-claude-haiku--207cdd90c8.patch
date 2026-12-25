@@ -1,0 +1,19 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..2e1fbf3 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1456,7 +1456,13 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+ 
+     const nextChar = match[1] || '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    // `*` and `_` are punctuation for flanking purposes, but the shared
++    // `punctuation` rule leaves them out because emphasis handles them itself.
++    // `prevChar` can be stale after a `_` run, so read the character before the
++    // tildes from maskedSrc.
++    const beforeChar = srcStart > 0 ? maskedSrc[srcStart - 1] : '';
++    const afterDelimChar = beforeChar === '*' || beforeChar === '_';
++    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar) || afterDelimChar) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

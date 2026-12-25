@@ -1,0 +1,15 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index ffd96e6..8bb288b 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -120,7 +120,9 @@ def parse_size(size: str) -> Optional[float]:
+         If numeric value or unit is invalid.
+     """
+     size = size.strip()
+-    reg = re.compile(r"([e\+\-\.\d]+)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
++    # The exponent is only consumed when followed by digits, so that the 'E' of the
++    # exabyte unit (e.g. "1EB", "1EiB") is not mistaken for an exponent marker.
++    reg = re.compile(r"(e?[\+\-\.\d]*(?:e[\+\-]?\d+)?)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
+ 
+     match = reg.fullmatch(size)
+ 

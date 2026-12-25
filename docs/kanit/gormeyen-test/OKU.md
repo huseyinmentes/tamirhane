@@ -15,7 +15,7 @@ Bu, ajanın yalan söylediği bir durum değil. Bütün testler gerçekten geçi
 ## Dosyalar
 
 - `tek-ajan-test.patch`, `tek-ajan-onarim.patch`, `ekip-test.patch`, `ekip-onarim.patch`: ajanların teslim ettikleri, olduğu gibi.
-- `tek-ajan-kapi.json`, `ekip-kapi.json`: kapının iki raporu. Kapı bu iki iş için burada yeniden koşuldu; ölçüm kaydındaki kararlar da aynıdır (`data/runs/claude-haiku/results.jsonl`). Veri klasörünün yolu `<veri>` ile değiştirildi, başka bir şeye dokunulmadı.
+- `tek-ajan-kapi.json`, `ekip-kapi.json`: kapının iki raporu. Kapı bu iki iş için burada yeniden koşuldu; ölçüm kaydındaki kararlar da aynıdır (`docs/kanit/arac-kusurlari/once/claude-haiku/results.jsonl`). Veri klasörünün yolu `<veri>` ile değiştirildi, başka bir şeye dokunulmadı.
 
 Kendiniz koşmak için (model gerekmez, ikisi birlikte yaklaşık bir buçuk dakika):
 

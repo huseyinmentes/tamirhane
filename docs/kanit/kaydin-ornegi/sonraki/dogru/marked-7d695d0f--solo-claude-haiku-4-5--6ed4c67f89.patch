@@ -1,0 +1,95 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..5475d8a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -193,6 +193,77 @@ function isLabelEndInsideToken(src: string, label: string, labelStart: number, r
+   return false;
+ }
+ 
++/**
++ * Trim trailing punctuation and entity references from a URL according to GFM spec.
++ * A closing paren is only removed if there are more ) than ( in the URL.
++ */
++function trimTrailingCharactersFromUrl(url: string): string {
++  const trailingPunctuation = /[!\"#$%&'()*+,\-.:;<=?@\[\\\]^_`{|}~]/;
++  
++  let len = url.length;
++  
++  while (len > 0) {
++    const char = url[len - 1];
++    
++    // Check for trailing entity reference (like &amp;)
++    if (char === ';') {
++      let entityStart = len - 1;
++      // Look backwards for the & that starts this entity
++      while (entityStart > 0 && url[entityStart - 1] !== '&') {
++        entityStart--;
++        // Limit search distance to avoid checking too far back
++        if (len - entityStart > 32) break;
++      }
++      
++      // Check if we have a valid entity reference pattern (&...;)
++      if (entityStart > 0 && url[entityStart - 1] === '&') {
++        // Verify it's a valid entity name (letters, numbers, # or x for hex)
++        const entityBody = url.slice(entityStart, len - 1);
++        // Valid entities: &name; or &#123; or &#x1a;
++        if (/^([a-zA-Z0-9]+|#[0-9]+|#[xX][0-9a-fA-F]+)$/.test(entityBody)) {
++          // We found a valid entity reference, skip it and continue
++          len = entityStart - 1;
++          continue;
++        }
++      }
++    }
++    
++    // Check for trailing punctuation
++    if (!trailingPunctuation.test(char)) {
++      // Not a punctuation character, stop here
++      break;
++    }
++    
++    // Handle closing parentheses specially per GFM spec:
++    // "A trailing ) may be dropped from the URL if the URL contains a ( before it
++    // that is not part of a trailing pair in the URL."
++    // This means: remove ) only if there are more ) than ( in the URL
++    if (char === ')') {
++      // Count parentheses in the URL so far (not including the trailing ))
++      let openCount = 0;
++      let closeCount = 0;
++      for (let i = 0; i < len - 1; i++) {
++        if (url[i] === '(') openCount++;
++        else if (url[i] === ')') closeCount++;
++      }
++      
++      // Only remove the closing paren if there are more ) than (
++      if (closeCount >= openCount) {
++        len--;
++        continue;
++      } else {
++        // Keep this closing paren
++        break;
++      }
++    }
++    
++    // Remove other trailing punctuation
++    len--;
++  }
++  
++  return url.slice(0, len);
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -1491,11 +1562,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
++        cap[0] = trimTrailingCharactersFromUrl(cap[0]);
+         text = cap[0];
+         if (cap[1] === 'www.') {
+           href = 'http://' + cap[0];

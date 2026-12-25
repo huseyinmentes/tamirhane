@@ -1,0 +1,16 @@
+diff --git a/src/helpers.ts b/src/helpers.ts
+index 7f12d8e..73df056 100644
+--- a/src/helpers.ts
++++ b/src/helpers.ts
+@@ -158,7 +158,10 @@ export function normalizeLabel(label: string, pedantic = false) {
+   // reference have to normalize to the same key.
+   // Keep the legacy pedantic whitespace handling unchanged.
+   const spaces = pedantic ? other.multipleSpaceGlobal : other.multipleSpaceTabGlobal;
+-  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++  // Dotless ı (U+0131) is its own letter: it must not be upper cased, since
++  // that maps it to I and would make `kır` and `kir` the same label.
++  const lower = label.trim().replace(spaces, ' ').toLowerCase();
++  return lower.split('ı').map((part) => part.toUpperCase()).join('ı').toLowerCase();
+ }
+ 
+ export function findClosingBracket(str: string, b: string) {

@@ -1,0 +1,13 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..4773219 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1249,7 +1249,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         if (match[3] || match[4]) { // found another Left Delim
+           delimTotal += rLength;
+           continue;
+-        } else if (match[5] || match[6] || (openerCanClose && closesRun)) { // either Left or Right Delim
++        } else if (match[5] || match[6] || (openerCanClose && closesRun) || closesMid) { // either Left or Right Delim, or mid-run closer
+           if (runLength % 3 && !((runLength + rLength) % 3)) { // CommonMark Emphasis Rules 9-10
+             if (midRun && (match[5] || match[6])) {
+               // A delimiter that can also open and cannot close this run

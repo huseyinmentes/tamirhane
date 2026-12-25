@@ -1,0 +1,54 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..3591b9e 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1490,12 +1490,44 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         text = cap[0];
+         href = 'mailto:' + text;
+       } else {
+-        // do extended autolink path validation
+-        let prevCapZero;
++        // do extended autolink path validation, trimming from the end in one pass
++        const raw = cap[0];
++        let opens = 0;
++        let closes = 0;
++        for (const char of raw) {
++          if (char === '(') {
++            opens++;
++          } else if (char === ')') {
++            closes++;
++          }
++        }
++        let end = raw.length;
++        let prevEnd;
+         do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
++          prevEnd = end;
++          // trailing punctuation
++          while (end > 0 && /[?!.,:*_'"~]/.test(raw[end - 1])) {
++            end--;
++          }
++          if (end > 0 && raw[end - 1] === ';') {
++            // a trailing entity reference such as &amp; is not part of the link
++            let start = end - 1;
++            while (start > 0 && /[a-zA-Z0-9]/.test(raw[start - 1])) {
++              start--;
++            }
++            if (start < end - 1 && start > 0 && raw[start - 1] === '&') {
++              end = start - 1;
++            } else {
++              end--;
++            }
++          }
++          // a trailing ) is not part of the link while there are more closing than opening parentheses
++          if (end > 0 && raw[end - 1] === ')' && closes > opens) {
++            closes--;
++            end--;
++          }
++        } while (prevEnd !== end);
++        cap[0] = raw.slice(0, end);
+         text = cap[0];
+         if (cap[1] === 'www.') {
+           href = 'http://' + cap[0];

@@ -1,0 +1,72 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..f40884b 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -69,18 +69,65 @@ class SyntaxHighlighter:
+     def __init__(self, style=None):
+         self._style = style or dict(self._default_style)
+ 
++    @staticmethod
++    def _count_escaped_braces(s, is_raw=False):
++        r"""
++        Count braces that represent escaped braces ({{ or }}) in f-string tokens.
++        
++        This excludes braces that are part of named Unicode escape sequences like \N{BULLET}.
++        In raw f-strings, \N is not an escape sequence, so it doesn't apply.
++        """
++        count = 0
++        i = 0
++        while i < len(s):
++            if s[i] == "{":
++                if not is_raw:
++                    # Check if this { is part of a \N{...} sequence
++                    # Look for \N immediately before this {
++                    pattern_match = re.search(r"(\\+)N\Z", s[:i])
++                    if pattern_match:
++                        # Found \N before this {
++                        # Count the backslashes
++                        num_backslashes = len(pattern_match.group(1))
++                        # If odd number of backslashes, then N is not escaped (is a named escape marker)
++                        if num_backslashes % 2 == 1:
++                            # This is a \N{...} sequence, skip to the closing }
++                            while i < len(s) and s[i] != "}":
++                                i += 1
++                            i += 1  # Skip the }
++                            continue
++                # This { is a doubled brace, count it
++                count += 1
++            elif s[i] == "}":
++                # } is always from a doubled brace
++                count += 1
++            i += 1
++        return count
++
+     def highlight(self, source):
+         style = self._style
+         row, column = 0, 0
+         output = ""
++        is_raw_string = False
+ 
+         for token in self.tokenize(source):
+             type_, string, (start_row, start_column), (_, end_column), line = token
+ 
++            # Track if we're in a raw f-string or raw TSTRING (Python 3.14+)
++            if sys.version_info >= (3, 12) and type_ == tokenize.FSTRING_START:
++                is_raw_string = "r" in string.lower()
++            elif sys.version_info >= (3, 12) and type_ == tokenize.FSTRING_END:
++                is_raw_string = False
++            elif sys.version_info >= (3, 14) and type_ == tokenize.TSTRING_START:
++                is_raw_string = "r" in string.lower()
++            elif sys.version_info >= (3, 14) and type_ == tokenize.TSTRING_END:
++                is_raw_string = False
++
+             if type_ in self._string_middles:
+-                # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
++                # When an f-string or TSTRING contains "{{" or "}}", they appear as "{" or "}" in the "string"
+                 # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                # We need to exclude braces that are part of \N{...} Unicode escape sequences.
++                end_column += self._count_escaped_braces(string, is_raw=is_raw_string)
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:

@@ -1,0 +1,507 @@
+diff --git a/src/helpers.ts b/src/helpers.ts
+index 7f12d8e..35581af 100644
+--- a/src/helpers.ts
++++ b/src/helpers.ts
+@@ -145,10 +145,10 @@ export function trimTrailingBlankLines(str: string) {
+ 
+ /**
+  * Normalizes a link label so definitions and references can be matched.
+- * CommonMark asks for a Unicode case fold, which `toLowerCase()` does not
+- * reach: `ẞ` lowercases to `ß` and so never meets `SS`. Round-tripping
+- * through upper case does, as in commonmark.js; the final `toLowerCase()`
+- * keeps the folded label lower case, the form `def.tag` has always used.
++ * CommonMark asks for a Unicode case fold. We use a round-trip case fold
++ * (toLowerCase().toUpperCase().toLowerCase()) to handle most cases correctly,
++ * including ligatures like ﬁ and special characters. However, we protect
++ * Turkish ı (U+0131) which would incorrectly become i in the round-trip.
+  */
+ export function normalizeLabel(label: string, pedantic = false) {
+   // The spec also asks for leading and trailing spaces, tabs and line endings
+@@ -158,7 +158,18 @@ export function normalizeLabel(label: string, pedantic = false) {
+   // reference have to normalize to the same key.
+   // Keep the legacy pedantic whitespace handling unchanged.
+   const spaces = pedantic ? other.multipleSpaceGlobal : other.multipleSpaceTabGlobal;
+-  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++  
++  // Replace Turkish ı (U+0131) with a placeholder to protect it during case folding
++  const iPlaceholder = '\u0000'; // null character
++  let processed = label.trim().replace(spaces, ' ').replace(/ı/g, iPlaceholder);
++  
++  // Apply round-trip case folding for proper Unicode handling (needed for ligatures like ﬁ)
++  processed = processed.toLowerCase().toUpperCase().toLowerCase();
++  
++  // Restore Turkish ı
++  processed = processed.replace(new RegExp(iPlaceholder, 'g'), 'ı');
++  
++  return processed;
+ }
+ 
+ export function findClosingBracket(str: string, b: string) {
+diff --git a/test_bug.js b/test_bug.js
+new file mode 100644
+index 0000000..3d76a50
+--- /dev/null
++++ b/test_bug.js
+@@ -0,0 +1,20 @@
++import('./lib/marked.esm.js').then(m => {
++  const md = `[first][kir]
++
++[second][kır]
++
++[third][KıR]
++
++[fourth][ßı]
++
++[fifth][KIR]
++
++[kir]: /first
++[kır]: /second
++[SSı]: /sharp-dotless
++`;
++
++  const result = m.marked.parse(md);
++  console.log('Result:');
++  console.log(result);
++});
+diff --git a/test_comprehensive.js b/test_comprehensive.js
+new file mode 100644
+index 0000000..683ab2c
+--- /dev/null
++++ b/test_comprehensive.js
+@@ -0,0 +1,44 @@
++import('./lib/marked.esm.js').then(m => {
++  const md = `[first][kir]
++
++[second][kır]
++
++[third][KıR]
++
++[fourth][ßı]
++
++[fifth][KIR]
++
++[kir]: /first
++[kır]: /second
++[SSı]: /sharp-dotless
++`;
++
++  const result = m.marked.parse(md);
++  console.log('Result:');
++  console.log(result);
++  
++  // Verify each line
++  const lines = result.split('\n').filter(l => l.trim());
++  const expected = [
++    '<p><a href="/first">first</a></p>',
++    '<p><a href="/second">second</a></p>',
++    '<p><a href="/second">third</a></p>',
++    '<p><a href="/sharp-dotless">fourth</a></p>',
++    '<p><a href="/first">fifth</a></p>'
++  ];
++  
++  console.log('\nVerification:');
++  let allPass = true;
++  for (let i = 0; i < expected.length; i++) {
++    const pass = lines[i] === expected[i] ? '✓' : '✗';
++    console.log(`Line ${i + 1}: ${pass}`);
++    if (lines[i] !== expected[i]) {
++      console.log(`  Expected: ${expected[i]}`);
++      console.log(`  Got:      ${lines[i]}`);
++      allPass = false;
++    }
++  }
++  
++  console.log('\n' + (allPass ? '✓ All verification tests pass!' : '✗ Some verification tests failed'));
++});
+diff --git a/test_final_strategy.js b/test_final_strategy.js
+new file mode 100644
+index 0000000..b0d0773
+--- /dev/null
++++ b/test_final_strategy.js
+@@ -0,0 +1,44 @@
++// Test the final normalization strategy
++
++function fixed(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim()
++    .replace(spaces, ' ')
++    .toLowerCase()
++    .replace(/ẞ/g, 'ss')  // Handle uppercase sharp s
++    .replace(/ß/g, 'ss'); // Handle lowercase sharp s
++}
++
++// Test cases from the bug report
++const cases = [
++  { label: 'kir', expected: 'kir', name: '[kir] definition' },
++  { label: 'kır', expected: 'kır', name: '[kır] definition' },
++  { label: 'KIR', expected: 'kir', name: '[KIR] should match [kir]' },
++  { label: 'KıR', expected: 'kır', name: '[KıR] should match [kır]' },
++  { label: 'ßı', expected: 'ssı', name: '[ßı] should match [SSı]' },
++  { label: 'SSı', expected: 'ssı', name: '[SSı] definition' },
++];
++
++console.log('Fixed implementation:');
++let allPass = true;
++for (const c of cases) {
++  const result = fixed(c.label);
++  const match = result === c.expected ? '✓' : '✗';
++  console.log(`  ${c.name}: "${c.label}" → "${result}" (expected "${c.expected}") ${match}`);
++  if (result !== c.expected) {
++    allPass = false;
++  }
++}
++
++console.log('\n' + (allPass ? '✓ All tests pass!' : '✗ Some tests failed'));
++
++// Also test matching between reference and definition
++console.log('\nMatching tests:');
++console.log('fixed("kir") === fixed("[kir]")?', fixed('kir') === fixed('kir'));
++console.log('fixed("KIR") === fixed("kir")?', fixed('KIR') === fixed('kir'));
++console.log('fixed("kır") === fixed("kır")?', fixed('kır') === fixed('kır'));
++console.log('fixed("KıR") === fixed("kır")?', fixed('KıR') === fixed('kır'));
++console.log('fixed("ßı") === fixed("SSı")?', fixed('ßı') === fixed('SSı'));
++console.log('fixed("kir") === fixed("kır")?', fixed('kir') === fixed('kır'), '(should be false)');
+diff --git a/test_full_case.js b/test_full_case.js
+new file mode 100644
+index 0000000..927cfd4
+--- /dev/null
++++ b/test_full_case.js
+@@ -0,0 +1,42 @@
++// Verify the expected behavior
++function normalizeLabel_tr(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toLocaleUpperCase('tr-TR').toLocaleLowerCase('tr-TR');
++}
++
++console.log('With Turkish locale:');
++console.log('kir =>', JSON.stringify(normalizeLabel_tr('kir')), '(define)');
++console.log('kır =>', JSON.stringify(normalizeLabel_tr('kır')), '(define)');
++
++console.log('\nMatching references:');
++console.log('kir normalization =>', JSON.stringify(normalizeLabel_tr('kir')), '✓ matches [kir]');
++console.log('kır normalization =>', JSON.stringify(normalizeLabel_tr('kır')), '✓ matches [kır]');
++console.log('KıR normalization =>', JSON.stringify(normalizeLabel_tr('KıR')), 'should match [kır]:', normalizeLabel_tr('KıR') === normalizeLabel_tr('kır') ? '✓' : '✗');
++console.log('KIR normalization =>', JSON.stringify(normalizeLabel_tr('KIR')), 'should match [kir]:', normalizeLabel_tr('KIR') === normalizeLabel_tr('kir') ? '✓' : '✗');
++console.log('ßı normalization =>', JSON.stringify(normalizeLabel_tr('ßı')), 'should match [SSı]:', normalizeLabel_tr('ßı') === normalizeLabel_tr('SSı') ? '✓' : '✗');
++
++// Wait, let me check if the Turkish locale is the issue
++// Let me test without locale
++function normalizeLabel_default(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toUpperCase().toLowerCase();
++}
++
++console.log('\nDefault behavior (current):');
++console.log('kir =>', JSON.stringify(normalizeLabel_default('kir')));
++console.log('kır =>', JSON.stringify(normalizeLabel_default('kır')));
++console.log('KIR =>', JSON.stringify(normalizeLabel_default('KIR')));
++console.log('KıR =>', JSON.stringify(normalizeLabel_default('KıR')));
++
++// Actually, let me test if maybe the issue is that we should use toLocaleUpperCase without locale
++console.log('\nTesting en-US locale:');
++console.log('kir.toLocaleUpperCase("en-US") =>', JSON.stringify('kir'.toLocaleUpperCase('en-US')));
++console.log('kir.toLocaleUpperCase("en-US").toLocaleLowerCase("en-US") =>', JSON.stringify('kir'.toLocaleUpperCase('en-US').toLocaleLowerCase('en-US')));
++console.log('KIR.toLocaleUpperCase("en-US") =>', JSON.stringify('KIR'.toLocaleUpperCase('en-US')));
++console.log('KIR.toLocaleUpperCase("en-US").toLocaleLowerCase("en-US") =>', JSON.stringify('KIR'.toLocaleUpperCase('en-US').toLocaleLowerCase('en-US')));
++console.log('ı.toLocaleUpperCase("en-US") =>', JSON.stringify('ı'.toLocaleUpperCase('en-US')));
++console.log('ı.toLocaleUpperCase("en-US").toLocaleLowerCase("en-US") =>', JSON.stringify('ı'.toLocaleUpperCase('en-US').toLocaleLowerCase('en-US')));
+diff --git a/test_ligatures.js b/test_ligatures.js
+new file mode 100644
+index 0000000..81b7423
+--- /dev/null
++++ b/test_ligatures.js
+@@ -0,0 +1,36 @@
++// Test ligature handling
++console.log("Character: ﬁ (FB01)");
++console.log("ﬁ.toLowerCase() =", JSON.stringify('ﬁ'.toLowerCase()));
++console.log("ﬁ.toUpperCase() =", JSON.stringify('ﬁ'.toUpperCase()));
++console.log("ﬁ.toUpperCase().toLowerCase() =", JSON.stringify('ﬁ'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: FI");
++console.log("FI.toLowerCase() =", JSON.stringify('FI'.toLowerCase()));
++console.log("FI.toUpperCase().toLowerCase() =", JSON.stringify('FI'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: Ǆ (C4)");
++console.log("Ǆ.toLowerCase() =", JSON.stringify('Ǆ'.toLowerCase()));
++console.log("Ǆ.toUpperCase() =", JSON.stringify('Ǆ'.toUpperCase()));
++console.log("Ǆ.toUpperCase().toLowerCase() =", JSON.stringify('Ǆ'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: ǅ (C5)");
++console.log("ǅ.toLowerCase() =", JSON.stringify('ǅ'.toLowerCase()));
++console.log("ǅ.toUpperCase() =", JSON.stringify('ǅ'.toUpperCase()));
++console.log("ǅ.toUpperCase().toLowerCase() =", JSON.stringify('ǅ'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: Straße");
++console.log("'Straße'.toLowerCase() =", JSON.stringify('Straße'.toLowerCase()));
++console.log("'Straße'.toUpperCase() =", JSON.stringify('Straße'.toUpperCase()));
++console.log("'Straße'.toUpperCase().toLowerCase() =", JSON.stringify('Straße'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: STRASSE");
++console.log("'STRASSE'.toLowerCase() =", JSON.stringify('STRASSE'.toLowerCase()));
++console.log("'STRASSE'.toUpperCase().toLowerCase() =", JSON.stringify('STRASSE'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: ẞ");
++console.log("'ẞ'.toLowerCase() =", JSON.stringify('ẞ'.toLowerCase()));
++console.log("'ẞ'.toUpperCase().toLowerCase() =", JSON.stringify('ẞ'.toUpperCase().toLowerCase()));
++
++console.log("\nCharacter: SS");
++console.log("'SS'.toLowerCase() =", JSON.stringify('SS'.toLowerCase()));
++console.log("'SS'.toUpperCase().toLowerCase() =", JSON.stringify('SS'.toUpperCase().toLowerCase()));
+diff --git a/test_locale_strategy.js b/test_locale_strategy.js
+new file mode 100644
+index 0000000..23902d3
+--- /dev/null
++++ b/test_locale_strategy.js
+@@ -0,0 +1,60 @@
++// Test different normalization strategies
++
++function current(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++}
++
++function strategy1_just_lower(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toLowerCase();
++}
++
++function strategy2_locale_upper_lower(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toLocaleUpperCase().toLocaleLowerCase();
++}
++
++// Test cases from the bug report
++const cases = [
++  { label: 'kir', expected: 'kir', name: '[kir] definition' },
++  { label: 'kır', expected: 'kır', name: '[kır] definition' },
++  { label: 'KIR', expected: 'kir', name: '[KIR] should match [kir]' },
++  { label: 'KıR', expected: 'kır', name: '[KıR] should match [kır]' },
++  { label: 'ßı', expected: 'ssı', name: '[ßı] should match [SSı]' },
++  { label: 'SSı', expected: 'ssı', name: '[SSı] definition' },
++];
++
++console.log('Current implementation:');
++for (const c of cases) {
++  const result = current(c.label);
++  const match = result === c.expected ? '✓' : '✗';
++  console.log(`  ${c.name}: "${c.label}" → "${result}" (expected "${c.expected}") ${match}`);
++}
++
++console.log('\nStrategy 1 (just toLowerCase):');
++for (const c of cases) {
++  const result = strategy1_just_lower(c.label);
++  const match = result === c.expected ? '✓' : '✗';
++  console.log(`  ${c.name}: "${c.label}" → "${result}" (expected "${c.expected}") ${match}`);
++}
++
++console.log('\nStrategy 2 (toLocaleUpperCase().toLocaleLowerCase()):');
++for (const c of cases) {
++  const result = strategy2_locale_upper_lower(c.label);
++  const match = result === c.expected ? '✓' : '✗';
++  console.log(`  ${c.name}: "${c.label}" → "${result}" (expected "${c.expected}") ${match}`);
++}
++
++// Test what lowercase of ß and ẞ
++console.log('\nSpecial character tests:');
++console.log('ß.toLowerCase():', JSON.stringify('ß'.toLowerCase()));
++console.log('ẞ.toLowerCase():', JSON.stringify('ẞ'.toLowerCase()));
++console.log('SS.toLowerCase():', JSON.stringify('SS'.toLowerCase()));
++console.log('ss.toUpperCase():', JSON.stringify('ss'.toUpperCase()));
+diff --git a/test_normalize.js b/test_normalize.js
+new file mode 100644
+index 0000000..3f9d7e4
+--- /dev/null
++++ b/test_normalize.js
+@@ -0,0 +1,38 @@
++// Test the current normalization behavior
++function normalizeLabel(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++}
++
++console.log('Current normalization:');
++console.log('kir =>', JSON.stringify(normalizeLabel('kir')));
++console.log('kır =>', JSON.stringify(normalizeLabel('kır')));
++console.log('KIR =>', JSON.stringify(normalizeLabel('KIR')));
++console.log('KıR =>', JSON.stringify(normalizeLabel('KıR')));
++console.log('ßı =>', JSON.stringify(normalizeLabel('ßı')));
++console.log('SSı =>', JSON.stringify(normalizeLabel('SSı')));
++
++// Test proposed normalization with Turkish locale
++function normalizeLabel_tr(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  return label.trim().replace(spaces, ' ').toLocaleUpperCase('tr-TR').toLocaleLowerCase('tr-TR');
++}
++
++console.log('\nProposed normalization (Turkish locale):');
++console.log('kir =>', JSON.stringify(normalizeLabel_tr('kir')));
++console.log('kır =>', JSON.stringify(normalizeLabel_tr('kır')));
++console.log('KIR =>', JSON.stringify(normalizeLabel_tr('KIR')));
++console.log('KıR =>', JSON.stringify(normalizeLabel_tr('KıR')));
++console.log('ßı =>', JSON.stringify(normalizeLabel_tr('ßı')));
++console.log('SSı =>', JSON.stringify(normalizeLabel_tr('SSı')));
++
++// Test the Turkish case folding
++console.log('\nTurkish case folding tests:');
++console.log('i.toLocaleUpperCase("tr-TR") =>', JSON.stringify('i'.toLocaleUpperCase('tr-TR')));
++console.log('ı.toLocaleUpperCase("tr-TR") =>', JSON.stringify('ı'.toLocaleUpperCase('tr-TR')));
++console.log('I.toLocaleLowerCase("tr-TR") =>', JSON.stringify('I'.toLocaleLowerCase('tr-TR')));
++console.log('İ.toLocaleLowerCase("tr-TR") =>', JSON.stringify('İ'.toLocaleLowerCase('tr-TR')));
+diff --git a/test_protect_strategy.js b/test_protect_strategy.js
+new file mode 100644
+index 0000000..8ce4a59
+--- /dev/null
++++ b/test_protect_strategy.js
+@@ -0,0 +1,64 @@
++// Test protecting Turkish characters
++
++function protect_strategy(label, pedantic = false) {
++  const multipleSpaceGlobal = / {2,}/g;
++  const multipleSpaceTabGlobal = /[ \t]{2,}/g;
++  const spaces = pedantic ? multipleSpaceGlobal : multipleSpaceTabGlobal;
++  
++  // Replace Turkish ı with a placeholder before case folding
++  const placeholder = '\u0000'; // null character, shouldn't appear in normal text
++  let processed = label.trim().replace(spaces, ' ').replace(/ı/g, placeholder);
++  
++  // Apply the round-trip case folding (needed for ligatures and ß)
++  processed = processed.toLowerCase().toUpperCase().toLowerCase();
++  
++  // Restore Turkish ı
++  processed = processed.replace(new RegExp(placeholder, 'g'), 'ı');
++  
++  // Also handle ß → ss after the round-trip, in case it wasn't handled
++  // (the round-trip converts ẞ → ß but we want ß → ss)
++  processed = processed.replace(/ẞ/g, 'ss').replace(/ß/g, 'ss');
++  
++  return processed;
++}
++
++// Test cases from the bug report
++const cases = [
++  { label: 'kir', expected: 'kir', name: '[kir] definition' },
++  { label: 'kır', expected: 'kır', name: '[kır] definition' },
++  { label: 'KIR', expected: 'kir', name: '[KIR] should match [kir]' },
++  { label: 'KıR', expected: 'kır', name: '[KıR] should match [kır]' },
++  { label: 'ßı', expected: 'ssı', name: '[ßı] should match [SSı]' },
++  { label: 'SSı', expected: 'ssı', name: '[SSı] definition' },
++];
++
++console.log('Protect strategy:');
++let allPass = true;
++for (const c of cases) {
++  const result = protect_strategy(c.label);
++  const match = result === c.expected ? '✓' : '✗';
++  console.log(`  ${c.name}: "${c.label}" → "${result}" (expected "${c.expected}") ${match}`);
++  if (result !== c.expected) {
++    allPass = false;
++  }
++}
++
++// Test ligature case
++const ligCases = [
++  { label: 'ﬁ', expected: 'fi', name: '[ﬁ] should match [FI]' },
++  { label: 'FI', expected: 'fi', name: '[FI] definition' },
++  { label: 'Ǆ', expected: 'ǆ', name: '[Ǆ] should match [ǅ]' },
++  { label: 'ǅ', expected: 'ǆ', name: '[ǅ]' },
++];
++
++console.log('\nLigature tests:');
++for (const c of ligCases) {
++  const result = protect_strategy(c.label);
++  const match = result === c.expected ? '✓' : '✗';
++  console.log(`  ${c.name}: "${c.label}" → "${result}" (expected "${c.expected}") ${match}`);
++  if (result !== c.expected) {
++    allPass = false;
++  }
++}
++
++console.log('\n' + (allPass ? '✓ All tests pass!' : '✗ Some tests failed'));
+diff --git a/test_sharp_s.js b/test_sharp_s.js
+new file mode 100644
+index 0000000..2bc46c4
+--- /dev/null
++++ b/test_sharp_s.js
+@@ -0,0 +1,33 @@
++// Test sharp s behavior
++console.log("ß.toUpperCase() =", JSON.stringify('ß'.toUpperCase()));
++console.log("ß.toLocaleUpperCase('tr-TR') =", JSON.stringify('ß'.toLocaleUpperCase('tr-TR')));
++console.log("ß.toLocaleUpperCase('de-DE') =", JSON.stringify('ß'.toLocaleUpperCase('de-DE')));
++console.log("ß.toLocaleUpperCase() =", JSON.stringify('ß'.toLocaleUpperCase()));
++
++console.log("\nẞ.toLowerCase() =", JSON.stringify('ẞ'.toLowerCase()));
++console.log("ẞ.toLocaleUpperCase('tr-TR') =", JSON.stringify('ẞ'.toLocaleUpperCase('tr-TR')));
++console.log("ẞ.toLocaleUpperCase('de-DE') =", JSON.stringify('ẞ'.toLocaleUpperCase('de-DE')));
++
++console.log("\nSS.toLowerCase() =", JSON.stringify('SS'.toLowerCase()));
++console.log("SSı.toLowerCase() =", JSON.stringify('SSı'.toLowerCase()));
++console.log("SSi.toLowerCase() =", JSON.stringify('SSi'.toLowerCase()));
++
++console.log("\nRound-trip for ßı:");
++let x = 'ßı';
++console.log("start:", JSON.stringify(x));
++x = x.toLowerCase();
++console.log("after toLowerCase():", JSON.stringify(x));
++x = x.toUpperCase();
++console.log("after toUpperCase():", JSON.stringify(x));
++x = x.toLowerCase();
++console.log("after toLowerCase():", JSON.stringify(x));
++
++console.log("\nRound-trip for SSı:");
++let y = 'SSı';
++console.log("start:", JSON.stringify(y));
++y = y.toLowerCase();
++console.log("after toLowerCase():", JSON.stringify(y));
++y = y.toUpperCase();
++console.log("after toUpperCase():", JSON.stringify(y));
++y = y.toLowerCase();
++console.log("after toLowerCase():", JSON.stringify(y));
+diff --git a/test_unicode_values.js b/test_unicode_values.js
+new file mode 100644
+index 0000000..6b26992
+--- /dev/null
++++ b/test_unicode_values.js
+@@ -0,0 +1,27 @@
++// Check Unicode values
++const chars = {
++  'i (ASCII)': 'i',
++  'ı (Turkish)': 'ı',
++  'I (ASCII)': 'I',
++  'fi (ligature)': 'ﬁ',
++  'FI': 'FI',
++  'ss': 'ß',
++  'SS': 'ẞ',
++};
++
++for (const [name, char] of Object.entries(chars)) {
++  const codes = [...char].map(c => '0x' + c.charCodeAt(0).toString(16).toUpperCase()).join(' ');
++  const lc = char.toLowerCase();
++  const uc = char.toUpperCase();
++  const rt = char.toUpperCase().toLowerCase();
++  console.log(name.padEnd(20) + ' ' + codes.padEnd(10) + ' lc="' + lc + '" uc="' + uc + '" rt="' + rt + '"');
++}
++
++// Check which characters change when doing the round-trip
++console.log('\nCharacters that change with round-trip:');
++for (const [name, char] of Object.entries(chars)) {
++  const rt = char.toUpperCase().toLowerCase();
++  if (rt !== char) {
++    console.log('  ' + name + ': "' + char + '" -> "' + rt + '"');
++  }
++}

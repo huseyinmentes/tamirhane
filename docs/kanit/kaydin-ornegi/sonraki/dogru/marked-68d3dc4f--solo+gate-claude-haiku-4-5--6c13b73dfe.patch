@@ -1,0 +1,21 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..230a9f1 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1276,9 +1276,14 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives
+         // `<em>a<strong>b</strong> c</em>`; scanning on would make emphasis
+         // quadratic.
+-        if (closesMid && delimTotal <= rLength) break;
++        if (closesMid && delimTotal <= rLength && match.index + rLength >= lastPossibleEmStrongCloserIndexInWindow) break;
+ 
+-        delimTotal -= rLength;
++        // Only decrement delimTotal for delimiters that close the original run,
++        // not mid-run openers. If closesMid is true, the delimiter is being used
++        // to close mid-run openers, so we should not decrement delimTotal here.
++        if (!closesMid) {
++          delimTotal -= rLength;
++        }
+         // Closing part of this run also closes the openers inside it
+         if (closesRun) midOpenTotal = 0;
+ 

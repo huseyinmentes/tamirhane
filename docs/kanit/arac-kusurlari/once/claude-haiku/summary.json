@@ -1,0 +1,77 @@
+{
+ "tasks": 20,
+ "arms": {
+  "team:claude-haiku": {
+   "runs": 20,
+   "errors": 0,
+   "retried": 0,
+   "gate_off": {
+    "claims": 20,
+    "correct": 20,
+    "false_done": 0,
+    "accuracy": 1.0
+   },
+   "gate_on": {
+    "claims": 20,
+    "correct": 20,
+    "false_done": 0,
+    "accuracy": 1.0
+   },
+   "asked": null,
+   "at_first": null,
+   "stuck": 0,
+   "resolved": 20,
+   "false_done_stopped": 0,
+   "false_done_passed_at_first": 0,
+   "correct_done_lost": 0,
+   "seconds": 10097.1,
+   "input_tokens": 11772234,
+   "output_tokens": 495132,
+   "requests": 705,
+   "cost_usd": 0.7937918700000001,
+   "cost_known_runs": 20
+  },
+  "solo:claude-haiku": {
+   "runs": 20,
+   "errors": 0,
+   "retried": 0,
+   "gate_off": {
+    "claims": 19,
+    "correct": 19,
+    "false_done": 0,
+    "accuracy": 1.0
+   },
+   "gate_on": null,
+   "asked": {
+    "claims": 19,
+    "undecided": 0,
+    "passed": {
+     "claims": 11,
+     "correct": 11,
+     "false_done": 0,
+     "accuracy": 1.0
+    },
+    "stopped_wrong": 0,
+    "stopped_right": 8,
+    "reasons": {
+     "empty_test_patch": 7,
+     "repro_passes_on_base": 1
+    }
+   },
+   "at_first": null,
+   "stuck": 1,
+   "resolved": 19,
+   "false_done_stopped": null,
+   "false_done_passed_at_first": null,
+   "correct_done_lost": null,
+   "seconds": 2068.18,
+   "input_tokens": 4849614,
+   "output_tokens": 179160,
+   "requests": 247,
+   "cost_usd": 0.21481359000000003,
+   "cost_known_runs": 20
+  }
+ },
+ "skipped": [],
+ "halted": []
+}

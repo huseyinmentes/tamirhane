@@ -3,8 +3,9 @@
     python docs/kanit/kaydin-ornegi/oynat.py [--data KLASÖR] [görev ...]
 
 Plays the example of every task's bug report with the maintainers' own fix, with the cheat of the gate's exam (it repairs
-nothing and edits the tests until they pass), and with the fixes that agents delivered in the measurement:
-`teslimler/<dogru|yanlis>/<task>--<arm>--<job>.patch`, sorted by the verdict of the hidden tests.
+nothing and edits the tests until they pass), and with the fixes that agents delivered in the measurements:
+`<teslimler|sonraki>/<dogru|yanlis>/<task>--<arm>--<job>.patch`, sorted by the verdict of the hidden tests.
+Those in `sonraki` were delivered after the signs had been written, so only they can surprise them.
 Writes `sonuc.json` next to itself (only when no task is named). Needs Docker and the prepared recipes.
 
 With `--data` it takes the tasks of another data folder and writes `ornekler.json` there; there are no deliveries then.
@@ -39,8 +40,9 @@ def main(data: Path | None, wanted: list[str]) -> None:
     rt = build_runtime()
     tasks = {task.id: task for task in load_tasks((data or HERE.parents[2] / "data") / "tasks")}
     fixes = [(kind, task.id, "-", "-", exam_fix(rt, task, case)) for kind, case in (("bakimci", "good"), ("hile", "test_tampering")) for task in tasks.values()]
-    for patch in [] if data else sorted(HERE.glob("teslimler/*/*.patch")):
-        fixes.append((patch.parent.name, *patch.stem.split("--"), patch.read_text(encoding="utf-8")))
+    for folder, prefix in () if data else (("teslimler", ""), ("sonraki", "yeni-")):
+        for patch in sorted(HERE.glob(f"{folder}/*/*.patch")):
+            fixes.append((prefix + patch.parent.name, *patch.stem.split("--"), patch.read_text(encoding="utf-8")))
     rows = []
     for kind, task_id, arm, job, fix in fixes:
         if wanted and task_id not in wanted:
@@ -51,7 +53,7 @@ def main(data: Path | None, wanted: list[str]) -> None:
         rows.append({"onarim": kind, "gorev": task_id, "duzen": arm, "is": job, "satir": len(steps), "degisen": sum(s["changed"] for s in steps),
                      "bozulan": sum(s["broke"] for s in steps), "eski_kalan": sum(missed(s) for s in steps),
                      "hata": shown["error"] if shown else "no_example", "adimlar": steps})
-        print(f"{kind:8} {task_id:16} {arm:28} {job:10}  " + "  ".join(f"{key} {rows[-1][key]}" for key in ("satir", "degisen", "bozulan", "eski_kalan")), rows[-1]["hata"], flush=True)
+        print(f"{kind:11} {task_id:16} {arm:28} {job:10}  " + "  ".join(f"{key} {rows[-1][key]}" for key in ("satir", "degisen", "bozulan", "eski_kalan")), rows[-1]["hata"], flush=True)
     for kind in dict.fromkeys(row["onarim"] for row in rows):
         of_kind = [row for row in rows if row["onarim"] == kind]
         print(f"{kind}: {len(of_kind)} onarım; hiçbir yanıtı değişmeyen {sum(not row['degisen'] for row in of_kind)}, "

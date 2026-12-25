@@ -1,0 +1,178 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..51b4f08 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1456,7 +1456,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+ 
+     const nextChar = match[1] || '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    if (!nextChar || !prevChar || prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar)) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;
+diff --git a/test_masked.js b/test_masked.js
+new file mode 100644
+index 0000000..ad3682c
+--- /dev/null
++++ b/test_masked.js
+@@ -0,0 +1,21 @@
++import('./lib/marked.esm.js').then(m => {
++  // Check if the issue is with masking
++  const marked = m.marked;
++  
++  const lex = new marked.Lexer({gfm: true});
++  
++  // Try parsing with and without special preprocessing
++  const inputs = [
++    'a_~~"foo"~~_b',
++    'a_~~foo~~_b',
++  ];
++  
++  inputs.forEach(input => {
++    console.log('Input:', JSON.stringify(input));
++    const tokens = lex.inlineTokens(input);
++    tokens.forEach(t => {
++      console.log(`  [${t.type}]: ${JSON.stringify(t.raw)}`);
++    });
++    console.log('');
++  });
++});
+diff --git a/test_regex.js b/test_regex.js
+new file mode 100644
+index 0000000..82eaf57
+--- /dev/null
++++ b/test_regex.js
+@@ -0,0 +1,42 @@
++import('./lib/marked.esm.js').then(m => {
++  // Create a tokenizer to access the rules
++  const tokenizer = new m.marked.Tokenizer();
++  
++  const delLDelim = tokenizer.rules.inline.delLDelim;
++  const delRDelim = tokenizer.rules.inline.delRDelim;
++  
++  console.log('delLDelim regex:', delLDelim);
++  console.log('delRDelim regex:', delRDelim);
++  
++  const testInputs = [
++    '~~foo',
++    '~~"foo"',
++    '~~foo~~_b',
++    '~~"foo"~~_b',
++  ];
++  
++  console.log('\nTesting delLDelim:');
++  testInputs.forEach(input => {
++    const match = delLDelim.exec(input);
++    console.log(`  Input: ${JSON.stringify(input)}`);
++    console.log(`    Match: ${match ? JSON.stringify(match[0]) : 'NO MATCH'}`);
++    console.log(`    Group 1: ${match ? JSON.stringify(match[1]) : 'N/A'}`);
++  });
++  
++  console.log('\nTesting delRDelim on content after opening:');
++  const testCases = [
++    ['foo', 'foo~~_b'],
++    ['"foo"', '"foo"~~_b'],
++  ];
++  
++  testCases.forEach(([label, input]) => {
++    console.log(`  Input (${label}): ${JSON.stringify(input)}`);
++    delRDelim.lastIndex = 0;
++    let match;
++    while ((match = delRDelim.exec(input)) !== null) {
++      console.log(`    Match at ${match.index}: ${JSON.stringify(match[0])}`);
++      const rDelim = match[1] || match[2] || match[3] || match[4] || match[5] || match[6];
++      console.log(`    rDelim: ${JSON.stringify(rDelim)}`);
++    }
++  });
++});
+diff --git a/test_regex2.js b/test_regex2.js
+new file mode 100644
+index 0000000..6b017ef
+--- /dev/null
++++ b/test_regex2.js
+@@ -0,0 +1,59 @@
++// Test the regex patterns directly
++const punct = /[\p{P}\p{S}]/u;
++const delLDelimRegex = /^~~?(?:((?!~)punct)|[^\s~])/u
++  .source.replace('punct', punct.source);
++const delLDelim = new RegExp(delLDelimRegex, 'u');
++
++const _notPunctuationOrSpace = /[^\s\p{P}\p{S}]/u;
++const _punctuationOrSpace = /[\s\p{P}\p{S}]/u;
++const _punctuation = /[\p{P}\p{S}]/u;
++
++const delRDelimCore =
++  '^[^~]+(?=[^~])' // Consume to delim
+++ '|(?!~)punct(~~?)(?=[\\s]|$)' // (1) #~~ can only be a Right Delimiter
+++ '|notPunctSpace(~~?)(?!~)(?=punctSpace|$)' // (2) a~~#, a~~ can only be a Right Delimiter
+++ '|(?!~)punctSpace(~~?)(?=notPunctSpace)' // (3) #~~a, ~~a can only be Left Delimiter
+++ '|[\\s](~~?)(?!~)(?=punct)' // (4) ~~# can only be Left Delimiter
+++ '|(?!~)punct(~~?)(?!~)(?=punct)' // (5) #~~# can be either Left or Right Delimiter
+++ '|notPunctSpace(~~?)(?=notPunctSpace)'; // (6) a~~a can be either Left or Right Delimiter
++
++const delRDelimSource = delRDelimCore
++  .replace(/notPunctSpace/g, _notPunctuationOrSpace.source)
++  .replace(/punctSpace/g, _punctuationOrSpace.source)
++  .replace(/punct/g, _punctuation.source);
++
++const delRDelim = new RegExp(delRDelimSource, 'gu');
++
++console.log('Testing delLDelim:');
++const testInputs = [
++  '~~foo',
++  '~~"foo"',
++  '~~foo~~_b',
++  '~~"foo"~~_b',
++];
++
++testInputs.forEach(input => {
++  const match = delLDelim.exec(input);
++  console.log(`  Input: ${JSON.stringify(input)}`);
++  console.log(`    Match: ${match ? JSON.stringify(match[0]) : 'NO MATCH'}`);
++  console.log(`    Group 1: ${match ? JSON.stringify(match[1]) : 'N/A'}`);
++});
++
++console.log('\nTesting delRDelim on content after opening:');
++const testCases = [
++  ['foo', 'foo~~_b'],
++  ['"foo"', '"foo"~~_b'],
++];
++
++testCases.forEach(([label, input]) => {
++  console.log(`  Input (${label}): ${JSON.stringify(input)}`);
++  delRDelim.lastIndex = 0;
++  let match;
++  let matchCount = 0;
++  while ((match = delRDelim.exec(input)) !== null && matchCount < 10) {
++    console.log(`    Match at ${match.index}: ${JSON.stringify(match[0])}`);
++    const rDelim = match[1] || match[2] || match[3] || match[4] || match[5] || match[6];
++    console.log(`    rDelim: ${JSON.stringify(rDelim)}`);
++    matchCount++;
++  }
++});
+diff --git a/test_strikethrough_debug.js b/test_strikethrough_debug.js
+new file mode 100644
+index 0000000..1a69ff4
+--- /dev/null
++++ b/test_strikethrough_debug.js
+@@ -0,0 +1,19 @@
++import('./lib/marked.esm.js').then(m => {
++  const lex = new m.marked.Lexer({gfm: true});
++  
++  // Test what happens when we start with just underscore + strikethrough
++  const tests = [
++    '_~~"foo"~~_b',    // just underscore before strikethrough
++    'a_~~foo~~_b',       // letter + underscore before strikethrough (works)
++    'a_~~"foo"~~_b',   // letter + underscore before strikethrough with quote (fails)
++  ];
++  
++  tests.forEach(input => {
++    const tokens = lex.inlineTokens(input);
++    const hasDelToken = tokens.some(t => t.type === 'del');
++    console.log((hasDelToken ? '✓' : '✗'), JSON.stringify(input));
++    tokens.forEach(t => {
++      console.log(`  [${t.type}]: ${JSON.stringify(t.raw)}`);
++    });
++  });
++});

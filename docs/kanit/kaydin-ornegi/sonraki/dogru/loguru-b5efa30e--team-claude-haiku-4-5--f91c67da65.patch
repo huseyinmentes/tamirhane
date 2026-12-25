@@ -1,0 +1,31 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index ed6a1bb..162fb51 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -438,13 +438,24 @@ class Colorizer:
+                         )
+                     field_name = str(auto_arg_index)
+                     auto_arg_index += 1
+-                elif field_name.isdigit():
+-                    if auto_arg_index:
++                elif field_name and (field_name[0] == "[" or field_name[0] == "."):
++                    # Automatic numbering with index/attribute access
++                    if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
++                    field_name = str(auto_arg_index) + field_name
++                    auto_arg_index += 1
++                elif field_name and field_name[0] in "0123456789":
++                    # Manual numbering - check if the first part is ASCII digits
++                    if auto_arg_index:
++                        raise ValueError(
++                            "cannot switch from automatic field "
++                            "numbering to manual field "
++                            "specification"
++                        )
+                     auto_arg_index = False
+ 
+                 try:

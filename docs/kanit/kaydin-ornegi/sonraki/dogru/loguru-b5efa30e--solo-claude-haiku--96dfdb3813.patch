@@ -1,0 +1,35 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index ed6a1bb..ce2417a 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -429,21 +429,24 @@ class Colorizer:
+             parser.feed(literal_text, raw=recursive)
+ 
+             if field_name is not None:
+-                if field_name == "":
++                # The argument name is the part before the first "." or "[".
++                arg_name = re.match(r"[^.\[]*", field_name).group(0)
++
++                if arg_name == "":
+                     if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
+-                    field_name = str(auto_arg_index)
++                    field_name = str(auto_arg_index) + field_name
+                     auto_arg_index += 1
+-                elif field_name.isdigit():
++                elif arg_name.isdecimal():
+                     if auto_arg_index:
+                         raise ValueError(
+-                            "cannot switch from manual field "
+-                            "specification to automatic field "
+-                            "numbering"
++                            "cannot switch from automatic field "
++                            "numbering to manual field "
++                            "specification"
+                         )
+                     auto_arg_index = False
+ 

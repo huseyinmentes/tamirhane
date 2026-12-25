@@ -1,0 +1,14 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index e7f4ebb..d4b171d 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -295,6 +295,9 @@ def parse_time(time: str) -> datetime.time:
+     if not reg.match(time):
+         return None
+ 
++    # Normalize whitespace before AM/PM: replace any whitespace (including none) with exactly one space
++    time = re.sub(r"\s*([ap]m)$", r" \1", time, flags=re.I)
++
+     formats = [
+         "%H",
+         "%H:%M",

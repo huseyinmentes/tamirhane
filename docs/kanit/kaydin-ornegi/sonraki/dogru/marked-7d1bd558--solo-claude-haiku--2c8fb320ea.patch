@@ -1,0 +1,52 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..5497018 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -204,13 +204,20 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+       if (token = this.tokenizer.space(src)) {
+         src = src.substring(token.raw.length);
+         const lastToken = tokens.at(-1);
+-        if (token.raw.length === 1 && lastToken !== undefined) {
++        if (lastToken !== undefined && token.raw === '\n') {
+           // if there's a single \n as a spacer, it's terminating the last line,
+           // so move it there so that we don't get unnecessary paragraph tags
+           lastToken.raw += '\n';
+           if (lastToken === this.#lastRawToken) {
+             this.#lastRawEndsWithNewline = true;
+           }
++        } else if (lastToken !== undefined && !token.raw.includes('\n')) {
++          // spaces or tabs at the end of the input, which the block before them
++          // trimmed from its raw; keep them there so the raw still adds up to the source
++          lastToken.raw += token.raw;
++          if (lastToken === this.#lastRawToken) {
++            this.#lastRawEndsWithNewline = false;
++          }
+         } else {
+           tokens.push(token);
+           lheadingBlocked = false;
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..6432e54 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -433,7 +433,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+               if (space) line = line.slice(1);
+             } else if (!replay && j && other.listSetextUnderline.test(line)) {
+               line = '    ' + line.trimStart();
+-            } else if (replay?.type === 'list' && tables && other.tableDelimiterRow.test(line)) {
++            } else if (replay?.type === 'list') {
++              // A line without a marker is lazy, so it cannot be indented item content
+               line = line.trimStart();
+             }
+             source += lines[lineStart + j].length + 1;
+@@ -703,6 +704,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+                 if (other.blankLine.test(lastBlock)) { // empty list item or block quote
+                   break;
+                 }
++              } else if (!pedantic && state.inBlockquote && !lineIsLazy
++                && other.blankLine.test(skipNestedMarkers(line.replace(other.tabCharGlobal, ' '), hrRegex, this.rules))) {
++                // In a block quote, a line without a marker continues only an open paragraph. After an empty
++                // list item or block quote, or a quote line with no text, the block quote ends.
++                break;
+               }
+ 
+               // paragraph continuation unless last line was a different block level element.

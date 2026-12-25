@@ -1,0 +1,54 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..3fbe6ba 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -74,13 +74,21 @@ class SyntaxHighlighter:
+         row, column = 0, 0
+         output = ""
+ 
++        raw_fstrings = []
++
+         for token in self.tokenize(source):
+             type_, string, (start_row, start_column), (_, end_column), line = token
+ 
++            if type_ == getattr(tokenize, "FSTRING_START", None):
++                raw_fstrings.append("r" in string.lower())
++            elif type_ == getattr(tokenize, "FSTRING_END", None) and raw_fstrings:
++                raw_fstrings.pop()
++
+             if type_ in self._string_middles:
+                 # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+                 # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                raw = bool(raw_fstrings) and raw_fstrings[-1]
++                end_column += self._count_doubled_braces(string, raw)
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:
+@@ -119,6 +127,26 @@ class SyntaxHighlighter:
+ 
+         return output
+ 
++    @staticmethod
++    def _count_doubled_braces(string, raw):
++        # Named escapes such as "\N{BULLET}" use single braces which are part of the escape itself
++        # and must not be counted, unlike the doubled braces "{{" and "}}" of the f-string.
++        count = 0
++        i = 0
++        while i < len(string):
++            char = string[i]
++            if char == "\\" and not raw:
++                if string.startswith("N{", i + 1):
++                    end = string.find("}", i + 3)
++                    i = len(string) if end == -1 else end + 1
++                    continue
++                i += 2 if string[i + 1 : i + 2] == "\\" else 1
++                continue
++            if char in "{}":
++                count += 1
++            i += 1
++        return count
++
+     @staticmethod
+     def tokenize(source):
+         # Worth reading: https://www.asmeurer.com/brown-water-python/

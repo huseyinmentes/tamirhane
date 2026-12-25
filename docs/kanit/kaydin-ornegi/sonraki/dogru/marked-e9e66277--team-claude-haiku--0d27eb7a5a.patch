@@ -1,0 +1,61 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..e779fa5 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -17,36 +17,10 @@ import type { _Lexer } from './Lexer.ts';
+ import type { Links, Tokens, Token } from './Tokens.ts';
+ import type { MarkedOptions } from './MarkedOptions.ts';
+ 
+-/**
+- * Remove the bracket escapes that the label match consumed, but leave code
+- * spans untouched: their content is literal, so a `\[` or `\]` inside a
+- * code span is not an escape.
+- */
+-function unescapeLinkLabel(label: string, rules: Rules): string {
+-  let result = '';
+-  for (let i = 0; i < label.length; i++) {
+-    if (label[i] === '`') {
+-      const code = rules.inline.code.exec(label.slice(i));
+-      if (code) {
+-        result += code[0];
+-        i += code[0].length - 1;
+-        continue;
+-      }
+-    }
+-    if (label[i] === '\\' && (label[i + 1] === '[' || label[i + 1] === ']')) {
+-      result += label[i + 1];
+-      i++;
+-      continue;
+-    }
+-    result += label[i];
+-  }
+-  return result;
+-}
+-
+-function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer<ParserOutput, RendererOutput>, rules: Rules): Tokens.Link | Tokens.Image | undefined {
++function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer<ParserOutput, RendererOutput>): Tokens.Link | Tokens.Image | undefined {
+   const href = link.href;
+   const title = link.title || null;
+-  const text = unescapeLinkLabel(cap[1], rules);
++  const text = cap[1];
+   const isImage = cap[0].charAt(0) === '!';
+ 
+   const outerInLink = lexer.state.inLink;
+@@ -1188,7 +1162,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       return outputLink(cap, {
+         href: href ? href.replace(this.rules.inline.anyPunctuation, '$1') : href,
+         title: title ? title.replace(this.rules.inline.anyPunctuation, '$1') : title,
+-      }, cap[0], this.lexer, this.rules);
++      }, cap[0], this.lexer);
+     }
+   }
+ 
+@@ -1212,7 +1186,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           text,
+         };
+       }
+-      return outputLink(cap, link, cap[0], this.lexer, this.rules);
++      return outputLink(cap, link, cap[0], this.lexer);
+     }
+   }
+ 

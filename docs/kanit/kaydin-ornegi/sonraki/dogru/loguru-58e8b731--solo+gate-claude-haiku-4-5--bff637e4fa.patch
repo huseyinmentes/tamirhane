@@ -1,0 +1,22 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index ffd96e6..e2ec0e4 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -120,7 +120,16 @@ def parse_size(size: str) -> Optional[float]:
+         If numeric value or unit is invalid.
+     """
+     size = size.strip()
+-    reg = re.compile(r"([e\+\-\.\d]+)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
++    # Pattern breakdown:
++    # [+-]? - optional sign
++    # (?:[e](?![kmgtpezy])|(?:\d+(?:[.\d]*)?|[.]\d+)(?:[e][+-]?\d+)?) - number part:
++    #   - Either: bare 'e'/'E' (not followed by size unit letter, for error handling)
++    #   - Or: digits/decimals (allowing multiple dots for validation), optional exponent
++    # \s* - optional whitespace
++    # ([kmgtpezy])? - optional unit letter
++    # (i)? - optional binary indicator
++    # (b) - required bits indicator
++    reg = re.compile(r"([+-]?(?:[e](?![kmgtpezy])|(?:\d+(?:[.\d]*)?|[.]\d+)(?:[e][+-]?\d+)?))\s*([kmgtpezy])?(i)?(b)", flags=re.I)
+ 
+     match = reg.fullmatch(size)
+ 

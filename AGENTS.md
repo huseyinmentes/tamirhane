@@ -1,6 +1,6 @@
 # AGENTS
 
-Bu depoda çalışan kodlama ajanları için kurallar. İnsanlar için giriş `README.md`, niyet `INTENT.md`, tasarım `docs/tasarim.md`, günlük ve kararlar `PROGRESS.md`.
+Bu depoda çalışan kodlama ajanları için kurallar. İnsanlar için giriş `README.md`, ölçümlerin ayrıntısı `docs/olcumler.md`, niyet `INTENT.md`, tasarım `docs/tasarim.md`, günlük ve kararlar `PROGRESS.md`.
 
 ## Proje ne
 

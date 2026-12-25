@@ -1,0 +1,42 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 1826820..cbd3f36 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -712,6 +712,22 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         continue;
+       }
+ 
++      // A `*` or `_` run that emStrong did not take is literal text. When a `~`
++      // follows it, consume only the run so the tildes can reach del; inlineText
++      // would otherwise swallow them up to the next `*`, `_` or backtick.
++      const runChar = src[0];
++      if (runChar === '*' || runChar === '_') {
++        let runEnd = 1;
++        while (runEnd < src.length && src[runEnd] === runChar) runEnd++;
++        if (src[runEnd] === '~') {
++          this.#pushLiteralText(tokens, src.substring(0, runEnd));
++          src = src.substring(runEnd);
++          prevChar = runChar;
++          keepPrevChar = true;
++          continue;
++        }
++      }
++
+       // code
+       if (token = this.tokenizer.codespan(src)) {
+         src = src.substring(token.raw.length);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..09ae0d4 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1456,7 +1456,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+ 
+     const nextChar = match[1] || '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    // `*` and `_` are punctuation for flanking purposes even though `punctuation` excludes them
++    const prevPunct = prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
++    if (!nextChar || !prevChar || prevPunct) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

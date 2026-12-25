@@ -1,0 +1,16 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..83e4f24 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -33,11 +33,6 @@ function unescapeLinkLabel(label: string, rules: Rules): string {
+         continue;
+       }
+     }
+-    if (label[i] === '\\' && (label[i + 1] === '[' || label[i + 1] === ']')) {
+-      result += label[i + 1];
+-      i++;
+-      continue;
+-    }
+     result += label[i];
+   }
+   return result;

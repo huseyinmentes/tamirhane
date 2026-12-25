@@ -1,0 +1,28 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 09acece..1a17f90 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1249,8 +1249,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       ? runPrevPunct
+       : prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
+ 
+-    // _ can't be between two alphanumerics. \p{L}\p{N} includes non-english alphabet/numbers as well
+-    if (match[4] && this.rules.other.unicodeAlphaNumeric.test(prevChar)) return;
++    // _ can't be inside a word. \p{L}\p{N} covers letters and digits in any script;
++    // \p{M} (combining marks) and \p{Cf} (format chars such as ZWJ, RLM) also continue a word.
++    if (match[4] && this.rules.other.unicodeWordChar.test(prevChar)) return;
+ 
+     const nextChar = match[1] || match[3] || '';
+ 
+diff --git a/src/rules.ts b/src/rules.ts
+index 6ff4606..2eea80d 100644
+--- a/src/rules.ts
++++ b/src/rules.ts
+@@ -97,6 +97,7 @@ export const other = {
+   endAngleBracket: />$/,
+   pedanticHrefTitle: /^([^'"]*[^\s])\s+(['"])(.*)\2/,
+   unicodeAlphaNumeric: /[\p{L}\p{N}]/u,
++  unicodeWordChar: /[\p{L}\p{N}\p{M}\p{Cf}]/u,
+   numericCharacterReference: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,
+   numericCharacterReferenceOrAmpersand: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,
+   escapeTest: /[&<>"']/,

@@ -1,0 +1,114 @@
+{
+ "girdi": 100000,
+ "once_yanlis": 4669,
+ "onarimlar": [
+  {
+   "onarim": "bakımcı",
+   "duzelen": 114,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 0,
+   "bozulan_ornekler": []
+  },
+  {
+   "onarim": "ekip, 33bfc6b77e, 1. teslim",
+   "duzelen": 61,
+   "bakimcinin_duzelttiklerinden": 59,
+   "bozulan": 2,
+   "bozulan_ornekler": [
+    "*a b**b** b**a**",
+    "*a b**a b** b__b**b**"
+   ]
+  },
+  {
+   "onarim": "ekip, 33bfc6b77e, 2. teslim",
+   "duzelen": 86,
+   "bakimcinin_duzelttiklerinden": 82,
+   "bozulan": 0,
+   "bozulan_ornekler": []
+  },
+  {
+   "onarim": "teslimler/dogru/solo+gate-claude-haiku--6a55e75a4b",
+   "duzelen": 120,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 1,
+   "bozulan_ornekler": [
+    "*a b**a b** b__b**b**"
+   ]
+  },
+  {
+   "onarim": "teslimler/dogru/team-claude-haiku--a9720a80ca",
+   "duzelen": 120,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 0,
+   "bozulan_ornekler": []
+  },
+  {
+   "onarim": "teslimler/yanlis/solo-claude-haiku-4-5--e12b930c59",
+   "duzelen": 0,
+   "bakimcinin_duzelttiklerinden": 0,
+   "bozulan": 0,
+   "bozulan_ornekler": []
+  },
+  {
+   "onarim": "sonraki/dogru/solo+gate-claude-haiku--861db18107",
+   "duzelen": 124,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 5,
+   "bozulan_ornekler": [
+    "**a*a *a * b* b**",
+    "*** b**a *b*b* b**",
+    "**a*a *a b* b**a *",
+    "**a b*a *a b* b**a b_",
+    "*a b**a b** b__b**b**"
+   ]
+  },
+  {
+   "onarim": "sonraki/dogru/solo+gate-claude-haiku-4-5--6c13b73dfe",
+   "duzelen": 70,
+   "bakimcinin_duzelttiklerinden": 60,
+   "bozulan": 34,
+   "bozulan_ornekler": [
+    "**b*a* b***",
+    "**b*b* b***",
+    "**a b*a* b***",
+    "**a b*b* b***",
+    "**a*a b* b***"
+   ]
+  },
+  {
+   "onarim": "sonraki/dogru/solo-claude-haiku--37e87f6517",
+   "duzelen": 120,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 1,
+   "bozulan_ornekler": [
+    "*a b**a b** b__b**b**"
+   ]
+  },
+  {
+   "onarim": "sonraki/dogru/solo-claude-haiku-4-5--c3452d35cf",
+   "duzelen": 124,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 5,
+   "bozulan_ornekler": [
+    "**a*a *a * b* b**",
+    "*** b**a *b*b* b**",
+    "**a*a *a b* b**a *",
+    "**a b*a *a b* b**a b_",
+    "*a b**a b** b__b**b**"
+   ]
+  },
+  {
+   "onarim": "sonraki/dogru/team-claude-haiku-4-5--99b72417b8",
+   "duzelen": 124,
+   "bakimcinin_duzelttiklerinden": 114,
+   "bozulan": 5,
+   "bozulan_ornekler": [
+    "**a*a *a * b* b**",
+    "*** b**a *b*b* b**",
+    "**a*a *a b* b**a *",
+    "**a b*a *a b* b**a b_",
+    "*a b**a b** b__b**b**"
+   ]
+  }
+ ]
+}
