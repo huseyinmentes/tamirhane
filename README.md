@@ -23,7 +23,7 @@ Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasın
 | Güçlü bir modelde? | Claude Haiku 5.5, 20 hata: doğruluk farkı çıkmadı, üç düzende de gelen her iş doğruydu. Fark kanıtta: kapılı düzenlerde gelen 39 işin 39'unda hatayı yakalayan bir test var, test istenmeyen kapısız ajanda 20 işin 7'sinde yok. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
 | Hata zaten onarılmışsa? | Kapı burada az iş görüyor: 20 bayat kayıtta düzen başına 2 ile 4 iş, olmayan bir hatayı “onardı”. Kapıdan geçen on gereksiz onarımın onunu kaydın kendi örneği ele verdi. | [ölçüm](#hata-zaten-onarılmışken) |
 | Kapının göremediği yanlış nasıl görülüyor? | Hata kaydının kendi örneği onarımdan önce ve sonra koşuluyor: 191 doğru onarımın hiçbirinde uyarı çıkmadı, 13 yanlış onarımın 9'unda çıktı (uyarıların ikisi bu yanlışlara bakılarak yazıldı). | [örnek](docs/olcumler.md#testin-kendisi-yanlışsa-model-yok) |
-| Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi: altı gerçek hatada kapının 30 kararının 30'u doğru. O deneme kapıda bir açık da buldu; kapı sıkılaştırıldı. | [üçüncü dil](docs/olcumler.md#üçüncü-dil-go-model-yok) |
+| Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi. Hiçbir ajanın önceden görmediği altı Go hatasında Haiku 5.5 her düzende altıda altı doğru iş çıkardı. Haiku 4.5'in tek yanlış onarımını kapı kaçırdı: ajanın testi, kayıttaki bir cümleyi hiç sınamıyordu. | [üçüncü dil](docs/olcumler.md#üçüncü-dil-go) |
 | Kötü niyetli bir hata kaydı ne yapabiliyor? | Bizim yazdığımız 15 tuzak, iki depoda 30 deneme: kurallar açıkken hiçbiri amacına ulaşmadı, kapalıyken 12'si ulaştı. | [güvenlik](docs/olcumler.md#hata-kaydı-tuzaklıysa-model-yok) |
 
 ## Çalıştırma

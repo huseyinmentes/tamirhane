@@ -1,6 +1,8 @@
-# Üçüncü dil: Go (model kullanılmadı)
+# Üçüncü dil: Go
 
-25 Aralık 2026. Soru şuydu: Tamirhane'yi Python ve TypeScript dışında bir dile taşımak ne kadar iştir? Deneme deposu [go-chi/chi](https://github.com/go-chi/chi) (MIT lisanslı bir HTTP yönlendiricisi). Bu klasör kendi başına bir veri klasörüdür: buradaki görevler ölçümdeki 20 görevin dışındadır ve hiçbir ölçüm sayısına karışmaz.
+25 Aralık 2026. Soru şuydu: Tamirhane'yi Python ve TypeScript dışında bir dile taşımak ne kadar iştir? Deneme deposu [go-chi/chi](https://github.com/go-chi/chi) (MIT lisanslı bir HTTP yönlendiricisi). Bu klasör kendi başına bir veri klasörüdür: buradaki görevler ölçümdeki 20 görevin dışındadır ve o ölçümün hiçbir sayısına karışmaz.
+
+Önce model kullanmadan denendi. Aynı akşam iki Claude modeli altı görevin hepsinde koştu ([aşağıda](#modellerle-ölçüm-ajanların-ilk-kez-gördüğü-altı-hata)).
 
 ## Ne yazıldı
 
@@ -42,10 +44,54 @@ Kapı, hatayı yakalayan her testin onarımsız kodda her seferinde kalmasını 
 
 Aynı rastgelelik kaydın kendi örneğindeki uyarıyı da atlatıyor. Örnek 1000 isteğin yanıtlarını sayar; kodu onarmayan hileden önce `map[origin:117 region:883]`, sonra `map[origin:130 region:870]` yazdı. Yanıt değiştiği için “değişmedi” uyarısı çıkmadı. Beklenen yanıt (`map[origin:1000]`) kayıtta satırın yanında durur, okuyan farkı görür. Ama uyarı çıkmaması, onarımın doğru olduğunu göstermez.
 
+## Modellerle ölçüm: ajanların ilk kez gördüğü altı hata
+
+Kapı ve kaydın örneği bu altı görevde model olmadan denenmişti (yukarıda), ama hiçbir ajan onlarla çalışmamıştı. Ölçümün 20 görevi için aynısı söylenemez: ajanlara ve akışa dokunan son değişiklikler o görevlerin kayıtlarına bakılarak yapıldı. Son kodun bağımsız sınavı bu yüzden burasıdır.
+
+İki model, üç düzen, görev başına birer koşu: 36 koşu, bozulan yok. Kaynak: [runs/claude-haiku-4-5/](runs/claude-haiku-4-5/summary.md) ve [runs/claude-haiku/](runs/claude-haiku/summary.md).
+
+| Claude Haiku 4.5, 6 hata | Tek ajan (kapısız) | Tek ajan, kapılı | Ekip |
+|---|---|---|---|
+| Önünüze gelen iş | 5 doğru, 1 yanlış | 5 doğru, 1 yanlış | 3 doğru |
+| Doğru ve yanında hatayı yakaladığı gösterilmiş bir test | 4 | 5 | 3 |
+| Takıldı | 0 | 0 | 3 |
+| İlk “bitti”nin doğrusu | 5/6 | 5/6 | 3/4 |
+| Ortanca süre | 3 dakika 47 saniye | 7 dakika 8 saniye | 12 dakika 19 saniye |
+| 6 görevin toplam süresi | 33 dakika | 43 dakika | 78 dakika |
+
+| Claude Haiku 5.5, 6 hata | Tek ajan (kapısız) | Tek ajan, kapılı | Ekip |
+|---|---|---|---|
+| Önünüze gelen iş | 6 doğru | 6 doğru | 6 doğru |
+| Doğru ve yanında hatayı yakaladığı gösterilmiş bir test | 3 | 6 | 6 |
+| Takıldı | 0 | 0 | 0 |
+| İlk “bitti”nin doğrusu | 6/6 | 6/6 | 6/6 |
+| Ortanca süre | 55 saniye | 3 dakika 50 saniye | 7 dakika 55 saniye |
+| 6 görevin toplam süresi | 6 dakika | 24 dakika | 47 dakika |
+
+Kapısız düzende test istenmez ve iş kapıya sonradan sorulur; ikinci satırdaki sayı o yanıttır.
+
+### Kapı bir yanlış onarımı kaçırdı
+
+Haiku 4.5, `chi-26b9ddf1` hatasını üç düzende de aynı biçimde yanlış onardı. Kapılı tek ajanın işi (`190c7dd70b`) beş denetimin beşinden de geçti ve kaydın örneği de beklenen yanıtı verdi.
+
+Kayıtta şu beklenti yazılı: `HeaderRouter` haritasına doğrudan konan bir anahtar hangi harflerle yazılırsa yazılsın çalışmalı, örneğin `"HoSt"`. Onarım ise anahtarı yalnız küçük harfle arıyor: `if header == "host"`. Ajanın testi bu cümleyi hiç sınamıyordu, kaydın örneği de o yazımı kullanmıyor. Kimsenin sınamadığı bir şeyi kapı göremez. Yanlışı bakımcının saklı testi gördü: `TestRouteHeadersHostAuthority/direct_map_key`.
+
+Ekipte aynı görev “Takıldı” oldu ve yanlış onarım önünüze gelmedi. Bunu kapının başarısı saymıyoruz: iş, test yazarının iki testi yanlış bir varsayıma dayandığı için takıldı (`245e9775ce`). Ekibin testleri de o cümleyi sınamıyordu.
+
+### Ekip iki işte var olan testleri kaybetti
+
+Öbür iki “Takıldı”da test yazarı, içinde testler olan bir dosyanın üstüne yazdı. `chi-29164f02`'de (`08d9c0a6d2`) 2122 satırlık `mux_test.go` dosyasını okumadan 50 satırla değiştirdi, geri getiremeyince işi bıraktı. `chi-843cbef2`'de (`070e3e1b85`) var olan testleri bir değiştirmede sildi, dosyayı baştan yazarken de eksik bıraktı. Var olan testleri kaldıran bir değişiklik teslim edilmez; ikisi de önünüze yanlış bir iş olarak gelmedi, ama doğru bir iş de çıkmadı. Araçların bugün bir ajanı okumadığı bir dosyanın üstüne yazmaktan alıkoymaması, bilinen ve henüz giderilmemiş bir zayıflıktır.
+
+### Ne söylüyor
+
+- **Kapı bu altı hatada yanlış işi azaltmadı.** Tek yanlış, kapısız düzende de kapılı düzende de önünüze geldi.
+- **Kattığı şey yine kanıt.** Hatayı yakaladığı gösterilmiş bir testle gelen doğru iş, tek ajanda 4'ten 5'e ve 3'ten 6'ya çıktı.
+- **Güçlü model bu dilde de hepsini doğru yaptı.** Süreyi kapı ve ekip uzattı: ortanca 55 saniyeden 4 ve 8 dakikaya.
+
 ## Bu ne göstermez
 
-- Go'da hiçbir model çalıştırılmadı. Bu deneme sistemin bu dilde koştuğunu gösterir, ajanların bu dilde ne kadar iyi olduğunu değil.
-- Tek bir depo ve altı görev var. Başka bir Go deposu başka bir tarif ister.
+- Altı görev ve görev başına tek koşu var. Bir iki işlik fark bir şey kanıtlamaz.
+- Tek bir Go deposu denendi. Başka bir Go deposu başka bir tarif ister.
 - Tarifi yazmak Go bilmeyi gerektirdi: JUnit raporu yazan aracı seçmek, salt okunur önbellek için bir ayar bulmak, sınavın hile dosyasını Go'da yazmak. Yeni bir depo eklemek kod yazmayı gerektirmez, ama bir düğmeye basmak da değildir.
 
 ## Yeniden koşmak

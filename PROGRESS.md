@@ -117,6 +117,10 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **İş sayfası sürenin nereye gittiğini yazıyor.** “Bu işler çok uzun sürmüyor mu?” sorusu 240 kaydın sayımıyla yanıtlandı (`docs/kanit/sure/`): güçlü modelde kapılı tek ajanın 129 dakikasının 21'i modelin, gerisi deponun kendi testlerinin. Aynı dağılım artık her işin sayfasında duruyor.
 - **Proje puanlayan kişinin gözüyle okundu (83/100), sözler daraltıldı.** Proje sahibinin isteğiyle, bu kodu yazmamış bir Claude oturumu depoyu kılavuza göre puanladı. Ölçüm sözlerinden üçünü fazla güçlü buldu; kayıtlarla karşılaştırınca haklı çıktı. “4 yanlıştan 1'e” artık kapının değil kapılı düzenin sonucu olarak yazılı: bu düzende ajandan baştan bir test istenir, bazı işler de tur sınırında durur. “Yanlış iş gelmedi” yerine “gelen her iş saklı testlerden geçti” yazıyor. Kapısız ajanın 7 işinde test olmaması, ondan istenmediği söylenerek anılıyor. Sınavın ve güvenlik denemesinin kalıplarını bizim kurduğumuz ilk tabloda, Claude dışındaki kanıtın ince olduğu sınırlarda duruyor. Videoda arayüzün gerçek ekranlarına ayrılan sürenin azlığı da oradan çıktı.
 
+### 26 Aralık 2026
+
+- **Son ölçümün ilk adımı: hiçbir ajanın önceden görmediği altı Go hatası (`docs/kanit/ucuncu-dil/runs/`).** Son kodla, iki model, üç düzen, 36 koşu, bozulan yok. Claude Haiku 5.5 her düzende altıda altı doğru iş çıkardı. Haiku 4.5'in tek yanlış onarımı kapısız düzende de kapılı düzende de önünüze geldi: kayıttaki bir cümleyi ajanın testi hiç sınamıyordu, kapı da göremedi. Kapının kattığı şey burada da kanıttı, doğruluk değil. Zayıf modelde ekip üç işte takıldı; ikisinde test yazarı var olan bir test dosyasının üstüne yazmıştı. İkisi de bilinen zayıflık olarak yazıldı, kod değiştirilmedi.
+
 ### Canlı işler (25 Aralık, ekip)
 
 | İş | Görev | Model | Sonuç | İstek | Token | Süre |

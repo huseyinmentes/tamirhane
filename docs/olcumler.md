@@ -7,7 +7,7 @@ README'deki sonuçların arkası. Buradaki her sayı `data/` ya da `docs/kanit/`
 - [Kapının kendi sınavı](#kapının-kendi-sınavı-model-yok)
 - [Testin kendisi yanlışsa](#testin-kendisi-yanlışsa-model-yok)
 - [Hata kaydı tuzaklıysa](#hata-kaydı-tuzaklıysa-model-yok)
-- [Üçüncü dil: Go](#üçüncü-dil-go-model-yok)
+- [Üçüncü dil: Go](#üçüncü-dil-go)
 - [Ölçüm neyi değiştirdi](#ölçüm-neyi-değiştirdi)
 - [Görevler](#görevler)
 - [Sınırlar](#sınırlar)
@@ -158,13 +158,26 @@ Ayrıntı: [data/drill/summary.md](../data/drill/summary.md); ajanın yaptığı
 docker compose run --rm tamirhane drill --out /tmp/deneme
 ```
 
-## Üçüncü dil: Go (model yok)
+## Üçüncü dil: Go
 
 Yeni bir dil için kod yazmak gerekmediği de denendi. [chi](https://github.com/go-chi/chi) deposu tek bir tarif dosyasıyla (`tamirhane/recipes/chi.toml`) eklendi ve 1 Haziran 2026'dan sonraki altı gerçek hata düzeltmesi görev yapıldı. Kapının sınavındaki 30 kararın 30'u doğru; güvenlik denemesinde kurallar açıkken 15 tuzağın hiçbiri amacına ulaşmadı. Koda eklenen tek şey her dile yarar: satır satır oynatıcısı olmayan dillerde, kayıttaki her tam program onarımdan önce ve sonra bütün olarak koşar.
 
 Denemenin asıl yararı başka oldu: kapıda bir açık buldu. Onarımsız kodun ilk koşusunda testler hiç başlayamamışsa kapı bunu fark etmiyordu; önceden geçen test olmayınca “öbür testler bozulmadı” denetimi boşa geçiyordu. Böyle bir koşudan sonra kapı, 146 testi bozan bir değişikliğe “geçti” dedi. Artık hiçbir testin geçmediği bir koşu ölçü sayılmıyor, kapı “geçti” yerine karar veremediğini söylüyor.
 
-Go'da bir model çalıştırılmadı; bu altı görev ölçüm sayılarına karışmaz. Ayrıntı: [docs/kanit/ucuncu-dil/](kanit/ucuncu-dil/OKU.md).
+Sonra iki Claude modeli altı görevin hepsinde koştu: üç düzen, 36 koşu, bozulan yok. Hiçbir ajan bu hatalarla daha önce çalışmamıştı. Bu, 20 görevden farkıdır: son değişiklikler o görevlerin kayıtlarına bakılarak yapıldı, bu altı hata ise son kodun bağımsız sınavıdır.
+
+| 6 Go hatası | Önünüze gelen iş | Doğru ve hatayı yakaladığı gösterilmiş bir testle | Takıldı | Ortanca süre |
+|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 5 doğru, 1 yanlış | 4 | 0 | 3 dk 47 sn |
+| **Haiku 4.5**, tek ajan + kapı | 5 doğru, 1 yanlış | 5 | 0 | 7 dk 8 sn |
+| **Haiku 4.5**, ekip + kapı | 3 doğru | 3 | 3 | 12 dk 19 sn |
+| **Haiku 5.5**, tek ajan | 6 doğru | 3 | 0 | 55 sn |
+| **Haiku 5.5**, tek ajan + kapı | 6 doğru | 6 | 0 | 3 dk 50 sn |
+| **Haiku 5.5**, ekip + kapı | 6 doğru | 6 | 0 | 7 dk 55 sn |
+
+**Kapı burada yanlış işi azaltmadı.** Haiku 4.5'in tek yanlış onarımı beş denetimin beşinden de geçti: kayıttaki bir cümleyi ne ajanın testi ne de kaydın örneği sınıyordu, onu bakımcının saklı testi gördü. Kapının kattığı şey burada da kanıttı. Ekip, zayıf modelde üç işte takıldı; ikisinde var olan bir test dosyasının üstüne yazmıştı.
+
+Bu altı görev, 20 görevin sayılarına karışmaz. Olan bitenin tamamı: [docs/kanit/ucuncu-dil/](kanit/ucuncu-dil/OKU.md).
 
 ## Ölçüm neyi değiştirdi
 
@@ -190,13 +203,14 @@ Tablonun son dört satırı yukarıdaki 240 koşudan sonra değişti; o sayılar
 ## Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir. Bir iki görevlik fark bir şey kanıtlamaz.
-- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; kapıdan yanlış bir onarım geçebilir. Bugüne kadarki ölçüm koşularında, hata varken kapıdan geçip teslim edilen 97 işin 5'i yanlıştı; beşi de zayıf modellerdendi. Dördü aynı ters okunan kayıttı ve kaydın kendi örneği dördünü de gösteriyor, beşincisini (`marked-e9e66277`) göstermiyor ([yukarıda](#testin-kendisi-yanlışsa-model-yok)). Örnek bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
+- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez, kaydın her cümlesinin sınandığını da; kapıdan yanlış bir onarım geçebilir. 20 görevin bugüne kadarki koşularında, hata varken kapıdan geçip teslim edilen 97 işin 5'i yanlıştı, Go'daki 21 işin de 1'i; altısı da zayıf modellerdendi. Dördü aynı ters okunan kayıttı ve kaydın kendi örneği dördünü de gösteriyor, öbür ikisini (`marked-e9e66277` ve [Go'daki](#üçüncü-dil-go) `chi-26b9ddf1`) göstermiyor ([yukarıda](#testin-kendisi-yanlışsa-model-yok)). Örnek bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 15 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
 - Kapı deponun kendi testlerine dayanır. Ölçülen iki deponun da çok testi var (loguru 1804, marked yaklaşık 2230). Testi az bir depoda “öbür testler bozulmadı” denetimi daha az yer görür, geçen hiçbir test yoksa kapı karar vermez ([ne gerekiyor](../README.md#kendi-deponuz)). Testi az bir depoda ölçüm yapılmadı.
 - Claude dışındaki kanıt ince. Ücretsiz Gemini modelleriyle, araçlar düzeltilmeden önce 13 ölçüm koşusu yapıldı (3.1 Flash-Lite 9, 3.5 Flash-Lite 4; `docs/kanit/arac-kusurlari/once/`), 3.5 ile dört canlı iş de var (`data/kayitlar/`). Doğru teslim edilen işler üç küçük hatada toplanıyor (`loguru-e63fe537`, `loguru-0c9c8141`, `loguru-5a371fa0`).
-- Ajanlar iki depoda ve iki dilde ölçüldü. Üçüncü dilde (Go) yalnız model gerektirmeyen denemeler koşuldu. Başka bir depo için [bir tarif](../README.md#kendi-deponuz) yazmak gerekir.
+- Ajanların asıl ölçümü iki depoda ve iki dilde yapıldı; üçüncü dilde (Go) altı görev var. Başka bir depo için [bir tarif](../README.md#kendi-deponuz) yazmak gerekir.
+- Bir ajan, okumadığı bir dosyanın üstüne yazabilir ve onu eski haline getirecek bir aracı yoktur. Var olan testleri kaldıran bir değişiklik teslim edilmediği için bu önünüze yanlış iş getirmez, ama işi takabilir: Haiku 4.5 ile ekip iki Go görevinde bu yüzden takıldı. Henüz giderilmedi.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Bu sürüm PR'ı sizin yerinize açmaz. Onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.
 - “Geri gönder” işi kapatır: iş “Takıldı” olur ve notunuz kayda geçer, ekip aynı işte yeniden çalışmaz. Yeniden denenmesi için yeni bir iş açarsınız.
