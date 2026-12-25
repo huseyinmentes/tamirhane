@@ -20,6 +20,7 @@ from tamirhane.records import keep_run
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
 from tamirhane.web.app import create_app, engine_verdict
+from tests.conftest import git
 from tests.test_miner import make_task
 from tests.test_orchestrator import FIX, GIVE_UP, REJECT, STATEMENT, SUBMIT_FIX, WRONG_FIX, Kit, script
 
@@ -125,6 +126,18 @@ def test_job_can_be_opened_for_any_report_on_a_known_repository(site):
     assert (row["title"], row["task_id"], row["mode"], row["recipe"]) == ("Selam yanlış yazılmış", None, "solo", "toy")
     page = site.wait(row["id"])
     assert page["job"]["state"] == "awaiting_approval" and page["attempts"] == [] and "+greeting=hello" in page["fix"]
+
+
+def test_job_on_a_branch_starts_from_its_newest_commit(site):
+    def base_of(branch: str) -> str:
+        answer = site.client.post("/api/jobs", json={"recipe": "toy", "base_commit": branch, "title": "x", "statement": STATEMENT, "model": "script"})
+        assert answer.status_code == 201, answer.text
+        return site.store.job(answer.json()["id"]).base_commit
+
+    main = git(site.toy.origin, "branch", "--show-current")
+    assert base_of(main) == git(site.toy.origin, "rev-parse", "HEAD")
+    git(site.toy.origin, "commit", "-q", "--allow-empty", "-m", "One more")
+    assert base_of(main) == git(site.toy.origin, "rev-parse", "HEAD")
 
 
 def test_job_can_be_given_to_one_agent_with_the_gate_behind_it(site):

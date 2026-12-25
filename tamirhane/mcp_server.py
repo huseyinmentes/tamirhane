@@ -6,7 +6,6 @@ says "done". The server talks over stdin and stdout, so nothing here may print.
 
 from __future__ import annotations
 
-import re
 import secrets
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -22,11 +21,10 @@ from tamirhane.example import before_and_after, told_to_a_role
 from tamirhane.recipe import Recipe, RecipeError
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.sandbox import SandboxError
-from tamirhane.tree import GitError, PatchError, canonical_patches
+from tamirhane.tree import COMMIT_ID, GitError, PatchError, canonical_patches
 
 # A commit is named by its id and nothing else: a branch name can move, and text that
 # starts with a dash would be read by git as an option.
-COMMIT_ID = re.compile(r"[0-9a-fA-F]{7,40}")
 
 # One call never holds a client longer than this unless the client asks for more: many MCP clients give a
 # tool call 60 seconds, and a check runs a repository's tests several times.
@@ -185,7 +183,7 @@ def build_server(rt: Runtime) -> MCPServer:
 
         def work() -> dict[str, Any]:
             try:
-                commit = rt.cache.resolve(chosen, base_commit)
+                commit = rt.cache.newest(chosen, base_commit)
             except GitError:
                 raise ToolError(f"the repository of recipe {chosen.name!r} has no commit {base_commit}") from None
             try:

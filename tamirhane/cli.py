@@ -72,16 +72,24 @@ def cmd_recipes(args: argparse.Namespace) -> int:
     return 0
 
 
+# What became of the run of all tests, in the words of the pages (labels.js).
+RUN_STATUS = {"timeout": "zaman aşımına uğradı", "no_report": "rapor üretmedi", "build_failed": "derleme adımında kaldı", "nothing_passed": "hiçbir testi geçiremedi"}
+LOG_LINES = 30
+
+
 def cmd_prepare(args: argparse.Namespace) -> int:
     rt = build_runtime()
     recipe = rt.recipe(args.recipe)
-    rt.cache.ensure(recipe, fetch=True)
-    commit = rt.cache.resolve(recipe, args.rev)
+    commit = rt.cache.newest(recipe, args.rev)
     rt.envs.ensure(recipe, commit)
     baseline = rt.baselines.get(recipe, commit)
-    _say(f"{recipe.name} {commit[:8]}: ortam hazır; taban koşusu {baseline.status}, "
-         f"{len(baseline.passed)} test geçiyor, {len(baseline.failed)} kalıyor ({baseline.duration_s:.0f} sn)")
-    return 0 if baseline.status == "completed" else 1
+    if baseline.status == "completed":
+        _say(f"{recipe.name} {commit[:8]}: ortam hazır; {len(baseline.passed)} test geçiyor, {len(baseline.failed)} kalıyor ({baseline.duration_s:.0f} sn)")
+        return 0
+    _say(f"{recipe.name} {commit[:8]}: ortam kuruldu, ama test koşusu {RUN_STATUS[baseline.status]} ({baseline.duration_s:.0f} sn). "
+         "Tarifin [test] bölümüne bakın. Çıktının sonu:")
+    _say("\n".join(baseline.log_tail.rstrip().splitlines()[-LOG_LINES:]))
+    return 1
 
 
 def cmd_mine(args: argparse.Namespace) -> int:

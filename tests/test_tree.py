@@ -25,6 +25,36 @@ def test_cache_clones_once_and_answers_queries(toy, cache):
     assert cache.file_at(toy.recipe, toy.base, "no/such/file") is None
 
 
+def push(toy, name: str, *, branch: str = "") -> str:
+    """One more commit in the repository itself, after our copy of it was made."""
+    if branch:
+        git(toy.origin, "switch", "-q", "-c", branch)
+    (toy.origin / "app" / name).write_text("new\n")
+    git(toy.origin, "add", "-A")
+    git(toy.origin, "commit", "-q", "-m", f"Fix {name}")
+    return git(toy.origin, "rev-parse", "HEAD")
+
+
+def test_a_branch_is_where_it_stands_now_and_not_where_our_copy_found_it(toy, cache):
+    main = git(toy.origin, "branch", "--show-current")
+    assert cache.newest(toy.recipe, main) == cache.newest(toy.recipe, "HEAD") == git(toy.origin, "rev-parse", "HEAD")
+    pushed = push(toy, "later.txt")
+    assert cache.newest(toy.recipe, main) == cache.newest(toy.recipe, "HEAD") == pushed
+    assert cache.log(toy.recipe, "2000-01-01")[0].sha == pushed  # its history too
+    other = push(toy, "aside.txt", branch="dev")
+    assert cache.newest(toy.recipe, "dev") == other != cache.newest(toy.recipe, main)
+
+
+def test_a_commit_that_is_newer_than_our_copy_is_fetched_and_a_known_one_needs_no_network(toy, cache):
+    cache.ensure(toy.recipe)
+    pushed = push(toy, "later.txt")
+    assert cache.newest(toy.recipe, pushed[:12]) == pushed
+    toy.origin.rename(toy.origin.with_name("gone"))
+    assert cache.newest(toy.recipe, pushed[:12]) == pushed
+    with pytest.raises(GitError):  # an old answer is not passed off as the newest one
+        cache.newest(toy.recipe, "HEAD")
+
+
 def test_two_first_uses_at_once_clone_once(toy, cache, monkeypatch):
     """Two jobs that start together on a fresh data folder: one clones, the other waits for it."""
     real_run = subprocess.run

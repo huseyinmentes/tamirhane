@@ -253,11 +253,7 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
                 raise HTTPException(400, f"eksik alan: {', '.join(missing)}")
             try:
                 recipe = rt.recipe(body.recipe.strip())
-                try:
-                    commit = rt.cache.resolve(recipe, body.base_commit.strip())
-                except GitError:  # the commit may be newer than our copy of the repository
-                    rt.cache.ensure(recipe, fetch=True)
-                    commit = rt.cache.resolve(recipe, body.base_commit.strip())
+                commit = rt.cache.newest(recipe, body.base_commit.strip())
             except RecipeError as exc:
                 raise HTTPException(400, f"tarif bulunamadı: {body.recipe} ({exc})") from None
             except GitError as exc:

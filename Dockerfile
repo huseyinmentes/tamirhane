@@ -24,6 +24,9 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
 # Claude Code modele hangi klasörde çalıştığını söyler; kum havuzundaki adla aynı olsun diye boş bir /work durur.
 RUN mkdir /work
 
+# data/depolar/ altındaki kopyalar bilgisayarınızdaki kullanıcınındır; git başka bir kullanıcının deposunu yoksa okumaz.
+RUN git config --system --add safe.directory '*'
+
 WORKDIR /app
 # Görevler, sınav sonuçları ve kayıtlar. compose.yaml bu klasörün üstüne depodaki data/ klasörünü bağlar.
 COPY data ./data

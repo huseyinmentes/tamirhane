@@ -3,5 +3,7 @@
 !pyproject.toml
 !tamirhane/**
 !data/**
+data/depolar/**
+data/tarifler/**
 **/__pycache__
 **/*.py[cod]

@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -13,6 +14,7 @@ from tamirhane.recipe import load_recipe
 from tamirhane.records import packed
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
+from tamirhane.testrun import TestRun
 from tests.conftest import git
 from tests.fakes import example_runtime
 from tests.test_miner import make_task
@@ -52,6 +54,23 @@ def test_recipes_lists_builtin_and_extra_recipes(toy_cli, capsys):
     assert main(["recipes"]) == 0
     out = capsys.readouterr().out
     assert "loguru" in out and "marked" in out and "toy" in out
+
+
+def test_prepare_tells_whether_the_recipe_can_run_the_tests(toy, monkeypatch, capsys):
+    def prepared(status, results, log):
+        run = TestRun(status, results, 1, 2.0, log, "")
+        cache = SimpleNamespace(newest=lambda *_: toy.base)
+        rt = SimpleNamespace(recipe=lambda _: toy.recipe, cache=cache, envs=SimpleNamespace(ensure=lambda *_: None), baselines=SimpleNamespace(get=lambda *_: run))
+        monkeypatch.setattr("tamirhane.cli.build_runtime", lambda: rt)
+        return main(["prepare", "toy"]), capsys.readouterr().out
+
+    code, out = prepared("completed", {"a": "pass", "b": "pass", "c": "fail"}, "one line\n")
+    assert code == 0 and "2 test geçiyor, 1 kalıyor" in out and "one line" not in out
+    log = "\n".join(f"line {n}" for n in range(100)) + "\nsh: go: not found\n"
+    for status, words in (("nothing_passed", "hiçbir testi geçiremedi"), ("no_report", "rapor üretmedi"), ("build_failed", "derleme adımında kaldı"),
+                          ("timeout", "zaman aşımına uğradı")):
+        code, out = prepared(status, {}, log)
+        assert code == 1 and words in out and "sh: go: not found" in out and "line 99" in out and "line 1\n" not in out
 
 
 def test_mine_prints_candidates(toy_cli, capsys):

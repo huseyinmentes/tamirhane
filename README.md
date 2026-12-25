@@ -57,6 +57,22 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 | Gemini | `GEMINI_API_KEY` | Google AI Studio'nun ücretsiz katmanı yeter. Sınır dolunca Tamirhane bekler, ücretli katmana geçmez. |
 | Başka bir model | `TAMIRHANE_MODELS` | OpenAI uyumlu her uç nokta olur, bu bilgisayardaki yerel bir model de. Örnek `tamirhane/models.toml` dosyasının başında. |
 
+### Kendi deponuz
+
+Bir depoyu Tamirhane'ye bir **tarif** tanıtır: tek bir TOML dosyası, kod yazmak gerekmez. Python (`loguru.toml`), TypeScript (`marked.toml`) ve Go (`chi.toml`) için yazılmış üç örnek `tamirhane/recipes/` içinde.
+
+1. Dilinize en yakın örneği `data/tarifler/<ad>.toml` olarak kopyalayın. Değişecek yerler: `name`, `repo_url`, testlerin koştuğu Docker imajı (`image`), hangi yolların kaynak (`src_globs`), hangilerinin test (`test_globs`) sayıldığı, bağımlılıkları kuran komutlar (`[prepare]`) ve JUnit raporu yazan test komutu (`[test]`). `[exam]` bölümü yalnız kapının sınavı içindir; silebilirsiniz.
+2. `.env` dosyasına `TAMIRHANE_RECIPES=/app/data/tarifler` yazın.
+3. Tarifi deneyin. Komut depoyu indirir, ortamı kurar ve bütün testleri bir kez koşar; testler koşamazsa nedenini çıktının sonuyla gösterir:
+
+   ```bash
+   docker compose run --rm tamirhane prepare <ad>
+   ```
+
+4. `docker compose up` ile arayüzü açın, “Yeni iş aç” içinde “Kendi hata kaydım”ı seçin: depo, hatanın görüldüğü commit, başlık ve kaydın metni.
+
+Depo herkese açık değilse konteynere parola vermeniz gerekmez: `git clone --mirror <adres> data/depolar/<ad>.git` ile bilgisayarınıza bir kopyasını alın ve tarife `repo_url = "/app/data/depolar/<ad>.git"` yazın. `data/depolar/` ve `data/tarifler/` ne git'e ne de imaja girer. Kodunuzun ajanlara gösterilen kısmı yine de seçtiğiniz modelin sağlayıcısına gider.
+
 ### Kapıyı kendi ajanınıza bağlamak (MCP)
 
 Kanıt kapısı tek başına bir MCP sunucusu olarak da açılır. MCP konuşan her ajan, hangi modelle çalışırsa çalışsın, “bitti” demeden önce kapıya sorabilir. Üç araç vardır:
@@ -286,7 +302,7 @@ Bu değişiklikler aynı 20 göreve bakılarak yapıldı. Sonraki koşular bu y�
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 13 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
-- İki depo ve iki dil var. Başka depolar için bir tarif (`tamirhane/recipes/*.toml`) yazmak gerekir.
+- Ajanlar iki depoda ve iki dilde ölçüldü. Üçüncü dilde (Go) yalnız model gerektirmeyen denemeler koşuldu. Başka bir depo için [bir tarif](#kendi-deponuz) yazmak gerekir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Bu sürüm PR'ı sizin yerinize açmaz. Onayınız yamayı ve PR açıklamasına hazır kanıt özetini indirilebilir kılar; yamayı depoya siz uygularsınız. Değişikliğin kendisi onaydan önce de kanıt sayfasında okunur, çünkü neyi onayladığınızı görmeniz gerekir.
 - “Geri gönder” işi kapatır: iş “Takıldı” olur ve notunuz kayda geçer, ekip aynı işte yeniden çalışmaz. Yeniden denenmesi için yeni bir iş açarsınız.

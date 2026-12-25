@@ -23,6 +23,7 @@ from tamirhane.sandbox import SandboxError  # noqa: E402
 from tamirhane.scorer import Scorer  # noqa: E402
 from tamirhane.testrun import BaselineStore  # noqa: E402
 from tamirhane.tree import RepoCache  # noqa: E402
+from tests.conftest import git  # noqa: E402
 from tests.fakes import FakeRunner, FakeSandbox, NoEnvs  # noqa: E402
 
 
@@ -326,6 +327,13 @@ def test_base_commit_has_to_be_a_commit_id(kit, commit):
     assert answer.is_error
     assert "base_commit" in said(answer)
     assert kit.runner.calls == []
+
+
+def test_a_commit_that_was_pushed_after_the_first_check_is_known_too(kit):
+    assert kit.check().structured_content["verdict"] == "pass"
+    git(kit.toy.origin, "switch", "-q", "-c", "later", kit.toy.base)
+    git(kit.toy.origin, "commit", "-q", "--allow-empty", "-m", "One more")
+    assert kit.check(base_commit=git(kit.toy.origin, "rev-parse", "HEAD")).structured_content["verdict"] == "pass"
 
 
 def test_a_commit_the_repository_does_not_have_is_named(kit):

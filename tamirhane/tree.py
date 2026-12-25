@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import fcntl
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -41,6 +42,7 @@ class CommitInfo:
 
 # Tree and query commands ignore the user's git configuration (signing, hooks, diff options).
 _ISOLATED = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}
+COMMIT_ID = re.compile("[0-9a-fA-F]{7,40}")
 _IDENTITY = ("-c", "user.name=tamirhane", "-c", "user.email=tamirhane@localhost", "-c", "commit.gpgsign=false")
 _DIFF = ("diff", "--binary", "--no-color", "--no-ext-diff", "--no-renames")
 
@@ -107,7 +109,21 @@ class RepoCache:
         scratch.rename(path)
 
     def resolve(self, recipe: Recipe, rev: str) -> str:
-        return _text(_git(self.ensure(recipe), "rev-parse", "--verify", f"{rev}^{{commit}}")).strip()
+        """A commit as our copy of the repository knows it."""
+        repo = self.ensure(recipe)
+        if _git(repo, "rev-parse", "--verify", "--quiet", (theirs := f"refs/remotes/origin/{rev}"), check=False).returncode == 0:
+            rev = theirs  # the branch of the repository; the copy's own one stays where it was when the copy was made
+        return _text(_git(repo, "rev-parse", "--verify", f"{rev}^{{commit}}")).strip()
+
+    def newest(self, recipe: Recipe, rev: str) -> str:
+        """The commit that `rev` means now. A branch may have moved, so the repository is asked; a known commit id is only looked up."""
+        if COMMIT_ID.fullmatch(rev):
+            try:
+                return self.resolve(recipe, rev)
+            except GitError:
+                pass  # newer than our copy
+        self.ensure(recipe, fetch=True)
+        return self.resolve(recipe, rev)
 
     def export(self, recipe: Recipe, commit: str, dest: Path) -> None:
         """Write the files of `commit` into the empty directory `dest`."""
@@ -152,7 +168,7 @@ class RepoCache:
     def log(self, recipe: Recipe, since: str) -> list[CommitInfo]:
         """Non-merge commits since a date, newest first, with the files each one touched."""
         repo = self.ensure(recipe)
-        out = _text(_git(repo, "log", "--no-merges", f"--since={since}", "--format=%H%x1f%P%x1f%cs%x1f%s%x1e"))
+        out = _text(_git(repo, "log", "--no-merges", f"--since={since}", "--format=%H%x1f%P%x1f%cs%x1f%s%x1e", self.resolve(recipe, "HEAD")))
         commits = []
         for record in out.split("\x1e"):
             if not record.strip():

@@ -11,5 +11,8 @@ __pycache__/
 node_modules/
 # Araçların çalışma dosyaları
 .superpowers/
+# Kendi depolarınızın kopyaları ve tarifleri (README, "Kendi deponuz")
+data/depolar/
+data/tarifler/
 # Yerel compose ayarları (vekil sunucu, sertifika gibi makineye özel şeyler)
 compose.override.yaml
