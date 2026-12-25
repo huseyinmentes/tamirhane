@@ -98,12 +98,13 @@ function gateSaid(row) {
 function askedNotes(arms, stale, models) {
   const asked = arms.filter(([, s]) => s.asked);
   if (!asked.length) return null;
-  return h("ul", {class: "notes"},
-    h("li", null, "* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu."),
-    asked.filter(([, s]) => Object.keys(s.asked.reasons).length).map(([arm, s]) => h("li", null,
+  const turnedBack = asked.filter(([, s]) => Object.keys(s.asked.reasons).length);
+  return h("div", {class: "notes"},
+    h("p", null, "* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu."),
+    turnedBack.length ? h("ul", null, turnedBack.map(([arm, s]) => h("li", null,
       `${models.get(arm.split(":")[1]) || arm}: kapının geri çevirdiği ${count(s.asked.stopped_wrong + s.asked.stopped_right)} iş`,
       stale ? "." : ` (${count(s.asked.stopped_wrong)} yanlış onarım, ${count(s.asked.stopped_right)} doğru ama kanıtı eksik onarım).`,
-      Object.entries(s.asked.reasons).map(([reason, times]) => ` ${count(times)} işte: ${reasonText(reason)}`))));
+      Object.entries(s.asked.reasons).map(([reason, times]) => ` ${count(times)} işte: ${reasonText(reason)}`)))) : null);
 }
 
 function run(one, models) {

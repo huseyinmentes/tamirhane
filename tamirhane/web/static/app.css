@@ -379,7 +379,7 @@ details[open] summary { margin-bottom: 8px; }
 .exam-grid i.wrong, .legend i.sw.wrong { background: var(--fail); }
 .exam-grid i.undecided, .legend i.sw.undecided { background: transparent; border: 2px dotted var(--rail); }
 .legend i.sw { width: 12px; height: 12px; }
-.notes li { margin-top: 6px; max-width: 86ch; }
+.notes li, .notes p { margin-top: 6px; max-width: 86ch; }
 
 /* ------------------------------------------------------------ opening a job */
 
