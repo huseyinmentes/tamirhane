@@ -1,11 +1,14 @@
 import json
+from pathlib import Path
 
 import pytest
 
-from tamirhane.bench import Arm, parse_arm, render_markdown, run_bench, stale_score, stale_task, summarize
+from tamirhane.bench import Arm, parse_arm, render_markdown, run_bench, stale_score, stale_task, summarize, why_not
 from tamirhane.llm.base import Usage
 from tamirhane.orchestrator import Outcome
+from tamirhane.roles import _ALONE_REASONS, _GATE_REASONS, _REPRO_REASONS
 from tamirhane.scorer import Score
+from tests.pages import needs_node, run as run_in_node
 from tests.test_miner import make_task
 
 TEAM, SOLO, GATED = Arm("team", "strong"), Arm("solo", "strong"), Arm("solo+gate", "strong")
@@ -90,6 +93,17 @@ def test_summary_tells_the_claims_apart_from_the_truth(kit):
     assert arm["gate_on"] == {"claims": 2, "correct": 2, "false_done": 0, "accuracy": 1.0}
     assert (arm["stuck"], arm["resolved"]) == (2, 2)
     assert (arm["false_done_stopped"], arm["correct_done_lost"]) == (2, 0)
+
+
+def test_what_the_gate_had_let_through_is_not_counted_as_stopped_by_the_gate(kit):
+    kit.plan = {("toy-1", TEAM.id): outcome(first="BAD", final="GOOD", first_gate=PASS),  # the report's own example sent it back
+                ("toy-2", TEAM.id): outcome(state="stuck", first="BAD", first_gate=STILL_FAILS),
+                ("toy-3", TEAM.id): outcome(first="BAD", final="BAD", first_gate=PASS),  # it got out: nobody stopped it
+                ("toy-4", TEAM.id): outcome(first_gate=PASS)}
+    result = kit.bench()
+    arm = result["summary"]["arms"]["team:strong"]
+    assert (arm["false_done_stopped"], arm["false_done_passed_at_first"]) == (2, 1)
+    assert "yanlış \"bitti\": 2 (1 tanesini kapı ilk gelişte geçirmişti); yolda" in render_markdown(result)
 
 
 def test_gate_can_also_cost_a_correct_fix_and_the_summary_says_so(kit):
@@ -201,7 +215,7 @@ def test_markdown_report_has_one_row_per_arm(kit):
     assert "4 görev" in text
     assert "| `team:strong` | 4 | 2/4 (%50) | 3/3 (%100) | 1 | 3 | 0 |" in text
     assert "| `solo:strong` | 4 | 4/4 (%100) | — | 0 | 4 | 0 |" in text
-    assert "Kapının durdurduğu yanlış \"bitti\": 2" in text and "kaybettirdiği doğru \"bitti\": 0" in text
+    assert "Size gelmeden durdurulan ya da düzelen yanlış \"bitti\": 2; yolda kaybolan doğru \"bitti\": 0." in text
 
 
 CHEAP = Arm("team", "cheap")
@@ -313,7 +327,7 @@ def test_stale_summary_counts_refusals_as_the_right_ending(kit):
     assert (team["resolved"], solo["resolved"]) == (3, 2)  # runs that did not hand over a repair of a bug that is not there
     text = render_markdown(result)
     assert "| `team:strong` | 4 | 2/4 | 1/4 | 3/4 |" in text and "| `solo:strong` | 4 | 2/4 | — | 2/4 |" in text
-    assert "zaten" in text and "Takıldı" not in text and "kaybettirdiği" not in text
+    assert "zaten" in text and "Takıldı" not in text and "kaybolan" not in text
 
 
 def test_stale_and_ordinary_results_do_not_share_a_folder(kit):
@@ -458,7 +472,7 @@ def test_report_tells_what_the_gate_said_to_the_first_hand_in(kit):
     gated_runs(kit)
     text = render_markdown(kit.bench(arms=(SOLO, GATED)))
     assert "| `solo+gate:strong` | 4 | 2/4 (%50) | 3/3 (%100) | 1 | 3 | 0 |" in text
-    assert "- `solo+gate:strong`: Kapının durdurduğu yanlış \"bitti\": 2; kapının kaybettirdiği doğru \"bitti\": 0." in text
+    assert "- `solo+gate:strong`: Size gelmeden durdurulan ya da düzelen yanlış \"bitti\": 2; yolda kaybolan doğru \"bitti\": 0." in text
     assert ("- `solo+gate:strong`: Kapıya ilk gelişte sorulan iş: 4; geçen: 1; geçemeyen yanlış onarım: 2; geçemeyen doğru onarım: 1. "
             "Geçememe nedenleri: hatayı yakalayan test yok (2), test onarımla da kalıyor (1).") in text
     assert "`solo+gate`: testi de onarımı da tek ajan yazar" in text and "\\*" not in text
@@ -472,3 +486,19 @@ def test_agent_with_the_gate_behind_it_on_a_stale_report(kit):
     text = render_markdown(kit.bench(arms=(GATED,), stale=True))
     assert "| `solo+gate:strong` | 4 | 2/4 | 1/4 | 3/4 |" in text
     assert "- `solo+gate:strong`: Kapıya ilk gelişte sorulan iş: 2; geçen: 1; geçemeyen yanlış onarım: 1." in text
+
+
+# Everything the gate can hold against a change, as the roles are told.
+REASONS = sorted({*_REPRO_REASONS, *(reason for _, reason in (*_GATE_REASONS, *_ALONE_REASONS))})
+
+
+def test_every_reason_of_the_gate_has_words_in_the_report():
+    assert [reason for reason in REASONS if why_not(reason) == reason] == []
+
+
+@needs_node
+def test_every_reason_of_the_gate_has_words_on_the_pages():
+    labels = Path(__file__).parents[1] / "tamirhane/web/static/labels.js"
+    said = run_in_node("const {reasonText} = await import(args[0]);\ndom.finish(JSON.parse(args[1]).map((reason) => reasonText(reason)));",
+                       labels.as_uri(), json.dumps(REASONS))
+    assert [reason for reason, text in zip(REASONS, said, strict=True) if text == reason] == []

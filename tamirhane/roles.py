@@ -251,26 +251,62 @@ Decide:
 Either way call submit_test and explain your decision in a few sentences; the coder reads your answer. Do not make a test easier only because it is hard to satisfy: the bug report decides what is right."""
 
 
-def dispute_prompt(*, statement: str, objection: str, test_files: Sequence[str], repro_tests: Sequence[str], notes: str = "") -> str:
-    """For the test author, in a fresh conversation: the coder says a test is wrong."""
+def _about_your_tests(title: str, body: str, *, statement: str, test_files: Sequence[str], repro_tests: Sequence[str], notes: str) -> str:
+    """For the test author, in a fresh conversation: its tests are in question."""
     files = "\n".join(f"- {name}" for name in test_files) or "- (none listed)"
     tests = "\n".join(f"- {name}" for name in repro_tests) or "- (none listed)"
     parts = [_section("Bug report", statement),
              _section("Your tests", f"Test files you changed:\n{files}\n\nTests that fail because of the bug:\n{tests}"),
-             _section("An objection to your tests", _DISPUTE.format(objection=objection.strip()))]
+             _section(title, body)]
     if notes.strip():
         parts.append(_section("Notes about this repository", notes))
     return "\n".join(parts)
 
 
+def dispute_prompt(*, statement: str, objection: str, test_files: Sequence[str], repro_tests: Sequence[str], notes: str = "") -> str:
+    """The coder says a test is wrong."""
+    return _about_your_tests("An objection to your tests", _DISPUTE.format(objection=objection.strip()),
+                             statement=statement, test_files=test_files, repro_tests=repro_tests, notes=notes)
+
+
+_LOOK_AGAIN = """A fix has passed the gate: your tests fail without it and pass with it. Then the example in the report was played, and something about it stands out. The gate cannot tell whether your tests ask for what the report asks for. You will not see the fix: the code in front of you is the unfixed code.
+
+{example}
+
+Hold these answers against the report:
+- If it asks for another answer somewhere, your tests have let a wrong fix through. Correct the test that expects something the report does not say, or add the case that is missing. Keep every case that is right, run the tests, and see them fail on the unfixed code for the reason in the report.
+- If every answer is what the report asks for, change nothing.
+- If the unfixed code already does what the report asks for, there is nothing to fix: call give_up and say so.
+
+Unless you give up, call submit_test and explain your decision in a few sentences."""
+
+
+def look_again_prompt(*, statement: str, answers: str, test_files: Sequence[str], repro_tests: Sequence[str], notes: str = "") -> str:
+    """The gate has passed a fix, and the report's own example does not look right with it."""
+    return _about_your_tests("The report's own example objects", _LOOK_AGAIN.format(example=_EXAMPLE.format(answers=answers.strip())),
+                             statement=statement, test_files=test_files, repro_tests=repro_tests, notes=notes)
+
+
+def _changed_tests(answer: str, *, repro_tests: Sequence[str], test_files: Sequence[str]) -> str:
+    return (f"Their answer:\n{answer.strip() or '(no explanation)'}\n\n"
+            + _lines("Tests that fail because of the bug now:", repro_tests) + _lines("Changed test files:", test_files)
+            + "\nWhat you had changed so far is still in place. Read the tests again, finish the fix, run the tests and call submit_fix.")
+
+
+def look_again_answer(answers: str, answer: str, *, repro_tests: Sequence[str], test_files: Sequence[str]) -> str:
+    """For the coder, whose change had passed the gate: the tests are not the same any more, and why."""
+    return ("The gate accepted your change, but the change is not finished: something about the report's own example stands out.\n\n"
+            + _EXAMPLE.format(answers=answers.strip()) + "\n\nThe test author held these answers against the report and changed the tests.\n\n"
+            + _changed_tests(answer, repro_tests=repro_tests, test_files=test_files))
+
+
 def dispute_answer(verdict: str, answer: str, *, repro_tests: Sequence[str], test_files: Sequence[str]) -> str:
     """For the coder: what the test author made of the objection ("changed" or "kept")."""
-    said = f"Their answer:\n{answer.strip() or '(no explanation)'}\n\n"
     if verdict == "changed":
-        return ("The test author looked at your objection and changed the tests.\n\n" + said
-                + _lines("Tests that fail because of the bug now:", repro_tests) + _lines("Changed test files:", test_files)
-                + "\nWhat you had changed so far is still in place. Read the tests again, finish the fix, run the tests and call submit_fix.")
-    return ("The test author looked at your objection and kept the tests as they are.\n\n" + said
+        return ("The test author looked at your objection and changed the tests.\n\n"
+                + _changed_tests(answer, repro_tests=repro_tests, test_files=test_files))
+    return ("The test author looked at your objection and kept the tests as they are.\n\n"
+            + f"Their answer:\n{answer.strip() or '(no explanation)'}\n\n"
             + "The tests stand, and you have no further objection. Change the code so that they pass and call submit_fix. "
               "If you still cannot, call give_up and say why.")
 

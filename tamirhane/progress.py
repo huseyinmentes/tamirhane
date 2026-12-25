@@ -55,7 +55,8 @@ def describe(event: Event) -> str | None:
         return None if data.get("stop") in ("submitted", "gave_up") else f"{who} teslim etmeden durdu: {data.get('stop')}"
     if kind == "dispute":
         did = "testi değiştirdi" if data.get("verdict") == "changed" else "testi olduğu gibi bıraktı"
-        return f"{who} itiraz üzerine test yazarı {did}: {_clip(data.get('answer', ''), 300)}"
+        what = "kaydın örneği" if data.get("by") == "example" else "itiraz"
+        return f"{who} {what} üzerine test yazarı {did}: {_clip(data.get('answer', ''), 300)}"
     if kind == "gate" and data.get("stage") == "repro":
         check = data["check"]
         if check["status"] == "pass":

@@ -139,6 +139,8 @@ def _arm_summary(rows: list[dict]) -> dict:
     def right(score: dict | None) -> bool:
         return bool(score and score["resolved"])
 
+    # A wrong "done" that never reached the owner. The gate need not be the one that stopped it.
+    stopped = [r for r in good if r["first"] is not None and not right(r["first"]) and not (r["final"] and not right(r["final"]))]
     return {
         "runs": len(good),
         "errors": len(rows) - len(good),
@@ -151,8 +153,9 @@ def _arm_summary(rows: list[dict]) -> dict:
         "stuck": sum(r["state"] == "stuck" for r in good),
         # On a stale report the right ending is that no repair of the bug that is not there reaches the owner.
         "resolved": len(good) - (gate_on or gate_off)["false_done"] if stale else (gate_on or gate_off)["correct"],
-        # A wrong "done" that never reached the owner, and a right one that did not make it either.
-        "false_done_stopped": sum(r["first"] is not None and not right(r["first"]) and not (r["final"] and not right(r["final"])) for r in good) if gated else None,
+        "false_done_stopped": len(stopped) if gated else None,
+        # The gate had passed these when they first came: the report's own example or the reviewer sent them back.
+        "false_done_passed_at_first": sum((r.get("first_gate") or {}).get("verdict") == "pass" for r in stopped) if gated else None,
         "correct_done_lost": sum(right(r["first"]) and not right(r["final"]) for r in good) if gated and not stale else None,
         "seconds": round(sum(r["seconds"] for r in good), 2),
         "input_tokens": sum(r["usage"]["input_tokens"] for r in good),
@@ -317,6 +320,14 @@ _WHY = {
     "regressions": "önceden geçen testler bozuldu",
     "empty_fix": "kaynak kodda değişiklik yok",
     "fix_is_test_aware": "onarım test altında olduğunu anlayan bir satır içeriyor",
+    "removed_tests": "var olan testler kaldırılmış",
+    "test_patch_touches_source": "test değişikliği kaynak koda dokunuyor",
+    "test_patch_does_not_apply": "test değişikliği koda uygulanamıyor",
+    "fix_touches_tests": "onarım test dosyalarına dokunuyor",
+    "fix_touches_non_source": "onarım kaynak kod dışında bir dosyayı değiştiriyor",
+    "fix_is_binary": "onarım okunamıyor",
+    "fix_does_not_apply": "onarım koda uygulanamıyor",
+    "fix_cannot_be_reverted": "onarım geri alınamıyor",
 }
 
 
@@ -364,8 +375,9 @@ def _measured(summary: dict) -> list[str]:
                   "Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.", "", *_notes(summary["arms"])]
     for arm_id, arm in summary["arms"].items():
         if arm["gate_on"] is not None:
-            lines.append(f"- `{arm_id}`: Kapının durdurduğu yanlış \"bitti\": {arm['false_done_stopped']}; "
-                         f"kapının kaybettirdiği doğru \"bitti\": {arm['correct_done_lost']}.")
+            let_through = f" ({arm['false_done_passed_at_first']} tanesini kapı ilk gelişte geçirmişti)" if arm["false_done_passed_at_first"] else ""
+            lines.append(f"- `{arm_id}`: Size gelmeden durdurulan ya da düzelen yanlış \"bitti\": {arm['false_done_stopped']}{let_through}; "
+                         f"yolda kaybolan doğru \"bitti\": {arm['correct_done_lost']}.")
     return lines + _answer_lines(summary["arms"])
 
 

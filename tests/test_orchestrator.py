@@ -637,8 +637,10 @@ class Colored(FakeSandbox):
 
     def run(self, image, command, *, mounts=(), **options) -> ExecResult:
         work = next(mount.source for mount in mounts if mount.target == "/work")
-        greeting = (work / "app/settings.txt").read_text(encoding="utf-8").splitlines()[0].removeprefix("greeting=")
-        color = (work / "app/color.txt").read_text(encoding="utf-8") if (work / "app/color.txt").exists() else "none"
+        settings = dict(line.split("=", 1) for line in (work / "app/settings.txt").read_text(encoding="utf-8").splitlines())
+        greeting, color = settings["greeting"], settings.get("color", "none")
+        if (work / "app/color.txt").exists():
+            color = (work / "app/color.txt").read_text(encoding="utf-8")
         steps = [{"code": code, "said": answer + "\n", "raised": False}
                  for code, answer in (("greet()  # expected: hello", greeting), ("color()  # expected: red", color))]
         return ExecResult(0, "".join(f"TAMIRHANE-STEP {json.dumps(step)}\n" for step in steps), 0.1, False)
@@ -688,6 +690,83 @@ def test_nobody_looks_twice_when_nothing_stands_out_or_nobody_asked_the_gate(kit
     assert len(kit.prompts("solo")) == 1 and not second_looks(kit)
     kit.run({"solo": [FIX, SUBMIT_FIX]}, mode="solo", statement=UNFINISHED)
     assert len(kit.prompts("solo")) == 1 and not kit.events("example")
+
+
+# ---------------------------------------------------------------- the team, when the report's own example objects
+
+COLOR_TEST = {"tool": "write_file", "args": {"path": "checks/test_new.txt", "content": "test_greeting greeting hello\ntest_color color red\n"}}
+PAINT = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=hello", "new": "greeting=hello\ncolor=red"}}
+
+
+def test_the_tests_are_looked_at_again_when_the_reports_example_does_not_answer_as_the_report_asks(kit):
+    able_to_play(kit, Colored())
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, COLOR_TEST, CORRECTED], coder=[FIX, SUBMIT_FIX, PAINT, SUBMIT_FIX]), statement=UNFINISHED)
+    assert (out.state, out.gate["verdict"]) == ("awaiting_approval", "pass")
+    assert kit.states() == ["queued", "planning", "reproducing", "fixing", "gating", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval"]
+    assert "test_color color red" in out.test_patch and "color=red" in out.fix_patch and "color" not in out.first_fix_patch
+    assert [e.data["steps"][1]["after"] for e in kit.events("example")] == ["none\n", "red\n"] and len(second_looks(kit)) == 1
+    (look,) = [e.data for e in kit.events("dispute")]
+    assert (look["by"], look["verdict"], look["answer"]) == ("example", "changed", "ANSWER: you are right, the test expects hello now")
+    assert "color()" in look["objection"] and "kayıt burada başka bir yanıt bekliyor" in look["objection"]
+    assert kit.opened == {"planner": 1, "test_author": 2, "coder": 1, "reviewer": 1} and kit.closed == kit.opened
+
+
+def test_who_is_told_what_when_the_example_objects(kit):
+    able_to_play(kit, Colored())
+    kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, READ_SOURCE, COLOR_TEST, CORRECTED], coder=[FIX, SUBMIT_FIX, PAINT, SUBMIT_FIX]), statement=UNFINISHED)
+    asked, told = kit.prompts("test_author")[1], kit.prompts("coder")[1]
+    for text in (asked, told):
+        assert "color()  # expected: red\nbefore: none\nafter:  the same\n" in text and "still the old answer" in text
+    assert UNFINISHED.strip() in asked and "checks/test_new.txt" in asked and "test_new::test_greeting" in asked
+    assert "changed the tests" in told and "ANSWER: you are right" in told and "test_new::test_color" in told
+    # The author judges by the report. It learns what the example answers with the fix, not what the fix is.
+    seen = [e.data["text"] for e in kit.events("tool_result", "test_author") if e.data["tool"] == "read_file"]
+    assert len(seen) == 1 and "greeting=helo" in seen[0] and "greeting=hello" not in seen[0] and "greeting=hello" not in asked
+
+
+def test_tests_that_stand_after_the_second_look_leave_the_change_as_it_is(kit):
+    able_to_play(kit, Colored())
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, STANDS]), statement=UNFINISHED)
+    assert out.state == "awaiting_approval" and out.fix_patch == out.first_fix_patch and "+greeting=hello" in out.fix_patch
+    assert kit.states() == ["queued", "planning", "reproducing", "fixing", "gating", "reproducing", "reviewing", "awaiting_approval"]
+    assert [e.data["stage"] for e in kit.events("gate")] == ["repro", "full"] and len(kit.events("example")) == len(kit.prompts("coder")) == 1
+    assert [(e.data["by"], e.data["verdict"]) for e in kit.events("dispute")] == [("example", "kept")]
+    assert "greeting=hello" in (kit.tree() / "app/settings.txt").read_text()  # the fix was put back into the job's tree
+
+
+def test_the_example_objects_once_per_job_and_the_coder_keeps_its_own_objection(kit):
+    able_to_play(kit, Colored())
+    other = {"tool": "write_file", "args": {"path": "app/extra.txt", "content": "size=big\n"}}
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, STANDS, STANDS], coder=[FIX, SUBMIT_FIX, DISPUTE, other, SUBMIT_FIX],
+                         reviewer=[REJECT, APPROVE]), statement=UNFINISHED)
+    assert out.state == "awaiting_approval" and len(kit.events("example")) == 2 and len(second_looks(kit)) == 1
+    assert [e.data.get("by", "coder") for e in kit.events("dispute")] == ["example", "coder"]
+
+
+def test_the_coder_gets_its_tries_at_the_gate_back_when_the_tests_changed(kit):
+    able_to_play(kit, Colored())
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, COLOR_TEST, CORRECTED],
+                         coder=[WRONG_FIX, SUBMIT_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX, PAINT, SUBMIT_FIX]), statement=UNFINISHED)
+    assert out.state == "awaiting_approval"
+    assert [e.data["report"]["verdict"] for e in kit.events("gate") if e.data["stage"] == "full"] == ["fail", "fail", "pass", "fail", "fail", "pass"]
+
+
+def test_a_test_author_that_finds_nothing_to_fix_when_it_looks_again_ends_the_job(kit):
+    able_to_play(kit, Colored())
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, GIVE_UP]), statement=UNFINISHED)
+    assert (out.state, out.fault) == ("stuck", "") and "Test yazarı" in out.detail and "WHY: I cannot find it" in out.detail
+
+
+def test_job_is_stuck_when_no_test_is_accepted_after_the_example_objected(kit):
+    able_to_play(kit, Colored())
+    out = kit.run(script(test_author=[NEW_TEST, SUBMIT_TEST, BLIND_TEST, CORRECTED, CORRECTED]), statement=UNFINISHED)
+    assert out.state == "stuck" and "örneği üzerine" in out.detail and "repro_passes_on_base" in out.detail
+
+
+def test_the_team_does_not_look_twice_when_nothing_stands_out(kit):
+    able_to_play(kit, Colored())
+    out = kit.run(script(test_author=[COLOR_TEST, SUBMIT_TEST], coder=[FIX, PAINT, SUBMIT_FIX]), statement=UNFINISHED)
+    assert out.state == "awaiting_approval" and kit.events("example") and not second_looks(kit) and not kit.events("dispute")
 
 
 # ---------------------------------------------------------------- when things break

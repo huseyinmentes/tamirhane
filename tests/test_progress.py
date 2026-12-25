@@ -69,6 +69,8 @@ def test_objection_to_a_test_is_told_in_two_lines():
         "[Sistem] itiraz üzerine test yazarı testi değiştirdi: Right, corrected."
     assert line("system", "dispute", {"objection": "x", "verdict": "kept", "answer": "The report says hallo."}) == \
         "[Sistem] itiraz üzerine test yazarı testi olduğu gibi bıraktı: The report says hallo."
+    assert line("system", "dispute", {"by": "example", "objection": "greet()", "verdict": "changed", "answer": "Added the case."}) == \
+        "[Sistem] kaydın örneği üzerine test yazarı testi değiştirdi: Added the case."
 
 
 def test_a_sandbox_fault_is_named_as_one():

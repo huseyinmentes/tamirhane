@@ -7,12 +7,13 @@ view, which is also what makes a recorded job replayable.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Sequence
 from pathlib import Path
 
 from tamirhane.bench import last_rows
 from tamirhane.drill import summarize
-from tamirhane.example import missed
+from tamirhane.example import in_words, missed
 from tamirhane.records import ARCHIVE, packed
 from tamirhane.store import Event, Job
 
@@ -105,20 +106,39 @@ def _last_word(events: Sequence[Event]) -> str | None:
     return None if summary is None else closing or summary
 
 
+def _returned(job: Job, report: dict, later: Sequence[Event]) -> dict:
+    """Why a change went back although all five checks had passed, read from what happened before the next attempt."""
+    removed = [name for check in report["checks"] for name in check.get("details", {}).get("removed_by_test_patch", [])]
+    looked = any(e.kind == "note" and e.data.get("code") == "second_look" for e in later)
+    if job.mode == "team":  # the test author looks first, and only a changed test sends the change back
+        looked = any(e.kind == "dispute" and e.data.get("by") == "example" and e.data.get("verdict") == "changed" for e in later)
+    why, stayed, answers = None, False, None
+    if report["verdict"] == "pass":
+        if removed:
+            why = "removed_tests"
+        elif looked:
+            why = "second_look"
+        elif any(e.kind == "review" and e.data.get("verdict") != "approve" for e in later):
+            why = "review"
+    if why == "second_look" and job.mode != "team":
+        stayed = any(e.kind == "patch" and e.data.get("kind") == "fix" for e in later)
+        answers = next((in_words(e.data["steps"]) for e in later if e.kind == "example"), None)
+    return {"returned": why, "stayed": stayed, "answers": answers, "removed_tests": removed}
+
+
 def evidence(job: Job, events: Sequence[Event]) -> dict:
     """Everything the evidence page shows: the plan, the test, every attempt at the gate, the review and the owner's decision."""
     test, repro = _last(events, "patch", kind="test"), _last(events, "gate", stage="repro")
     fix, first_fix = _last(events, "patch", kind="fix"), _last(events, "patch", kind="first_fix")
-    attempts = []
-    for number, event in enumerate((e for e in events if e.kind == "gate" and e.data.get("stage") == "full"), start=1):
+    attempts, gates = [], [e for e in events if e.kind == "gate" and e.data.get("stage") == "full"]
+    for number, event in enumerate(gates, start=1):
         report = event.data["report"]
-        attempts.append({"attempt": event.data.get("attempt", number), "verdict": report["verdict"], "checks": _checks(report, None),
+        until = gates[number].seq if number < len(gates) else math.inf
+        attempts.append({"attempt": number, "verdict": report["verdict"], "checks": _checks(report, None),
                          "failed_check": next((c["id"] for c in report["checks"] if c["status"] in ("fail", "error")), None),
                          "diff": event.data.get("diff"), "summary": event.data.get("summary"),
-                         "repro_tests": report.get("repro_tests", []), "duration_s": report.get("duration_s"), "ts": event.ts})
-    removed = []
-    if attempts:
-        removed = next((c["details"].get("removed_by_test_patch", []) for c in attempts[-1]["checks"] if c["id"] == "no_regressions"), [])
+                         "repro_tests": report.get("repro_tests", []), "duration_s": report.get("duration_s"), "ts": event.ts,
+                         **_returned(job, report, [e for e in events if event.seq < e.seq < until])})
     # The team's test has a stage of its own; one agent's test is seen by the gate together with its fix.
     caught = repro.data.get("repro_tests", []) if repro else attempts[-1]["repro_tests"] if attempts else []
     decision, outcome, example = _last(events, "decision"), _last(events, "outcome"), _last(events, "example")
@@ -128,11 +148,11 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "test": {"diff": test.data["diff"], "files": test.data.get("files", []),
                  "explanation": _submission(events, "test_author", "submit_test", "explanation", before=test),
                  "repro_tests": caught} if test and test.data["diff"] else None,
-        "disputes": [{key: e.data.get(key) for key in ("objection", "verdict", "answer")} for e in events if e.kind == "dispute"],
+        "disputes": [{"by": e.data.get("by", "coder"), **{key: e.data.get(key) for key in ("objection", "verdict", "answer")}}
+                     for e in events if e.kind == "dispute"],
         "attempts": attempts,
         "fix": fix.data["diff"] if fix else None, "first_fix": first_fix.data["diff"] if first_fix else None,
         "reviews": [{"round": e.data.get("round"), "verdict": e.data.get("verdict"), "reasons": e.data.get("reasons")} for e in events if e.kind == "review"],
-        "removed_tests": removed,
         "said": _last_word(events) if job.mode == "solo" else None,
         "example": {**example.data, "steps": [{**step, "missed": missed(step)} for step in example.data["steps"]],
                     "later": bool(outcome and example.seq > outcome.seq)} if example else None,

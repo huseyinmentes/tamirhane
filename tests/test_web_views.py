@@ -222,7 +222,48 @@ def test_evidence_page_tells_the_whole_story(play):
     assert page["fix"] == "FIX-DIFF" and page["first_fix"] == "WRONG-FIX"
     assert page["reviews"] == [{"round": 1, "verdict": "approve", "reasons": "Small and right."}]
     assert page["usage_by_role"]["coder"] == {"input_tokens": 2000, "output_tokens": 100, "requests": 2, "cost_usd": None}
-    assert page["decision"] is None and page["removed_tests"] == []
+    assert page["decision"] is None and page["attempts"][-1]["removed_tests"] == []
+
+
+ANSWERS = {"steps": [{"code": "greet()", "before": "helo\n", "after": "helo\n", "changed": False, "broke": False}], "error": ""}
+
+
+def came_back(page):
+    return [(a["attempt"], a["verdict"], a["returned"]) for a in page["attempts"]]
+
+
+def test_every_attempt_says_why_a_change_that_had_passed_came_back(play):
+    play.planned().reproduced().fixed(report()).reviewed("request_changes", "Add the color.")
+    play.fixed(report("passes_with_fix")).fixed(report(), attempt=2).add("system", "example", **ANSWERS).add("system", "note", code="second_look")
+    play.add("system", "dispute", by="example", objection="greet()", verdict="changed", answer="It must be hello.")
+    page = play.fixed(report()).reviewed().done().evidence()
+    # Counted from the first one on: the tries at the gate start anew after a review, and the page is not about the limit.
+    assert came_back(page) == [(1, "pass", "review"), (2, "fail", None), (3, "pass", "second_look"), (4, "pass", None)]
+    assert [a["answers"] for a in page["attempts"]] == [None] * 4  # what the example objected to has its own place on the page
+
+
+def test_a_second_look_that_keeps_the_tests_sends_no_change_back(play):
+    play.planned().reproduced().fixed(report()).add("system", "example", **ANSWERS).add("system", "note", code="second_look")
+    assert came_back(play.evidence()) == [(1, "pass", None)]  # the test author is still looking
+    page = play.add("system", "dispute", by="example", objection="greet()", verdict="kept", answer="It is right.").reviewed().done().evidence()
+    assert came_back(page) == [(1, "pass", None)]
+
+
+def test_a_single_agent_gets_its_change_back_for_removed_tests_and_for_a_second_look(tmp_path):
+    play = Play(tmp_path, mode="solo+gate")
+
+    def at_the_gate(number, removed=()):
+        return play.add("gate", "gate", stage="full", report=report(removed=removed), attempt=number, diff=f"FIX {number}", summary="Done.")
+
+    at_the_gate(1, removed=["tests.test_old::test_gone"])
+    at_the_gate(2).add("system", "example", **ANSWERS).add("system", "note", code="second_look")
+    page = play.evidence()
+    assert came_back(page) == [(1, "pass", "removed_tests"), (2, "pass", "second_look")]
+    assert [a["removed_tests"] for a in page["attempts"]] == [["tests.test_old::test_gone"], []]
+    assert page["attempts"][0]["answers"] is None and "greet()\n  önce : helo" in page["attempts"][1]["answers"]
+    assert [a["stayed"] for a in page["attempts"]] == [False, False]
+    play.add("system", "patch", kind="fix", diff="FIX 2").done()  # it has looked and hands in the same change
+    assert came_back(play.evidence())[1] == (2, "pass", "second_look") and play.evidence()["attempts"][1]["stayed"] is True
 
 
 def test_evidence_of_a_job_that_has_not_got_far_is_mostly_empty(play):
@@ -233,7 +274,7 @@ def test_evidence_of_a_job_that_has_not_got_far_is_mostly_empty(play):
 
 def test_evidence_names_tests_that_the_test_change_removed(play):
     page = play.planned().reproduced().fixed(report(removed=["tests.test_old::test_gone"])).done("stuck", "removed").evidence()
-    assert page["removed_tests"] == ["tests.test_old::test_gone"]
+    assert page["attempts"][-1]["removed_tests"] == ["tests.test_old::test_gone"]
 
 
 def objected(play, answer):
@@ -246,11 +287,17 @@ def objected(play, answer):
 def test_evidence_tells_of_an_objection_that_left_the_tests_as_they_were(play):
     objected(play, "The test stands.").add("system", "dispute", objection="The test expects hallo.", verdict="kept", answer="The test stands.")
     page = play.fixed(report()).reviewed().done().evidence()
-    assert page["disputes"] == [{"objection": "The test expects hallo.", "verdict": "kept", "answer": "The test stands."}]
+    assert page["disputes"] == [{"by": "coder", "objection": "The test expects hallo.", "verdict": "kept", "answer": "The test stands."}]
     # The test's own explanation stays; the answer to the objection is not mistaken for it.
     assert page["test"] == {"diff": "TEST-DIFF", "files": ["checks/test_main.txt"], "explanation": "The greeting must say hello.",
                             "repro_tests": ["tests.test_x::test_bug"]}
     assert page["job"]["state"] == "awaiting_approval" and path_of(page["job"])["reproducing"] == "done"
+
+
+def test_evidence_says_when_it_was_the_reports_example_that_objected(play):
+    play.planned().reproduced().fixed(report()).add("system", "note", code="second_look")
+    play.add("system", "dispute", by="example", objection="greet()", verdict="kept", answer="Every answer is right.")
+    assert play.reviewed().done().evidence()["disputes"] == [{"by": "example", "objection": "greet()", "verdict": "kept", "answer": "Every answer is right."}]
 
 
 def test_corrected_test_takes_the_place_of_the_first_one(play):

@@ -121,14 +121,14 @@ Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 
 
 ![İş panosu: her iş aynı hattın üstünde; ikisi onarım durağında takılmış](docs/ekran/is-panosu.png)
 
-Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi? Gözden geçirici bu yanıtları işin başında okur, siz de kanıt sayfasında görürsünüz ([neden](#testin-kendisi-yanlışsa-model-yok)).
+Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi? Yanıtlarda göze çarpan bir şey varsa (önce çalışan bir satır artık hata veriyor, hiçbir yanıt değişmemiş ya da kayıt orada başka bir yanıt bekliyor) iş gözden geçirmeden önce bir kez geri döner: test yazarı, onarımı görmeden, testini bu yanıtlarla ve kayıtla yeniden karşılaştırır. Testi değiştirirse kodlayıcı ona göre yeniden onarır, kapı da yeniden sınar. Gözden geçirici yanıtları işin başında okur, siz de kanıt sayfasında görürsünüz ([neden](#testin-kendisi-yanlışsa-model-yok)).
 
 İşi açarken kimin çalışacağını siz seçersiniz:
 
 | Düzen | Testi kim yazar | Kanıt kapısı | Gözden geçiren |
 |---|---|---|---|
-| Ekip (varsayılan) | Onarımı hiç görmeyen bir test yazarı | var | var |
-| Tek ajan, kapılı | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner, en çok 3 deneme | yok; kaydın örneğinde göze çarpan bir yanıt varsa iş ajana bir kez geri verilir |
+| Ekip (varsayılan) | Onarımı hiç görmeyen bir test yazarı | var; kaydın örneğinde göze çarpan bir yanıt varsa test yazarı bir kez daha bakar | var |
+| Tek ajan, kapılı | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner, en çok 3 deneme. Kaydın örneğinde göze çarpan bir yanıt varsa iş ajana bir kez daha gider | yok |
 | Tek ajan | İstenmez | yok | yok |
 
 Kapılı tek ajan daha hızlıdır, ekip daha titizdir. Kapısız tek ajan ölçümün karşılaştırma tabanıdır; kanıt sayfası sözünün arkasında kanıt olmadığını açıkça yazar.
@@ -143,7 +143,7 @@ Birlikte çalışan bileşenler:
 | Araçlar ve kurallar | Ajanın elindeki tek yol; her çağrı önce kurallardan geçer | `tamirhane/tools.py`, `policy.py` |
 | Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
 | Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
-| Kaydın kendi örneği | Hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar (Python ve JavaScript'te satır satır, öbür dillerde program olarak); yanıtları kanıt sayfasında yan yana koyar, gözden geçiriciye ve kapılı tek ajana da gösterir, karar vermez | `tamirhane/example.py`, `players/` |
+| Kaydın kendi örneği | Hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar (Python ve JavaScript'te satır satır, öbür dillerde program olarak); yanıtları kanıt sayfasında yan yana koyar, gözden geçiriciye de gösterir. Göze çarpan bir yanıt işi bir kez geri gönderir; örnek hiçbir işi kendiliğinden reddetmez | `tamirhane/example.py`, `players/` |
 | Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
 | Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu, güvenlik denemesi | `tamirhane/exam.py`, `scorer.py`, `bench.py`, `drill.py` |
 
@@ -156,7 +156,7 @@ Birlikte çalışan bileşenler:
 | Konu | Tamirhane'de nerede |
 |---|---|
 | System prompt | Her rolün kendi sistem istemi vardır: işi nedir, neye dokunamaz, işini nasıl teslim eder (`roles.py`). İstemler İngilizcedir, çünkü depolar ve modeller İngilizce çalışır. |
-| Context engineering | Her role yalnız işinin gerektirdiği verilir (`roles.py`, `task_prompt`). Test yazarı onarımı hiç görmez. Gözden geçirici yazarların konuşmasını değil, değişikliği, kapının kanıtını ve kaydın kendi örneğinin iki yanıtını görür. Kapı bir işi geri çevirdiğinde role ham günlük değil, hangi denetimin neden kaldığı ve ilgili testler gider. Kodlayıcının itirazına test yazarı yeni bir oturumda, eski konuşmayı taşımadan bakar. |
+| Context engineering | Her role yalnız işinin gerektirdiği verilir (`roles.py`, `task_prompt`). Test yazarı onarımı hiç görmez. Gözden geçirici yazarların konuşmasını değil, değişikliği, kapının kanıtını ve kaydın kendi örneğinin iki yanıtını görür. Kapı bir işi geri çevirdiğinde role ham günlük değil, hangi denetimin neden kaldığı ve ilgili testler gider. Kodlayıcının ya da kaydın örneğinin itirazına test yazarı yeni bir oturumda, eski konuşmayı taşımadan ve onarımı görmeden bakar. |
 | Hafıza | Bir işin hafızası olay kaydıdır (`store.py`): durumlar, araç çağrıları, kapı raporları. Sunucu yeniden başlasa da kayıt durur. Depoya özgü kalıcı bilgi tarif dosyasındaki notlardan gelir (`recipes/*.toml`). Ajanların işten işe taşınan bir hafızası bilerek yoktur: her iş temiz başlar ki ölçüm bir işten ötekine bulaşmasın. |
 | RAG | Kullanılmadı. Ajan depoyu `search`, `read_file` ve `list_files` araçlarıyla kendisi tarar; görevler tek depoda olduğu için ayrı bir getirme katmanı bir şey kazandırmazdı. |
 

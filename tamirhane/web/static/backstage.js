@@ -12,7 +12,7 @@ const FILTERS = [
 const NOTE = {
   no_plan: "Plan çıkmadı. Plan kanıt değil öneridir; iş plansız sürüyor.",
   removed_tests_unknown: "Test değişikliğinin var olan testleri kaldırıp kaldırmadığı belirlenemedi.",
-  second_look: "Kapı geçti, ama kaydın kendi örneğinde göze çarpan bir yanıt var. İş, bir daha bakması için ajana geri verildi.",
+  second_look: "Kapı geçti, ama kaydın kendi örneğinde göze çarpan bir yanıt var. İş, teslimden önce bir kez daha bakılması için geri verildi.",
 };
 const PATCH = {test: "Test değişikliği kayda geçti", first_fix: "Kodlayıcının ilk “bitti” dediği onarım kayda geçti", fix: "Kapıdan geçen onarım kayda geçti"};
 const TERMINAL = ["submit_plan", "submit_test", "submit_fix", "submit_review", "submit_solo", "dispute_test", "give_up"];
@@ -149,11 +149,13 @@ class Stream {
         ok ? `Yeni test onarılmamış kodda kalıyor (${count((data.repro_tests || []).length)} test). Hatayı yakaladığı kanıtlandı.` : reasonText(data.check.reason)));
     } else if (kind === "gate") {
       const report = data.report;
-      const ok = report.verdict === "pass";
+      const gone = report.checks.flatMap((c) => c.details?.removed_by_test_patch || []);
+      const ok = report.verdict === "pass" && !gone.length;
       const checks = CHECK_IDS.map((id) => report.checks.find((c) => c.id === id) || {id, status: "none"});
       const failed = report.checks.find((c) => c.status === "fail" || c.status === "error");
       this.put(row(event, this.start, [ok ? "gate-pass" : "gate-fail"], h("span", {class: "stamp"}, ok ? "GEÇTİ" : "RET"), strip(checks), " ",
         ok ? `Beş denetimin beşi de geçti (${duration(report.duration_s)}).`
+          : gone.length && !failed ? `Beş denetimin beşi de geçti (${duration(report.duration_s)}), ama test değişikliği var olan ${count(gone.length)} testi kaldırıyor; bu yüzden geçti sayılmadı.`
           : `“${CHECK[failed?.id]?.name || "?"}” denetimi geçmedi (${duration(report.duration_s)}). ${reasonText(failed?.reason)}`,
         data.attempt > 1 ? ` ${data.attempt}. deneme.` : ""));
     } else if (kind === "patch") {
@@ -161,7 +163,8 @@ class Stream {
       this.put(row(event, this.start, [], `${what}. `, lazy("Değişikliği aç", () => diff(data.diff))));
     } else if (kind === "dispute") {
       this.put(row(event, this.start, [], h("strong", null, `${DISPUTE[data.verdict] || data.verdict}. `),
-        lazy("İtirazı ve yanıtı aç", () => [h("p", {class: "small"}, "Kodlayıcının itirazı:"), expandable(data.objection || "", {lines: 30, mono: false}),
+        lazy("İtirazı ve yanıtı aç", () => [h("p", {class: "small"}, data.by === "example" ? "Örneğin yanıtları:" : "Kodlayıcının itirazı:"),
+          expandable(data.objection || "", {lines: 30, mono: data.by === "example"}),
           h("p", {class: "small"}, "Test yazarının yanıtı:"), expandable(data.answer || "", {lines: 30, mono: false})])));
     } else if (kind === "review") {
       this.put(row(event, this.start, [data.verdict === "approve" ? "gate-pass" : "gate-fail"],

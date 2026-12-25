@@ -12,6 +12,7 @@ from tamirhane.models import load_models
 from tamirhane.runtime import build_runtime
 from tamirhane.store import Store
 from tamirhane.web.app import create_app
+from tamirhane.web.views import CHECK_IDS
 from tests.pages import every, needs_node, run, served, visit, words
 from tests.test_orchestrator import NEW_TEST, SUBMIT_FIX
 from tests.test_web import Site
@@ -24,8 +25,8 @@ QUOTED_CLASSES = {"prose", "diff", "mono", "args", "answer"}
 pytestmark = needs_node
 
 
-def app_of(home: Path, store: Store):
-    return create_app(rt=build_runtime(replace(load_settings({}), home=home)), store=store, data=DATA, models=load_models(None),
+def app_of(home: Path, store: Store, data: Path = DATA):
+    return create_app(rt=build_runtime(replace(load_settings({}), home=home)), store=store, data=data, models=load_models(None),
                       docker_check=lambda: {"ok": True, "version": "29.0-test"})
 
 
@@ -126,6 +127,101 @@ def test_an_example_of_whole_programs_is_told_as_programs_and_a_long_one_is_fold
     decision, = (part for part in every(folded["main"], "section") if "Karar sizin" in words(part))
     assert "1 program artık hata veriyor" in words(decision) and "satır" not in words(decision)
     assert "2 programı yanıt verdi" in words(backstage["main"])
+
+
+def test_both_objections_to_a_test_are_told_with_who_raised_them(tmp_path):
+    store = Store(tmp_path / "events.db")
+    job = store.create_job(title="Fix the count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="team", config={"model": "strong"})
+    store.add(job.id, "system", "dispute", {"objection": "OBJECTION: 17 is right", "verdict": "kept", "answer": "ANSWER: the report says 5"})
+    store.add(job.id, "system", "note", {"code": "second_look"})
+    store.add(job.id, "system", "patch", {"kind": "test", "diff": "TEST-DIFF", "files": ["tests/test_time.py"], "revised": True})
+    store.add(job.id, "system", "dispute", {"by": "example", "objection": "parse('5 PM')\n  önce : 5", "verdict": "changed", "answer": "ANSWER: added the case"})
+    store.set_state(job.id, "awaiting_approval", "")
+    with served(app_of(tmp_path, store)) as base:
+        evidence, backstage = (sound(visit(base, f"#/is/{job.id}{part}"))["main"] for part in ("", "/perde-arkasi"))
+    section, = (part for part in every(evidence, "section") if words(every(part, "h2")[0]) == "Teste itiraz")
+    coder, example = every(section, of="attempt")
+    assert "Kodlayıcının itirazı" in words(coder) and "OBJECTION: 17 is right" in words(coder) and "ANSWER: the report says 5" in words(coder)
+    assert "Kaydın örneği" in words(example) and "Kodlayıcının itirazı" not in words(example) and "önce : 5" in words(example)
+    assert "ANSWER: added the case" in words(example) and "Test yazarı testi değiştirdi" in words(example)
+    told = [words(row) for row in every(backstage, "li") if "Test yazarı testi" in words(row)]
+    assert len(told) == 2 and "Kodlayıcının itirazı" in told[0] and "Örneğin yanıtları" in told[1] and "Kodlayıcının itirazı" not in told[1]
+
+
+PASSED = {"verdict": "pass", "checks": [{"id": id, "status": "pass", "reason": "", "details": {}} for id in CHECK_IDS], "duration_s": 3.0}
+LOST = {**PASSED, "checks": [*PASSED["checks"][:-1], {**PASSED["checks"][-1], "details": {"removed_by_test_patch": ["tests.test_old::test_gone"]}}]}
+
+
+class Attempts:
+    """A job whose changes come to the gate one after another."""
+
+    def __init__(self, home: Path, mode: str):
+        self.home, self.store, self.number = home, Store(home / "events.db"), 0
+        self.id = self.store.create_job(title="Fix the count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode=mode,
+                                        config={"model": "strong"}).id
+
+    def at_the_gate(self, report: dict):
+        self.number += 1
+        return self.add("gate", stage="full", report=report, attempt=1, diff="", summary=f"SUMMARY {self.number}")
+
+    def looked_at_again(self):
+        steps = [{"code": "count(2)", "before": "3\n", "after": "ValueError: 2\n", "changed": True, "broke": True}]
+        return self.add("example", steps=steps, error="").add("note", code="second_look")
+
+    def add(self, event_kind: str, /, **data):
+        self.store.add(self.id, "system", event_kind, data)
+        return self
+
+    def page(self, state: str, part: str = "") -> tuple[dict, list[str]]:
+        self.store.set_state(self.id, state, "")
+        with served(app_of(self.home, self.store)) as base:
+            main = sound(visit(base, f"#/is/{self.id}{part}"))["main"]
+        return main, [words(block) for block in every(main, of="attempt")]
+
+
+@pytest.mark.parametrize("goes_on", [True, False])
+def test_the_page_tells_what_sent_a_single_agent_back_after_the_gate_had_passed(tmp_path, goes_on):
+    job = Attempts(tmp_path, "solo+gate").at_the_gate(LOST).at_the_gate(PASSED).looked_at_again()
+    main, told = (job.at_the_gate(PASSED) if goes_on else job).add("patch", kind="fix", diff="FIX-DIFF").page("awaiting_approval")
+    assert "1. deneme kapıdan döndü: denetimler geçti, ama var olan testler kaldırılmış" in told[0]
+    assert "tests.test_old::test_gone" in told[0] and "count(2)" not in told[0] and "SUMMARY 1" in told[0]
+    assert ("2. deneme kapıdan geçti, ama geri döndü" in told[1]) is goes_on and ("olduğu gibi kaldı" in told[1]) is not goes_on
+    assert "göze çarpan" in told[1] and "count(2)" in told[1] and "sonra: ValueError: 2" in told[1]
+    assert len(told) == 2 + goes_on and not (goes_on and "göze çarpan" in told[2])
+    assert "beşi de geçti. Kapı bir model değil" in words(main)
+
+
+def test_the_page_tells_what_sent_the_change_of_the_team_back_after_the_gate_had_passed(tmp_path):
+    job = Attempts(tmp_path, "team").at_the_gate(PASSED).looked_at_again().add("dispute", by="example", objection="count(2)", verdict="changed", answer="A")
+    job.at_the_gate(PASSED).add("review", round=1, verdict="request_changes", reasons="REASONS").at_the_gate(PASSED)
+    _, (objection, first, second, third, review, _) = job.add("review", round=2, verdict="approve", reasons="").page("awaiting_approval")
+    assert "1. deneme kapıdan geçti, ama geri döndü" in first and "test yazarı" in first and "count(2)" in objection and "count(2)" not in first
+    assert "2. deneme kapıdan geçti, ama geri döndü" in second and "Gözden geçirici" in second and "göze çarpan" not in second
+    assert "3. deneme kapıdan geçti" in third and "geri döndü" not in third and "REASONS" in review
+
+
+def test_five_passed_checks_are_not_called_a_pass_when_tests_are_gone(tmp_path):
+    main, (told,) = Attempts(tmp_path, "team").at_the_gate(LOST).page("stuck")
+    assert "bu yüzden geçti sayılmadı" in words(every(main, "section", of="proof")[0])
+    assert "1. deneme kapıdan döndü" in told and words(main).count("tests.test_old::test_gone") == 1
+
+
+def test_behind_the_scenes_five_passed_checks_are_no_pass_when_tests_are_gone(tmp_path):
+    main, _ = Attempts(tmp_path, "solo+gate").at_the_gate(LOST).at_the_gate(PASSED).page("awaiting_approval", "/perde-arkasi")
+    lost, passed = (words(row) for row in every(main, "li") if "Beş denetimin beşi de geçti" in words(row))
+    assert "RET" in lost and "var olan 1 testi kaldırıyor" in lost and "GEÇTİ" in passed and "kaldırıyor" not in passed
+
+
+def test_a_measured_run_is_called_by_the_name_the_report_card_uses(tmp_path):
+    store = Store(tmp_path / "events.db")
+    job = store.create_job(title="Fix the count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="solo", config={"model": "strong", "bench": "old-name"})
+    store.set_state(job.id, "stuck", "")
+    results = tmp_path / "runs" / "new-name" / "results.jsonl"
+    results.parent.mkdir(parents=True)
+    results.write_text(json.dumps({"task": "toy-1", "arm": "solo:strong", "job": job.id, "error": "", "first": None, "final": None}) + "\n", encoding="utf-8")
+    with served(app_of(tmp_path, store, data=tmp_path)) as base:
+        told = words(sound(visit(base, f"#/is/{job.id}"))["main"])
+    assert "“new-name” ölçümünün bir parçası" in told and "old-name" not in told
 
 
 def test_an_address_that_leads_nowhere_says_so(base):

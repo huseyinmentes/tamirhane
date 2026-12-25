@@ -1,6 +1,7 @@
 import pytest
 
-from tamirhane.roles import ROLES, dispute_answer, dispute_prompt, gate_feedback, repro_feedback, review_feedback, task_prompt
+from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, look_again_answer, look_again_prompt, repro_feedback,
+                             review_feedback, task_prompt)
 from tamirhane.tools import TOOLS
 
 WRITE_TOOLS = {"write_file", "replace_in_file", "delete_file"}
@@ -116,3 +117,15 @@ def test_test_author_is_asked_to_judge_an_objection_against_the_report():
     assert "submit_fix" in changed
     kept = dispute_answer("kept", "ANSWER: the report says 5", repro_tests=["tests.test_time::test_pm"], test_files=["tests/test_time.py"])
     assert "kept the tests" in kept and "ANSWER: the report says 5" in kept and "give_up" in kept
+
+
+def test_test_author_is_asked_to_hold_the_examples_answers_against_the_report():
+    asked = look_again_prompt(statement="BUG: 5 PM is parsed as a duration", answers="parse('5 PM')\nbefore: 5\nafter:  the same",
+                              test_files=["tests/test_time.py"], repro_tests=["tests.test_time::test_pm"], notes="NOTE: run pytest")
+    for part in ("BUG: 5 PM", "parse('5 PM')\nbefore: 5", "tests/test_time.py", "tests.test_time::test_pm", "NOTE: run pytest", "submit_test", "give_up"):
+        assert part in asked
+    assert "will not see the fix" in asked and "The coder" not in asked  # nobody on the team objected
+    told = look_again_answer("parse('5 PM')\nbefore: 5\nafter:  the same", "ANSWER: added the case", repro_tests=["tests.test_time::test_pm"],
+                             test_files=["tests/test_time.py"])
+    for part in ("changed the tests", "parse('5 PM')\nbefore: 5", "ANSWER: added the case", "tests.test_time::test_pm", "tests/test_time.py", "submit_fix"):
+        assert part in told

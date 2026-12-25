@@ -54,6 +54,7 @@ const REASON = {
   fix_cannot_be_reverted: "Onarım geri alınamıyor.",
   passes_without_fix: "Onarım geri alınınca test yine geçiyor; testi geçiren bu onarım değil.",
   regressions: "Onarımla birlikte, önceden kalmayan testler geçmiyor.",
+  removed_tests: "Test değişikliği, önceden var olan testleri kaldırıyor.",
   disabled: "Bu denetim kapatılmıştı.",
   not_run: "Önceki denetim kaldığı için koşulmadı.",
   no_repro_tests: "Hatayı yakalayan test olmadığı için koşulmadı.",

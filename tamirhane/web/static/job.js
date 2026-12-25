@@ -57,7 +57,8 @@ function proof(page) {
   const passed = checks.filter((c) => c.status === "pass").length;
   const over = job.state === "stuck";
   let line = over ? "Kapı hiç çalışmadı: iş ondan önce takıldı." : "Kapı henüz çalışmadı. Önce hatayı yakalayan bir test, sonra onarım gerekiyor.";
-  if (last && last.verdict === "pass") line = "Beş denetimin beşi de geçti. Kapı bir model değil, düz koddur: testleri kendisi koşar.";
+  if (last && last.returned === "removed_tests") line = "Beş denetimin beşi de geçti, ama test değişikliği var olan testleri kaldırıyor; bu yüzden geçti sayılmadı.";
+  else if (last && last.verdict === "pass") line = "Beş denetimin beşi de geçti. Kapı bir model değil, düz koddur: testleri kendisi koşar.";
   else if (last) line = `Kapı bu değişikliği geri çevirdi: beş denetimin ${count(passed)} tanesi geçti.`;
   else if (passed) line = over ? "Test hatayı yakalıyor, ama kapıya bir onarım gelmedi." : "Test hatayı yakalıyor. Öbür denetimler onarım gelince koşulacak.";
   return h("section", {class: "proof", "aria-labelledby": "proof-title"},
@@ -133,19 +134,38 @@ function example(page) {
       : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiç çıktı vermedi."));
 }
 
-function attemptBlock(attempt, only, speaker) {
+// A change can pass all five checks and go back all the same. What sent it back stands with the attempt.
+function whatSentItBack(attempt, team) {
+  if (attempt.returned === "removed_tests") {
+    return [h("p", null, "Ajan test ekler, var olan bir testi kaldıramaz. Kapı bunu onarımın hatası saymaz, ama değişiklik bu yüzden geri çevrildi. Kaldırılanlar:"),
+      h("p", {class: "mono"}, attempt.removed_tests.join(", "))];
+  }
+  if (attempt.returned === "review") return h("p", null, "Gözden geçirici değişiklik istedi; gerekçesi “İnceleme” bölümünde.");
+  if (attempt.returned !== "second_look") return null;
+  if (team) return h("p", null, "Kaydın kendi örneğinde göze çarpan bir yanıt vardı; test yazarı yeniden bakıp testi değiştirdi. Ayrıntısı “Teste itiraz” bölümünde.");
+  return [h("p", null, "Kaydın kendi örneğinde göze çarpan bir yanıt vardı; iş teslimden önce bir kez ajana döndü.",
+    attempt.stayed ? " Ajan yeniden baktı, değişiklik olduğu gibi kaldı." : ""),
+  h("details", null, h("summary", null, "Örneğin o andaki yanıtları"), expandable(attempt.answers || "", {lines: 20}))];
+}
+
+function attemptBlock(attempt, only, team) {
   const failed = attempt.checks.find((c) => c.id === attempt.failed_check);
   const stats = changed(attempt.diff);
-  const title = attempt.verdict === "pass"
-    ? (only ? "Kapıdan geçen onarım" : `${attempt.attempt}. deneme kapıdan geçti`)
-    : `${attempt.attempt}. deneme kapıdan döndü: “${CHECK[attempt.failed_check]?.name || attempt.failed_check}” denetimi ${CHECK_STATUS[failed?.status] || "kaldı"}`;
-  return h("div", {class: `attempt ${attempt.verdict}`},
+  const lost = attempt.returned === "removed_tests";
+  const back = Boolean(attempt.returned) && !attempt.stayed;
+  const nth = `${attempt.attempt}. deneme`;
+  let title = only ? "Kapıdan geçen onarım" : `${nth} kapıdan geçti`;
+  if (attempt.verdict !== "pass") title = `${nth} kapıdan döndü: “${CHECK[attempt.failed_check]?.name || attempt.failed_check}” denetimi ${CHECK_STATUS[failed?.status] || "kaldı"}`;
+  else if (lost) title = `${nth} kapıdan döndü: denetimler geçti, ama var olan testler kaldırılmış`;
+  else if (back) title = `${nth} kapıdan geçti, ama geri döndü`;
+  return h("div", {class: `attempt ${lost ? "fail" : back ? "back" : attempt.verdict}`},
     h("h3", null, title),
-    attempt.summary ? h("div", {class: "said"}, h("p", {class: "muted"}, `${speaker} sözü:`), prose(attempt.summary)) : null,
+    attempt.summary ? h("div", {class: "said"}, h("p", {class: "muted"}, `${team ? "Kodlayıcının" : "Ajanın"} sözü:`), prose(attempt.summary)) : null,
     failed ? h("p", null, reasonText(failed.reason)) : null,
     failed ? logOf(failed) : null,
+    whatSentItBack(attempt, team),
     attempt.diff != null
-      ? h("details", {open: attempt.verdict === "pass"},
+      ? h("details", {open: attempt.verdict === "pass" && !back},
           h("summary", null, `Değişiklik: ${count(stats.files.length)} dosya, +${count(stats.added)} −${count(stats.removed)}`), diff(attempt.diff))
       : null);
 }
@@ -164,24 +184,23 @@ function story(page) {
       diff(page.test.diff)));
   }
   if (page.disputes.length) {
+    const raised = (by) => page.disputes.some((dispute) => dispute.by === by);
     parts.push(h("section", null, h("h2", null, "Teste itiraz"),
-      h("p", null, "Kodlayıcı testi değiştiremez; yanlış bulduğu teste bir kez itiraz edebilir. Test yazarı onarımı görmeden yeniden bakar, değiştirdiği testi kapı yeniden sınar."),
+      raised("coder") ? h("p", null, "Kodlayıcı testi değiştiremez; yanlış bulduğu teste bir kez itiraz edebilir.") : null,
+      raised("example") ? h("p", null, "Kapı onarımı geçirmişti, ama kaydın kendi örneğinde göze çarpan bir yanıt vardı. Test kaydı yanlış anlamışsa kapı bunu göremez; iş bu yüzden teslimden önce bir kez test yazarına döner.") : null,
+      h("p", null, "Test yazarı onarımı görmeden yeniden bakar, değiştirdiği testi kapı yeniden sınar."),
       page.disputes.map((dispute) => h("div", {class: "attempt"},
         h("h3", null, DISPUTE[dispute.verdict] || dispute.verdict),
-        h("div", {class: "said"}, h("p", {class: "muted"}, "Kodlayıcının itirazı"), prose(dispute.objection || "")),
+        h("div", {class: "said"}, h("p", {class: "muted"}, dispute.by === "example" ? "Kaydın örneğinin o andaki yanıtları" : "Kodlayıcının itirazı"),
+          dispute.by === "example" ? expandable(dispute.objection || "", {lines: 20}) : prose(dispute.objection || "")),
         h("div", {class: "said"}, h("p", {class: "muted"}, "Test yazarının yanıtı"), prose(dispute.answer || "")),
         dispute.verdict === "changed" ? h("p", {class: "small"}, "Yukarıdaki test, itirazdan sonraki halidir.") : null))));
   }
   if (page.attempts.length) {
     parts.push(h("section", null, h("h2", null, "Onarım"),
-      page.attempts.map((attempt) => attemptBlock(attempt, page.attempts.length === 1, job.mode === "team" ? "Kodlayıcının" : "Ajanın"))));
+      page.attempts.map((attempt) => attemptBlock(attempt, page.attempts.length === 1, job.mode === "team"))));
   } else if (page.fix != null) {
     parts.push(h("section", null, h("h2", null, "Onarım"), diff(page.fix)));
-  }
-  if (page.removed_tests.length) {
-    parts.push(h("section", null, h("h2", null, "Kaldırılan testler"),
-      h("p", null, "Test değişikliği var olan şu testleri ortadan kaldırıyor. Kapı bunları onarımın hatası saymaz, ama iş bu yüzden teslim edilmez:"),
-      h("p", {class: "mono"}, page.removed_tests.join(", "))));
   }
   if (page.reviews.length) {
     parts.push(h("section", null, h("h2", null, "İnceleme"), page.reviews.map((review) =>
@@ -216,7 +235,7 @@ function decide(page, reload) {
   const patch = h("a", {class: "button primary", href: `/api/jobs/${job.id}/patch`, download: ""}, "Yamayı indir");
   if (job.bench) {
     return h("section", {class: "decide"}, h("h2", null, "Bu bir ölçüm koşusu"),
-      h("p", null, `“${job.bench}” ölçümünün bir parçası. Hakkında karar verilmez; sonucu Karnede öbür koşularla yan yana durur.`),
+      h("p", null, `“${page.measured?.run || job.bench}” ölçümünün bir parçası. Hakkında karar verilmez; sonucu Karnede öbür koşularla yan yana durur.`),
       h("p", {class: "after"}, h("a", {class: "button", href: "#/karne"}, "Karneyi aç")));
   }
   if (job.recorded) {

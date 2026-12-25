@@ -421,6 +421,7 @@ pre.text.mono { line-height: 1.6; }
 .attempt::before { content: ""; position: absolute; left: -1px; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--line-2); }
 .attempt.fail::before { background: var(--fail); }
 .attempt.pass::before { background: var(--pass); }
+.attempt.back::before { background: var(--signal); }
 .attempt .said { margin: 6px 0 10px; }
 .attempt .said .muted { font-size: var(--small); }
 details { margin-top: 10px; }

@@ -21,14 +21,14 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from tamirhane.envs import EnvError
-from tamirhane.example import before_and_after, stands_out, told_to_a_role
+from tamirhane.example import before_and_after, in_words, stands_out, told_to_a_role
 from tamirhane.gate import Check
 from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
 from tamirhane.recipe import Recipe, RecipeError
-from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, repro_feedback, review_feedback, second_look,
-                             task_prompt)
+from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, look_again_answer, look_again_prompt,
+                             repro_feedback, review_feedback, second_look, task_prompt)
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.store import Job, Store
@@ -92,6 +92,7 @@ class _Run:
     first_gate: dict | None = None
     detail: str = ""
     disputed: bool = False  # the coder has used its one objection to the tests
+    looked_again: bool = False  # and so has the report's own example
 
 
 def _names(items: list[str]) -> str:
@@ -216,6 +217,9 @@ class Orchestrator:
         for round_no in range(1, self.limits.review_rounds + 1):
             summary = self._fix_until_the_gate_passes(run, feedback)
             example = self._play_the_example(run)
+            if told := self._look_again(run, example):
+                summary = self._fix_until_the_gate_passes(run, told)
+                example = self._play_the_example(run)
             verdict, reasons = self._review(run, round_no, example) if self.use_reviewer else ("approve", summary)
             if verdict == "approve":
                 run.detail = reasons
@@ -302,19 +306,41 @@ class Orchestrator:
         self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": test_patch, "files": run.test_files, **({"revised": True} if revised else {})})
 
     def _dispute(self, run: _Run, objection: str) -> str:
-        """The coder says a test is wrong. The test author looks again, and the coder is told what came of it.
-
-        The test author still sees no fix: what the coder has changed so far is taken out of the tree for the
-        duration and put back afterwards. A changed test has to pass the gate's first check like the original did.
-        """
+        """The coder says a test is wrong. The test author looks again, and the coder is told what came of it."""
         run.disputed = True
+        verdict, answer = self._question_the_tests(run, "kodlayıcının itirazı üzerine", dispute_prompt(
+            statement=run.job.statement, objection=objection, test_files=run.test_files, repro_tests=run.repro_tests, notes=run.recipe.notes))
+        self.store.add(run.job.id, "system", "dispute", {"objection": objection, "verdict": verdict, "answer": answer})
+        return dispute_answer(verdict, answer, repro_tests=run.repro_tests, test_files=run.test_files)
+
+    def _look_again(self, run: _Run, example: dict | None) -> str:
+        """Once per job, the report's own example may object to the tests that the change has just passed the gate with.
+
+        The gate shows that the fix fits the tests. When both read the report the wrong way round it sees nothing, and a reviewer
+        that is the same model reads it the same way. What the example answers is no model's opinion.
+        Returns what the coder has to know when the tests changed, "" when the change goes on to the review as it is.
+        """
+        if run.looked_again or not example or not stands_out(example):
+            return ""
+        run.looked_again = True
+        self.store.add(run.job.id, "system", "note", {"code": "second_look"})
+        answers = told_to_a_role(example)
+        verdict, answer = self._question_the_tests(run, "kaydın örneği üzerine", look_again_prompt(
+            statement=run.job.statement, answers=answers, test_files=run.test_files, repro_tests=run.repro_tests, notes=run.recipe.notes))
+        self.store.add(run.job.id, "system", "dispute", {"by": "example", "objection": in_words(example["steps"]), "verdict": verdict, "answer": answer})
+        return look_again_answer(answers, answer, repro_tests=run.repro_tests, test_files=run.test_files) if verdict == "changed" else ""
+
+    def _question_the_tests(self, run: _Run, occasion: str, message: str) -> tuple[str, str]:
+        """The test author looks at its tests again: "changed" or "kept", and its answer.
+
+        It still sees no fix: what the coder has changed so far is taken out of the tree for the duration and
+        put back afterwards. A changed test has to pass the gate's first check like the original did.
+        """
         held = run.tree.diff()
         if held.strip():
             run.tree.apply(held, reverse=True)
             run.tree.forget_unsaved()  # reading the diff left the fix inside .git, and commands run on a copy that includes it
-        self._state(run, "reproducing", "kodlayıcının itirazı üzerine")
-        message = dispute_prompt(statement=run.job.statement, objection=objection, test_files=run.test_files,
-                                 repro_tests=run.repro_tests, notes=run.recipe.notes)
+        self._state(run, "reproducing", occasion)
         verdict, answer, reason = "", "", ""
         for _ in range(self.limits.repro_attempts):
             answer = str(self._send(run, "test_author", message).get("explanation", ""))
@@ -331,12 +357,11 @@ class Orchestrator:
             message = repro_feedback(reason, details)
         self._close(run, "test_author")
         if not verdict:
-            raise Stuck(f"Kodlayıcının itirazı üzerine test yazarı testi değiştirdi, ama kapı yeni testi "
+            raise Stuck(f"{occasion[0].upper()}{occasion[1:]} test yazarı testi değiştirdi, ama kapı yeni testi "
                         f"{self.limits.repro_attempts} denemede kabul etmedi. Son neden: {reason}")
-        self.store.add(run.job.id, "system", "dispute", {"objection": objection, "verdict": verdict, "answer": answer})
         if held.strip():
             run.tree.apply(held)
-        return dispute_answer(verdict, answer, repro_tests=run.repro_tests, test_files=run.test_files)
+        return verdict, answer
 
     def _removed_tests(self, run: _Run, test_patch: str) -> list[str]:
         """Tests that existed before the test author's change and are gone after it.
