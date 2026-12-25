@@ -227,6 +227,15 @@ class Tree:
         out = _text(_git(self.path, "diff", "--cached", "--no-renames", "--name-only", "-z", "HEAD"))
         return sorted(p for p in out.split("\0") if p)
 
+    def ignored(self, paths: Sequence[str]) -> set[str]:
+        """Those of the given paths (they need not exist) that the repository's .gitignore files leave out."""
+        if not paths:
+            return set()
+        done = _git(self.path, "check-ignore", "-z", "--stdin", stdin="\0".join(paths) + "\0", check=False)
+        if done.returncode not in (0, 1):  # 1: none of them is ignored
+            raise GitError(f"git check-ignore failed: {done.stderr.decode(errors='replace').strip()[-800:]}")
+        return {path for path in _text(done).split("\0") if path}
+
     def snapshot(self) -> str:
         """A hash of the current content; equal snapshots mean identical trees."""
         self._stage()

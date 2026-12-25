@@ -126,9 +126,9 @@ class Kit:
     def file(self, rel) -> Path:
         return self.ws.tree.path / rel
 
-    def session(self, *turns, role_id="coder", fail=None, **options):
-        self.role = ROLES[role_id]
-        self.toolbox = box(self.ws, self.log, role_id)
+    def session(self, *turns, role_id="coder", role_changes=None, fail=None, **options):
+        self.role = dataclasses.replace(ROLES[role_id], **(role_changes or {}))
+        self.toolbox = box(self.ws, self.log, role_id, **(role_changes or {}))
 
         def factory(agent_options):
             if fail is not None:
@@ -304,6 +304,20 @@ def test_role_that_only_talks_is_reminded_once(kit):
     done = kit.session(talk, talk).send("Fix the bug.")
     assert (done.stop, done.text) == ("no_tool", "I think it is fine.")
     assert kit.claude.prompts == ["Fix the bug.", reminder(ROLES["coder"])] and done.usage.requests == 2
+
+
+def test_the_model_hears_that_its_turns_are_running_out(kit):
+    def look(lines, **more):
+        return {"tool": "read_file", "args": {"path": "app/settings.txt", "lines": lines}, **more}
+
+    # Two calls in one answer are one turn: Claude Code reports them as pieces of the same message.
+    turn = [look(1, message_id="one"), look(2, message_id="one"), look(3), look(4), look(5), result("error_max_turns", is_error=True)]
+    session = kit.session(turn, turn, role_changes={"max_turns": 4})
+    for _ in range(2):  # every message starts the count again
+        assert session.send("Fix.").stop == "max_turns"
+    said = [text for _, _, text in kit.claude.tool_results]
+    for first, same_answer, second, third, _ in (said[:5], said[5:]):
+        assert "turn" not in first + same_answer and "2 turns left" in second and "last turn" in third
 
 
 def test_turn_limit_is_reported_as_such(kit):

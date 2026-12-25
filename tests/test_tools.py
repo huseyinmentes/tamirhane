@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 
 from tamirhane.envs import EnvError
@@ -11,8 +13,9 @@ def log():
     return []
 
 
-def box(ws, log, role="coder", protected=()):
-    return ToolBox(ws, Policy(ws, ROLES[role], protected), lambda kind, data: log.append((kind, data)))
+def box(ws, log, role="coder", protected=(), **role_changes):
+    role = dataclasses.replace(ROLES[role], **role_changes)
+    return ToolBox(ws, Policy(ws, role, protected), lambda kind, data: log.append((kind, data)))
 
 
 def test_every_tool_is_described_with_a_schema():
@@ -107,7 +110,7 @@ def test_run_also_says_whether_the_tool_did_what_it_was_asked(ws, log):
     assert tools.run("read_file", {"path": "app/nope.txt"})[0] is False  # the tool's own error
     assert tools.run("write_file", {"path": "checks/test_main.txt", "content": "x"})[0] is False  # refused by the rules
     assert [data["ok"] for kind, data in log if kind == "tool_result"] == [True, False, False]  # logged like call
-    assert tools.call("read_file", {"path": "app/settings.txt"}) == text
+    assert box(ws, []).call("read_file", {"path": "app/settings.txt"}) == text
 
 
 def test_same_call_three_times_in_a_row_is_not_run_again(ws, log):
@@ -126,6 +129,53 @@ def test_order_of_the_arguments_does_not_hide_a_repeat(ws, log):
     tools.call("read_file", {"path": "app/settings.txt", "start": 1})
     tools.call("read_file", {"start": 1, "path": "app/settings.txt"})
     assert tools.call("read_file", {"path": "app/settings.txt", "start": 1}).startswith("denied: ")
+
+
+def test_a_call_made_before_says_so_while_no_file_has_changed(ws, log):
+    tools, call = box(ws, log), ("read_file", {"path": "app/settings.txt"})
+    first = tools.call(*call)
+    tools.call("list_files", {})
+    again = tools.call(*call)
+    assert again.startswith(first) and "made this exact call before" in again.removeprefix(first) and "no file has changed since" in again
+    assert log[-1][1]["text"] == again  # the record shows what the model was told
+    tools.call("replace_in_file", {"path": "app/settings.txt", "old": "helo", "new": "hello"})
+    assert "before" not in tools.call(*call)
+    refused = ("replace_in_file", {"path": "checks/test_main.txt", "old": "bye", "new": "ciao"})
+    assert tools.call(*refused) == tools.call(*refused)  # an answer that explains a problem stays as it is
+
+
+def test_a_role_hears_in_time_that_its_turns_are_running_out(ws, log):
+    tools = box(ws, log, max_turns=12)
+
+    def play() -> dict[int, str]:
+        tools.begin()
+        said = {}
+        for turn in range(1, 13):
+            tools.next_turn()
+            said[turn] = tools.call("read_file", {"path": "app/settings.txt", "lines": turn}).splitlines()[-1]
+        return {turn: line for turn, line in said.items() if "turn" in line and line.startswith("[")}
+
+    told = play()
+    assert list(told) == [2, 7, 10, 11]
+    assert "10 turns left" in told[2] and "5 turns left" in told[7] and "2 turns left" in told[10] and "last turn" in told[11]
+    assert all("submit_fix" in line and "give_up" in line for line in told.values())
+    assert any("10 turns left" in data["text"] for kind, data in log if kind == "tool_result")  # and the record shows it
+    assert list(play()) == [2, 7, 10, 11]  # work that comes back starts with its turns again
+
+
+def test_a_turn_with_several_calls_mentions_the_turns_left_once(ws, log):
+    tools = box(ws, log, max_turns=6)
+    tools.begin()
+    tools.next_turn()
+    assert "5 turns left" in tools.call("list_files", {})
+    assert "turns left" not in tools.call("read_file", {"path": "app/settings.txt"})
+
+
+def test_handing_in_ends_the_turn_without_a_word_about_turns(ws, log):
+    tools = box(ws, log, max_turns=2)
+    tools.begin()
+    tools.next_turn()
+    assert tools.call("submit_fix", {"summary": "done"}) == "received; your turn ends here"
 
 
 def test_handing_in_again_is_never_taken_for_a_loop(ws, log):

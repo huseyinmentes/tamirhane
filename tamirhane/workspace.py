@@ -11,9 +11,11 @@ message is also meant for the model, when it cannot do what was asked.
 
 from __future__ import annotations
 
+import filecmp
 import os
 import re
 import shutil
+import stat
 import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -33,6 +35,8 @@ MAX_FILE_BYTES = 5_000_000  # larger files are not read or searched
 COMMAND_OUTPUT_CHARS = 12_000
 COMMAND_TIMEOUT_S = 300
 FAILURES_SHOWN = 25
+NAMES_SHOWN = 20  # file names offered when a search matches no line
+LOST_SHOWN = 8  # files named when a command's changes are thrown away
 
 
 class WorkspaceError(Exception):
@@ -170,7 +174,15 @@ class Workspace:
                     if len(found) >= limit:
                         return "\n".join(found) + "\n... more matches; narrow the pattern or the path\n"
                     found.append(f"{rel}:{number}: {line.strip()[:300]}")
-        return "\n".join(found) + "\n" if found else "no matches\n"
+        if found:
+            return "\n".join(found) + "\n"
+        # Models also search for a file by its name. "no matches" would tell them that a file which is there is not.
+        named = [] if top.is_file() else [file.relative_to(self.root).as_posix() for file in files
+                                          if regex.search(file.relative_to(top).as_posix()) or regex.search(file.name)]
+        if not named:
+            return "no matches\n"
+        more = [f"... {len(named) - NAMES_SHOWN} more"] if len(named) > NAMES_SHOWN else []
+        return "\n".join(["no line matches, but these file names do:", *named[:NAMES_SHOWN], *more]) + "\n"
 
     # --- writing ----------------------------------------------------------------------------------
 
@@ -269,5 +281,37 @@ class Workspace:
             self.rt.sandbox.prepare_dir(copy.path)
             mounts = [Mount(copy.path, "/work"), *self.rt.envs.mounts(self.recipe, self.base_commit)]
             result = self.rt.sandbox.run(self.recipe.image, command, mounts=mounts, env=self.recipe.test_env, timeout_s=timeout)
+            lost = self._changed_in(copy.path)
         head = f"timed out after {timeout} s" if result.timed_out else f"exit code {result.exit_code} in {result.duration_s:.1f} s"
-        return f"{head}\n{clip(result.output, COMMAND_OUTPUT_CHARS)}".rstrip("\n") + "\n"
+        answer = f"{head}\n{clip(result.output, COMMAND_OUTPUT_CHARS)}".rstrip("\n") + "\n"
+        if lost:
+            more = f" and {len(lost) - LOST_SHOWN} more" if len(lost) > LOST_SHOWN else ""
+            answer += (f"[The command changed files in its own copy only, and that copy is gone: {', '.join(lost[:LOST_SHOWN])}{more}. "
+                       "The next command starts without them. To change a file use write_file or replace_in_file.]\n")
+        return answer
+
+    def _changed_in(self, copy: Path) -> list[str]:
+        """What a command changed in its copy, as "path (new | changed | deleted)". What git ignores is left out.
+
+        Files are only listed and compared. git is not run in the copy, whose .git the command may have rewritten,
+        and a link or a pipe that the command left there is named but never opened.
+        """
+        mine, its = self._listing(self.root), self._listing(copy)
+        found = {rel: "deleted" for rel in mine.keys() - its.keys()} | {rel: "new" for rel in its.keys() - mine.keys()}
+        for rel in mine.keys() & its.keys():
+            before, now = mine[rel], its[rel]
+            if stat.S_IFMT(before.st_mode) != stat.S_IFMT(now.st_mode) or before.st_size != now.st_size:
+                found[rel] = "changed"
+            elif before.st_mtime_ns != now.st_mtime_ns and stat.S_ISREG(now.st_mode):  # the copy was made with the times of the original
+                try:
+                    same = filecmp.cmp(self.root / rel, copy / rel, shallow=False)
+                except OSError:
+                    same = False  # the command took away the right to read it
+                if not same:
+                    found[rel] = "changed"
+        ignored = self.tree.ignored(sorted(found))
+        return [f"{''.join(c if c.isprintable() else '?' for c in rel)[:200]} ({found[rel]})" for rel in sorted(found) if rel not in ignored]
+
+    def _listing(self, top: Path) -> dict[str, os.stat_result]:
+        """Every file under `top` that is not bookkeeping, by its path below it."""
+        return {entry.relative_to(top).as_posix(): entry.lstat() for entry, _, is_dir in self._walk(top) if not is_dir}

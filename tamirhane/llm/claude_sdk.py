@@ -89,7 +89,6 @@ class ClaudeSdkSession:
 
     def send(self, message: str) -> SessionResult:
         self.on_event("prompt", {"text": message})
-        self.toolbox.submission = None
         self._heard = time.monotonic()
         if self._thread is None:
             self._thread = threading.Thread(target=lambda: asyncio.run(self._serve()), name=f"claude-{self.role.id}", daemon=True)
@@ -219,13 +218,15 @@ class ClaudeSdkSession:
         usage, text, reminded = Usage(), "", False
         while True:
             result, said, requests = None, "", set()
+            self.toolbox.begin()  # Claude Code counts the turns of every message anew
             try:
                 await client.query(message)
                 async for item in client.receive_response():
                     self._heard = time.monotonic()
                     if isinstance(item, AssistantMessage):
-                        if item.parent_tool_use_id is None and item.message_id:
+                        if item.parent_tool_use_id is None and item.message_id and item.message_id not in requests:
                             requests.add(item.message_id)  # the pieces of one answer share its id
+                            self.toolbox.next_turn()
                         said = item.error or said
                         for block in item.content:
                             if isinstance(block, TextBlock) and block.text.strip():

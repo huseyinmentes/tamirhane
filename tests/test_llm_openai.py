@@ -50,7 +50,7 @@ class Kit:
 
     def session(self, endpoint, role_id="planner", role_changes=None, **options):
         role = dataclasses.replace(ROLES[role_id], **(role_changes or {}))
-        self.toolbox = box(self.ws, self.log, role_id)
+        self.toolbox = box(self.ws, self.log, role_id, **(role_changes or {}))
         self.runner = OpenAICompatRunner(base_url="https://example.test/v1/", model="test-model", api_key="KEY",
                                          transport=httpx.MockTransport(endpoint), sleep=self.sleep, clock=lambda: self.now, **options)
         return self.runner.open(role, self.toolbox, lambda kind, data: self.log.append((kind, data)))
@@ -114,6 +114,16 @@ def test_turn_limit_ends_the_turn(kit):
     endpoint = Endpoint(*[reply(None, [call(f"c{i}", "list_files", {})]) for i in range(5)])
     result = kit.session(endpoint, role_changes={"max_turns": 3}).send("Plan the fix.")
     assert (result.stop, result.usage.requests, len(endpoint.bodies)) == ("max_turns", 3, 3)
+
+
+def test_the_model_hears_that_its_turns_are_running_out(kit):
+    look = [reply(None, [call(f"c{n}", "read_file", {"path": "app/settings.txt", "lines": n})]) for n in (1, 2, 3, 4)]
+    session = kit.session(Endpoint(*look, *look), role_changes={"max_turns": 4})
+    for _ in range(2):  # every message starts the count again
+        assert session.send("Plan the fix.").stop == "max_turns"
+    said = [message["content"] for message in session.messages if message["role"] == "tool"]
+    for first, second, third, _ in (said[:4], said[4:]):
+        assert "turn" not in first and "2 turns left" in second and "last turn" in third
 
 
 def test_rate_limit_and_server_errors_are_waited_out(kit):

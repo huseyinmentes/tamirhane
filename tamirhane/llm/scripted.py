@@ -25,7 +25,7 @@ class ScriptedSession:
 
     def send(self, message: str) -> SessionResult:
         self.on_event("prompt", {"text": message})
-        self.toolbox.submission = None
+        self.toolbox.begin()
         usage, text = Usage(), ""
         while self.steps:
             step = self.steps[0]
@@ -39,6 +39,7 @@ class ScriptedSession:
                 return SessionResult(step["stop"], None, text, usage, step.get("error", ""))
             else:
                 usage.requests += 1
+                self.toolbox.next_turn()
                 self.toolbox.call(step["tool"], step.get("args", {}))
                 if stop := handed_in(self.role, self.toolbox):
                     return SessionResult(stop, self.toolbox.submission, text, usage)

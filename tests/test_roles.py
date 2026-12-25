@@ -22,6 +22,7 @@ def test_each_role_has_consistent_tools(role):
     assert [t for t in role.tools if TOOLS[t].terminal and t not in (role.submit, "give_up")] == (["dispute_test"] if role.id == "coder" else [])
     assert (WRITE_TOOLS <= set(role.tools)) == (role.writes != "none")
     assert role.submit in role.system_prompt and role.max_turns >= 10
+    assert f"at most {role.max_turns} turns" in role.system_prompt  # a limit nobody was told about only ever comes as a surprise
 
 
 def test_first_message_gives_each_role_what_it_needs_and_no_more():

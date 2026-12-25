@@ -67,6 +67,12 @@ class _ProbeBox:
     def specs(self) -> list[ToolSpec]:
         return list(_SPECS)
 
+    def begin(self) -> None:
+        self.submission = None
+
+    def next_turn(self) -> None:
+        pass
+
     def call(self, name: str, args: object) -> str:
         return self.run(name, args)[1]
 

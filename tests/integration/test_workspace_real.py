@@ -33,7 +33,8 @@ def test_run_tests_tells_a_broken_old_test_from_a_new_one(ws):
 
 def test_command_runs_in_the_sandbox_on_a_copy(ws):
     out = ws.run_command("/env/bin/python -c 'import calc; print(calc.add(20, 22))' && echo changed > calc/__init__.py && echo new > extra.txt && cat calc/__init__.py extra.txt")
-    assert out.startswith("exit code 0") and out.splitlines()[1:] == ["42", "changed", "new"]
+    assert out.startswith("exit code 0") and out.splitlines()[1:4] == ["42", "changed", "new"]
+    assert "gone: calc/__init__.py (changed), extra.txt (new)." in out.splitlines()[4]
     assert ws.tree.changed_files() == [] and "def add" in ws.read_file("calc/__init__.py")
 
 

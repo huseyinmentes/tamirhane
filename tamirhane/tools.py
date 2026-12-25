@@ -21,6 +21,7 @@ from tamirhane.workspace import Workspace, WorkspaceError, clip
 LOGGED_CHARS = 4_000  # most text kept per argument or result in the event log
 RESULT_CHARS = 80_000  # most text one tool call returns to the model
 REPEATS = 3  # the same call this many times in a row is not run again: a model that loops burns its turns for nothing
+TURNS_LEFT = (10, 5, 2, 1)  # a role hears that its turns run out when this many are left; without it many a role never hands in
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,10 @@ def _check_arguments(spec: ToolSpec, args: object) -> dict:
     return cleaned
 
 
+def _key(name: str, args: object) -> str:
+    return name + json.dumps(args, sort_keys=True, default=str)
+
+
 def _for_log(value: object) -> object:
     if isinstance(value, str):
         return clip(value, LOGGED_CHARS)
@@ -148,10 +153,22 @@ class ToolBox:
         self.log = log
         self.submission: dict | None = None  # the terminal tool the role called, with its arguments
         self.fault: str | None = None  # set when the sandbox itself failed under a call: the job stops, the run is no result
+        self.turns = 0  # answers of the model since the role's last message
+        self._told = 0  # the turn in which the role last heard how many are left
         self._last_call: tuple[str, int] = ("", 0)  # the latest call and how many times in a row it has come
+        self._answered: set[str] = set()  # calls that were answered since a file last changed
 
     def specs(self) -> list[ToolSpec]:
         return [TOOLS[name] for name in self.policy.role.tools]
+
+    def begin(self) -> None:
+        """The role gets a message: nothing is handed in yet and its turns start again."""
+        self.submission = None
+        self.turns = self._told = 0
+
+    def next_turn(self) -> None:
+        """The model answered. The calls in one answer are one turn."""
+        self.turns += 1
 
     def call(self, name: str, args: object) -> str:
         return self.run(name, args)[1]
@@ -161,12 +178,39 @@ class ToolBox:
         self.log("tool_call", {"tool": name, "args": _for_log(args)})
         ok, text = self._call(name, args)
         text = clip(text, RESULT_CHARS)
+        if self.submission is None:
+            text += self._seen_before(name, args, ok) + self._turns_left()
         self.log("tool_result", {"tool": name, "ok": ok, "text": clip(text, LOGGED_CHARS)})
         return ok, text
 
+    def _seen_before(self, name: str, args: object, ok: bool) -> str:
+        """A remark on an answer the role already had: weak models go round in circles without noticing."""
+        if not ok:
+            return ""
+        if TOOLS[name].writes:
+            self._answered.clear()
+            return ""
+        key = _key(name, args)
+        if key not in self._answered:
+            self._answered.add(key)
+            return ""
+        return ("[You made this exact call before and no file has changed since, so it tells you nothing new. "
+                "Take the next step: change a file, try something else, or hand in your work.]\n")
+
+    def _turns_left(self) -> str:
+        left = self.policy.role.max_turns - self.turns
+        if not self.turns or left not in TURNS_LEFT or self._told == self.turns:
+            return ""
+        self._told = self.turns
+        submit = self.policy.role.submit
+        if left == 1:
+            return f"[Your next answer is your last turn. Call {submit} if your work is done, or give_up and say what stopped you.]\n"
+        return (f"[You have {left} turns left. When your work is done call {submit}; "
+                "if you cannot finish it, call give_up and say what stopped you.]\n")
+
     def _in_a_loop(self, name: str, args: object) -> str | None:
         """Why this call is not run, when the same call keeps coming and nothing happened in between."""
-        key = name + json.dumps(args, sort_keys=True, default=str)
+        key = _key(name, args)
         self._last_call = (key, self._last_call[1] + 1 if key == self._last_call[0] else 1)
         if self._last_call[1] < REPEATS:
             return None

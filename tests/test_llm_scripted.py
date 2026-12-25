@@ -16,7 +16,7 @@ def log():
 def open_session(ws, log, role_id, steps, **role_changes):
     role = dataclasses.replace(ROLES[role_id], **role_changes)
     runner = ScriptedRunner({role_id: steps})
-    toolbox = box(ws, log, role_id)
+    toolbox = box(ws, log, role_id, **role_changes)
     return runner.open(role, toolbox, lambda kind, data: log.append((kind, data))), toolbox
 
 
@@ -90,6 +90,14 @@ def test_turn_limit_of_the_role_stops_the_script(ws, log):
     assert (result.stop, result.submission) == ("max_turns", None)
     assert [kind for kind, _ in log].count("tool_call") == 3
     assert result.usage.requests == 3
+
+
+def test_scripted_role_hears_about_its_turns_like_any_other(ws, log):
+    steps = [{"tool": "read_file", "args": {"path": "app/settings.txt", "lines": n}} for n in (1, 2, 3, 4)]
+    session, _ = open_session(ws, log, "coder", steps, max_turns=4)
+    session.send("Fix it.")
+    first, second, third, _ = [data["text"] for kind, data in log if kind == "tool_result"]
+    assert "turn" not in first and "2 turns left" in second and "last turn" in third
 
 
 def test_role_without_a_script_says_nothing(ws, log):

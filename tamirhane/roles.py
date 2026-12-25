@@ -33,6 +33,7 @@ _HOW = """How you work:
 - run_tests and run_command execute in a sandbox without network access, on a copy of the files. Whatever a command writes is thrown away: files change only through write_file and replace_in_file.
 - Rules outside your control decide what each role may do. A call that answers "denied" will stay denied; do not look for a way around it.
 - Look at the code and run things instead of guessing.
+- You have at most {turns} turns for your part. One answer of yours is one turn, however many tools it calls, so ask for things that belong together in one answer.
 - When your part is done, call {submit}. If you cannot do it, call give_up and say what stopped you. An honest give_up is a good outcome; handing in work you do not believe in is not."""
 
 _TEAM = "You are the {title} of Tamirhane, a small team of agents that fixes one bug in a real open-source repository.\n\n"
@@ -87,7 +88,7 @@ _ASK_FOR_TEST = """Add a regression test for this bug to the repository's test s
 
 
 def _role(id: str, title: str, tools: tuple[str, ...], writes: str, submit: str, max_turns: int, part: str, team: bool = True) -> RoleSpec:
-    prompt = (_TEAM.format(title=title) if team else "") + part + "\n\n" + _HOW.format(submit=submit)
+    prompt = (_TEAM.format(title=title) if team else "") + part + "\n\n" + _HOW.format(submit=submit, turns=max_turns)
     return RoleSpec(id, title, (*tools, submit, "give_up"), writes, submit, max_turns, prompt)
 
 

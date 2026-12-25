@@ -130,7 +130,7 @@ class OpenAICompatSession:
 
     def send(self, message: str) -> SessionResult:
         self.on_event("prompt", {"text": message})
-        self.toolbox.submission = None
+        self.toolbox.begin()
         self.messages.append({"role": "user", "content": message})
         usage, text, reminded = Usage(), "", False
         for _ in range(self.role.max_turns):
@@ -141,6 +141,7 @@ class OpenAICompatSession:
             turn = self.runner.usage_of(data)
             usage.add(turn)
             self.on_event("usage", {k: v for k, v in vars(turn).items() if v is not None})
+            self.toolbox.next_turn()
             answer = data["choices"][0]["message"]
             self.messages.append(answer)  # exactly as it came: some endpoints sign their tool calls and check the signature
             if said := _text(answer.get("content")):
