@@ -5,6 +5,9 @@ author who misreads the report writes a wrong test, and a fix that follows it pa
 page also shows what the example in the report did before the change and what it does now. The reviewer reads the same
 answers, and an agent that works alone gets its work back once when one of them stands out. No model is asked and
 nothing is judged here: holding the answers against the report is left to whoever reads them.
+
+Python and JavaScript have a player, which runs the example one statement at a time. For any other language the recipe
+can have every code block that is a whole program run as it stands; what it printed is then its answer.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from pathlib import Path
 
 from tamirhane.recipe import Recipe
 from tamirhane.runtime import Runtime
-from tamirhane.sandbox import Mount
+from tamirhane.sandbox import ExecResult, Mount
 from tamirhane.testrun import BUILD_FAILED_EXIT
 from tamirhane.tree import Tree, temp_tree
 from tamirhane.workspace import clip
@@ -33,11 +36,12 @@ ANSWER_CHARS = 1_200  # most of one answer that a role reads
 _FENCE = re.compile(r"^( *)(`{3,}|~{3,}) *([\w+-]*)[^`]*$")
 _RESTLESS = re.compile(r"0x[0-9a-fA-F]+|(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(?:[.,]\d+)?")  # another one on every run: addresses, clock times
 _EXPECTED = re.compile(r"\bexpected\b[^:\n]*:(.*)", re.I | re.S)  # what a report writes in a comment beside the statement
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")  # shown as text: an escape sequence in the answer is what the reader has to see
 _ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|[ntrf])")
 
 
-def example_code(statement: str, fences: Sequence[str]) -> str:
-    """The report's code blocks in one of these languages, joined into one example; "" when it has none."""
+def example_blocks(statement: str, fences: Sequence[str]) -> list[str]:
+    """The report's code blocks in one of these languages."""
     blocks: list[str] = []
     lines = iter(statement.split("\n"))
     for line in lines:
@@ -52,7 +56,15 @@ def example_code(statement: str, fences: Sequence[str]) -> str:
             body.append(inner.removeprefix(indent))
         if language.lower() in fences:
             blocks.append("\n".join(body) + "\n")
-    return "\n".join(blocks)
+    return blocks
+
+
+def _parts(recipe: Recipe, statement: str) -> list[str]:
+    """What is run one after the other: all code as one example for the player, or every block that is a whole program."""
+    blocks = example_blocks(statement, recipe.example_fences) if recipe.example_run else []
+    if recipe.example_program:
+        return [block for block in blocks if recipe.example_program_has in block]
+    return ["\n".join(blocks)] if blocks and recipe.language in PLAYER else []
 
 
 def read_steps(output: str) -> list[dict]:
@@ -100,40 +112,63 @@ def missed(step: dict) -> bool:
     return answer not in wanted if answer else bool(wanted)
 
 
+def _run(rt: Runtime, recipe: Recipe, base_commit: str, tree: Tree, command: str) -> ExecResult:
+    rt.sandbox.prepare_dir(tree.path)
+    if recipe.build_commands:
+        command = f"( {' && '.join(recipe.build_commands)} ) > /tmp/build.log 2>&1 || {{ cat /tmp/build.log; exit {BUILD_FAILED_EXIT}; }}; {command}"
+    return rt.sandbox.run(recipe.image, command, mounts=[Mount(tree.path, "/work"), *rt.envs.mounts(recipe, base_commit)],
+                          env=recipe.test_env, timeout_s=TIMEOUT_S)
+
+
+def _not_built(recipe: Recipe, result: ExecResult) -> bool:
+    return bool(recipe.build_commands) and result.exit_code == BUILD_FAILED_EXIT
+
+
 def _play(rt: Runtime, recipe: Recipe, base_commit: str, tree: Tree, code: str) -> tuple[list[dict], str]:
     """What every statement of the example said on this tree, and why there is no (full) answer ("" when there is)."""
     player, file = PLAYER[recipe.language]
-    folder = tree.path / FOLDER
-    folder.mkdir()
-    shutil.copyfile(PLAYERS / player, folder / player)
-    (folder / file).write_text(code, encoding="utf-8")
-    rt.sandbox.prepare_dir(tree.path)
-    command = f"{recipe.example_run} {FOLDER}/{player} {FOLDER}/{file}"
-    if recipe.build_commands:
-        command = f"( {' && '.join(recipe.build_commands)} ) > /tmp/build.log 2>&1 || {{ cat /tmp/build.log; exit {BUILD_FAILED_EXIT}; }}; {command}"
-    result = rt.sandbox.run(recipe.image, command, mounts=[Mount(tree.path, "/work"), *rt.envs.mounts(recipe, base_commit)],
-                            env=recipe.test_env, timeout_s=TIMEOUT_S)
+    shutil.copyfile(PLAYERS / player, tree.path / FOLDER / player)
+    (tree.path / FOLDER / file).write_text(code, encoding="utf-8")
+    result = _run(rt, recipe, base_commit, tree, f"{recipe.example_run} {FOLDER}/{player} {FOLDER}/{file}")
     steps = read_steps(result.output)
     if result.timed_out:
         return steps, "timeout"
-    if recipe.build_commands and result.exit_code == BUILD_FAILED_EXIT and not steps:
+    if _not_built(recipe, result) and not steps:
         return steps, "build_failed"
     return steps, "" if steps else "no_answer"
 
 
+def _run_programs(rt: Runtime, recipe: Recipe, base_commit: str, tree: Tree, programs: Sequence[str]) -> tuple[list[dict], str]:
+    """What each program said on this tree. One that fails or never ends has answered too: that may be the very bug."""
+    steps = []
+    for code in programs:
+        (tree.path / FOLDER / recipe.example_program).write_text(code, encoding="utf-8")
+        result = _run(rt, recipe, base_commit, tree, f"{recipe.example_run} {FOLDER}/{recipe.example_program}")
+        if _not_built(recipe, result):
+            return steps, "build_failed"
+        said = _CONTROL.sub(lambda m: f"\\x{ord(m[0]):02x}", result.output)
+        if result.timed_out:
+            said = "\n".join(filter(None, [said.rstrip("\n"), f"It did not end: stopped after {TIMEOUT_S} s.\n"]))
+        elif result.exit_code and not said.strip():
+            said = f"exit code {result.exit_code}\n"
+        steps.append({"code": code.strip("\n"), "said": said, "raised": result.timed_out or result.exit_code != 0})
+    return steps, ""
+
+
 def before_and_after(rt: Runtime, recipe: Recipe, base_commit: str, statement: str, fix_patch: str) -> dict | None:
     """The report's example on the code without the fix and with it; None when there is no example that can be played."""
-    code = example_code(statement, recipe.example_fences)
-    if not code or not recipe.example_run or recipe.language not in PLAYER:
+    parts = _parts(recipe, statement)
+    if not parts:
         return None
     sides = []
     for patch in ("", fix_patch):
         with temp_tree(rt.cache, recipe, base_commit, rt.settings) as tree:
             if patch:
                 tree.apply(patch)
-            sides.append(_play(rt, recipe, base_commit, tree, code))
+            (tree.path / FOLDER).mkdir()
+            sides.append(_run_programs(rt, recipe, base_commit, tree, parts) if recipe.example_program else _play(rt, recipe, base_commit, tree, parts[0]))
     (before, trouble_before), (after, trouble_after) = sides
-    return {"steps": pair(before, after), "error": trouble_after or trouble_before}
+    return {"steps": pair(before, after), "error": trouble_after or trouble_before} | ({"programs": True} if recipe.example_program else {})
 
 
 def _answer(text: str | None) -> str:
@@ -159,12 +194,13 @@ def _nothing_changed(shown: dict) -> bool:
 
 def warning(shown: dict) -> str:
     """What the reader should look at first; "" when nothing stands out."""
+    part, in_part = ("programı", "programında") if shown.get("programs") else ("satırı", "satırında")
     if worse := sum(step["broke"] for step in shown["steps"]):
-        return f"örneğin {worse} satırı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de."
+        return f"örneğin {worse} {part} onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de."
     if _nothing_changed(shown):
         return "örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir."
     if old := sum(map(missed, shown["steps"])):
-        return f"örneğin {old} satırında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de."
+        return f"örneğin {old} {in_part} kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de."
     return ""
 
 

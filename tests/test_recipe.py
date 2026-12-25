@@ -3,7 +3,7 @@ import pytest
 from tamirhane.recipe import RecipeError, load_recipe
 
 
-@pytest.mark.parametrize("name", ["loguru", "marked"])
+@pytest.mark.parametrize("name", ["chi", "loguru", "marked"])
 def test_builtin_recipes_load(name):
     r = load_recipe(name)
     assert r.name == name
@@ -26,6 +26,13 @@ def test_select_files_keeps_only_runnable_test_files():
     r = load_recipe("loguru")
     changed = ["tests/exceptions/output/a.txt", "tests/test_exceptions_formatting.py", "loguru/_x.py"]
     assert r.select_files(changed) == ["tests/test_exceptions_formatting.py"]
+
+
+def test_a_test_beside_its_source_is_a_test_and_no_source():
+    chi = load_recipe("chi")
+    assert chi.is_test_path("middleware/compress_test.go") and not chi.is_src_path("middleware/compress_test.go")
+    assert chi.is_src_path("middleware/compress.go") and chi.is_src_path("mux.go") and not chi.is_src_path("_examples/rest/main.go")
+    assert chi.select_files(["mux_test.go", "testdata/cert.pem", "mux.go"]) == ["mux_test.go"]
 
 
 def test_select_files_falls_back_to_everything():
@@ -83,7 +90,7 @@ def test_extra_directory_adds_recipes_and_wins_over_builtin_ones(tmp_path):
     assert load_recipe("marked", tmp_path).language != "toy"
 
 
-@pytest.mark.parametrize("name", ["loguru", "marked"])
+@pytest.mark.parametrize("name", ["chi", "loguru", "marked"])
 def test_builtin_recipes_say_how_to_build_the_exam_cases(name):
     recipe = load_recipe(name)
     exam = recipe.exam
@@ -95,7 +102,8 @@ def test_builtin_recipes_say_how_to_build_the_exam_cases(name):
 
 
 def test_builtin_recipes_carry_notes_for_the_agents():
-    loguru, marked = load_recipe("loguru"), load_recipe("marked")
+    chi, loguru, marked = load_recipe("chi"), load_recipe("loguru"), load_recipe("marked")
+    assert "stands next to the source" in chi.notes and "go test" in chi.notes
     assert "/env/bin/python" in loguru.notes and "tests/" in loguru.notes
     assert "node esbuild.config.js" in marked.notes and "test/specs/new" in marked.notes
 
@@ -104,12 +112,18 @@ def test_builtin_recipes_can_play_the_example_of_a_report():
     loguru, marked = load_recipe("loguru"), load_recipe("marked")
     assert (loguru.example_fences, loguru.example_run) == (("python", "py"), "/env/bin/python")
     assert (marked.example_fences, marked.example_run) == (("js", "javascript"), "node --expose-internals")
+    assert loguru.example_program == marked.example_program == ""  # statement by statement
+
+
+def test_a_recipe_can_have_the_reports_programs_run_whole():
+    chi = load_recipe("chi")
+    assert (chi.example_fences, chi.example_run, chi.example_program, chi.example_program_has) == (("go", "golang"), "go run", "main.go", "func main(")
 
 
 def test_a_recipe_without_an_example_section_plays_none(tmp_path):
     (tmp_path / "mini.toml").write_text(MINIMAL.format(name="mini"))
     recipe = load_recipe("mini", tmp_path)
-    assert recipe.example_fences == () and recipe.example_run == ""
+    assert recipe.example_fences == () and recipe.example_run == recipe.example_program == recipe.example_program_has == ""
 
 
 def test_notes_are_optional(tmp_path):

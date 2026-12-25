@@ -7,8 +7,8 @@ import json
 import shlex
 import time
 import uuid
-from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from tamirhane.config import Settings
@@ -26,7 +26,7 @@ LOG_TAIL = 6000
 class TestRun:
     __test__ = False  # not a pytest class
 
-    status: str  # completed | timeout | build_failed | no_report
+    status: str  # completed | timeout | build_failed | no_report; of a run that is kept as a measure also nothing_passed
     results: dict[str, str]  # test id -> pass | fail | error | skip (only meaningful when completed)
     exit_code: int
     duration_s: float
@@ -102,6 +102,25 @@ class TestRunner:
                        log_tail=result.output[-LOG_TAIL:], run_dir=str(run_dir))
 
 
+def kept_run(stored: Path, make: Callable[[], TestRun]) -> TestRun:
+    """A full run of code that is known to work, made once and kept on disk: what a change is held against.
+
+    When not one test passed in it, the tests could not run at all that time. Held against such a run no change ever
+    breaks anything, so it ends as "nothing_passed", is not kept, and is made again the next time.
+    """
+    stored.parent.mkdir(parents=True, exist_ok=True)
+    with open(stored.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)  # parallel workers wait instead of running the suite twice
+        if stored.exists() and (run := TestRun.from_json(json.loads(stored.read_text(encoding="utf-8")))).passed:
+            return run
+        run = make()
+        if run.status == "completed" and not run.passed:
+            return replace(run, status="nothing_passed")
+        if run.status == "completed":
+            stored.write_text(json.dumps(run.to_json(), ensure_ascii=False), encoding="utf-8")
+        return run
+
+
 class BaselineStore:
     """Full test run of an untouched base commit, computed once and kept on disk."""
 
@@ -112,14 +131,8 @@ class BaselineStore:
         self.root = settings.home / "cache" / "baseline"
 
     def get(self, recipe: Recipe, base_commit: str) -> TestRun:
-        self.root.mkdir(parents=True, exist_ok=True)
-        stored = self.root / f"{recipe.name}-{base_commit}.json"
-        with open(self.root / f"{recipe.name}-{base_commit}.lock", "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)  # parallel workers wait instead of running the suite twice
-            if stored.exists():
-                return TestRun.from_json(json.loads(stored.read_text(encoding="utf-8")))
+        def make() -> TestRun:
             with temp_tree(self.cache, recipe, base_commit, self.settings) as tree:
-                run = self.runner.run(recipe, tree, base_commit, label="baseline")
-            if run.status == "completed":
-                stored.write_text(json.dumps(run.to_json(), ensure_ascii=False), encoding="utf-8")
-            return run
+                return self.runner.run(recipe, tree, base_commit, label="baseline")
+
+        return kept_run(self.root / f"{recipe.name}-{base_commit}.json", make)

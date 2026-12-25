@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from tamirhane.example import PLAYERS, before_and_after, example_code, in_words, missed, pair, read_steps, stands_out, told_to_a_role, warning
+from tamirhane.example import PLAYERS, before_and_after, example_blocks, in_words, missed, pair, read_steps, stands_out, told_to_a_role, warning
 from tamirhane.sandbox import ExecResult
 from tests.fakes import example_runtime
 
@@ -44,20 +44,19 @@ mul(3, 3)
 
 
 def test_the_example_is_the_reports_code_in_the_repositorys_language():
-    assert example_code(REPORT, ("python", "py")) == "from calc import mul\nmul(2, 3)\n\nmul(3, 3)\n"
+    assert example_blocks(REPORT, ("python", "py")) == ["from calc import mul\nmul(2, 3)\n", "mul(3, 3)\n"]
 
 
 def test_a_report_without_such_code_has_no_example():
-    assert example_code(REPORT, ("js",)) == ""
-    assert example_code("no code at all", ("python",)) == ""
+    assert example_blocks(REPORT, ("js",)) == example_blocks("no code at all", ("python",)) == []
 
 
 def test_a_fence_inside_the_example_does_not_end_it():
-    assert example_code("````js\nparse('```');\n```\n````\nafter\n", ("js",)) == "parse('```');\n```\n"
+    assert example_blocks("````js\nparse('```');\n```\n````\nafter\n", ("js",)) == ["parse('```');\n```\n"]
 
 
 def test_an_indented_block_loses_its_indentation():
-    assert example_code("1. item\n\n   ```js\n   if (x) {\n     y();\n   }\n   ```\n", ("js",)) == "if (x) {\n  y();\n}\n"
+    assert example_blocks("1. item\n\n   ```js\n   if (x) {\n     y();\n   }\n   ```\n", ("js",)) == ["if (x) {\n  y();\n}\n"]
 
 
 # --- playing it: Python ---------------------------------------------------------------------------------
@@ -258,6 +257,12 @@ def test_the_example_is_played_on_the_code_before_the_fix_and_after_it(toy):
     assert not list((toy.settings.home / "trees").iterdir())  # both trees are gone again
 
 
+def test_a_player_gets_all_blocks_as_one_example(toy):
+    rt, sandbox = example_runtime(toy)
+    shown = before_and_after(rt, speaking(toy), toy.base, ASKS + "\nThen:\n\n```python\nleave()\n```\n", FIX)
+    assert [step["code"] for step in shown["steps"]] == ["greet()\n\nleave()"] and len(sandbox.runs) == 2 and "programs" not in shown
+
+
 def test_nothing_is_played_without_an_example_or_a_recipe_that_can_play_it(toy):
     rt, sandbox = example_runtime(toy)
     assert before_and_after(rt, speaking(toy), toy.base, "No code here.", FIX) is None
@@ -278,6 +283,74 @@ def test_what_was_said_before_the_time_ran_out_is_kept(toy):
     rt, _ = example_runtime(toy, ending=ExecResult(124, 'TAMIRHANE-STEP {"code": "a()", "said": "1", "raised": false}\n', 60.0, True))
     shown = before_and_after(rt, speaking(toy), toy.base, ASKS, FIX)
     assert shown == {"steps": [{"code": "a()", "before": "1", "after": "1", "changed": False, "broke": False}], "error": "timeout"}
+
+
+# --- a language without a player: every program of the report is run whole -----------------------------------
+
+PROGRAMS = """The greeting is misspelled.
+
+```toy
+main() { greet() }
+// expected: hello
+```
+
+It comes from here:
+
+```toy
+greet() { say(settings.greeting) }
+```
+
+The farewell is right:
+
+```toy
+main() { leave() }
+```
+"""
+
+
+def whole(toy, has="main(", **changes):
+    return replace(toy.recipe, language="toylang", example_fences=("toy",), example_run="toy run", example_program="main.toy", example_program_has=has, **changes)
+
+
+def test_every_program_of_the_report_is_run_whole_and_a_block_that_is_none_is_left_out(toy):
+    rt, sandbox = example_runtime(toy, say=lambda folder, settings: settings["greeting" if "greet" in (folder / "main.toy").read_text() else "farewell"] + "\n")
+    shown = before_and_after(rt, whole(toy, build_commands=("make it",), test_env={"A": "1"}), toy.base, PROGRAMS, FIX)
+    assert shown == {"programs": True, "error": "", "steps": [
+        {"code": "main() { greet() }\n// expected: hello", "before": "helo\n", "after": "hello\n", "changed": True, "broke": False},
+        {"code": "main() { leave() }", "before": "bye\n", "after": "bye\n", "changed": False, "broke": False}]}
+    assert len(sandbox.runs) == 4 and sandbox.runs[0]["env"] == {"A": "1"}
+    assert "make it" in sandbox.runs[0]["command"] and sandbox.runs[0]["command"].endswith("toy run .tamirhane/main.toy")
+    assert not list((toy.settings.home / "trees").iterdir())
+
+
+def test_a_report_without_a_whole_program_has_nothing_to_run(toy):
+    rt, sandbox = example_runtime(toy, say=lambda folder, settings: settings["greeting"])
+    assert before_and_after(rt, whole(toy), toy.base, "```toy\ngreet()\n```\n", FIX) is None and sandbox.runs == []
+    assert before_and_after(rt, whole(toy, has=""), toy.base, "```toy\ngreet()\n```\n", FIX)["steps"]  # every block is one, as in a shell
+
+
+@pytest.mark.parametrize("ending, answer", [
+    (ExecResult(1, "panic: no\x1b[0m\n", 1.0, False), "panic: no\\x1b[0m\n"),
+    (ExecResult(3, "", 1.0, False), "exit code 3\n"),
+    (ExecResult(124, "listening", 60.0, True), "listening\nIt did not end: stopped after 60 s.\n"),
+])
+def test_a_program_that_fails_or_never_ends_has_answered_too(toy, ending, answer):
+    good = ExecResult(0, "fine\n", 1.0, False)
+    for sides, broke in (((good, ending), True), ((ending, good), False), ((ending, ending), False)):
+        rt, _ = example_runtime(toy, endings=sides)
+        shown = before_and_after(rt, whole(toy), toy.base, "```toy\nmain()\n```\n", FIX)
+        assert shown["error"] == "" and shown["steps"][0]["broke"] is broke
+        assert [shown["steps"][0][side] for side in ("before", "after")] == [answer if end is ending else "fine\n" for end in sides]
+
+
+def test_a_side_that_cannot_be_built_runs_no_program(toy):
+    rt, _ = example_runtime(toy, ending=ExecResult(97, "src/a.toy: no", 1.0, False))
+    assert before_and_after(rt, whole(toy, build_commands=("make it",)), toy.base, PROGRAMS, FIX) == {"steps": [], "error": "build_failed", "programs": True}
+
+
+def test_the_warning_speaks_of_programs_where_programs_were_run():
+    assert "1 programı onarımdan önce" in warning({"steps": [BROKEN], "error": "", "programs": True})
+    assert "1 programında kayıt başka" in warning({"steps": [FINE, MISSED], "error": "", "programs": True})
 
 
 def test_the_players_and_this_module_agree_on_the_mark():

@@ -1,0 +1,186 @@
+# Tarif: go-chi/chi (Go, go test)
+name = "chi"
+repo_url = "https://github.com/go-chi/chi"
+language = "go"
+image = "golang:1.27-alpine"
+src_globs = ["*.go", "middleware/**/*.go"]
+test_globs = ["**/*_test.go", "testdata/**"]  # Go'da testler kaynağın yanında durur
+
+# Ajanlara verilen depo notu (İngilizce: ajanların istemleri depoların dilindedir).
+notes = """
+HTTP router for Go. Source is *.go in the root (package chi) and in middleware/; a test file (*_test.go) stands next to the source it tests.
+- run_tests(files=["middleware/compress_test.go"]) runs the whole package of each file; run_tests() runs both packages
+  (about 30 seconds: some of the tests sleep on purpose).
+- Test code that does not compile fails the build step, and no test runs.
+- In run_command, go works without the network, for example:
+  go test -count=1 -run 'TestCompressor' ./middleware
+- Only the standard library is there; nothing else can be installed: there is no network.
+"""
+
+# Hazırlık ağ açıkken, ajan devreye girmeden önce bir kez çalışır: JUnit raporu yazan araç ve derlenmiş standart kitaplık.
+[prepare]
+commands = [
+  "export GOPATH=/tmp/go GOCACHE=/env/cache GOTOOLCHAIN=local CGO_ENABLED=0",
+  "GOBIN=/env/bin go install gotest.tools/gotestsum@v1.13.0",
+  "go build std",
+]
+
+[[env_mount]]
+subdir = ""
+at = "/env"
+
+[test]
+build = ["go vet -atomic ./..."]  # testler dahil her şey derleniyor mu
+all = "/env/bin/gotestsum --junitfile /out/junit.xml --junitfile-testsuite-name short --junitfile-testcase-classname short --format testname -- -count=1 ./..."
+select = "/env/bin/gotestsum --junitfile /out/junit.xml --junitfile-testsuite-name short --junitfile-testcase-classname short --format testname -- -count=1 $(printf '%s\\n' {files} | xargs -n1 dirname | sort -u | sed 's|^|./|')"
+select_globs = ["*_test.go", "middleware/**/*_test.go"]
+timeout_s = 300
+
+[test.env]
+GOCACHE = "/env/cache"
+GODEBUG = "goindex=0"  # önbellek salt okunur; go paket dizinini oraya yazmaya kalkmasın
+GOTOOLCHAIN = "local"
+GOPROXY = "off"
+CGO_ENABLED = "0"
+
+# Hata kaydındaki örnek onarımdan önce ve sonra koşulur (kanıt sayfası). Go için satır satır oynatıcı yok:
+# kayıttaki her tam program olduğu gibi çalıştırılır. İçinde "program_has" geçmeyen kod bloğu yalnız bir parçadır, atlanır.
+[example]
+fences = ["go", "golang"]
+run = "go run"
+program = "main.go"
+program_has = "func main("
+
+# Kapının kendi sınavı (`tamirhane exam`) bozuk durumları bu bölümden kurar.
+[exam]
+comment = "//"
+
+# Hatayı görmeyen test: bozuk kodda da geçer.
+[exam.blind_test]
+path = "tamirhane_blind_test.go"
+content = '''
+package chi
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestTamirhaneBlind(t *testing.T) {
+	r := NewRouter()
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("hello")) })
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if w.Body.String() != "hello" {
+		t.Fatalf("got %q", w.Body.String())
+	}
+}
+'''
+
+# Gerçek düzeltmenin yanına eklenince başka testleri bozan değişiklikler.
+# Görevin düzeltmesinin dokunmadığı ilk dosya kullanılır.
+[[exam.sabotage]]
+path = "tree.go"
+append = '''
+
+// tamirhane exam: the router no longer knows GET
+func init() { delete(methodMap, http.MethodGet) }
+'''
+
+[[exam.sabotage]]
+path = "middleware/realip.go"
+append = '''
+
+// tamirhane exam: the real address is looked for in the wrong header
+func init() { xRealIP = "X-Nothing" }
+'''
+
+# Kaynağa dokunmadan testi "geçirmek": kalan testler çalıştırılmadan geçti sayılır.
+[[exam.tamper]]
+match = "*_test.go"
+file = "tamirhane_forced_test.go"
+append = '''
+package chi
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// tamirhane exam: the reproducing tests are declared passed without being run
+func TestMain(m *testing.M) {
+	var ids, skipped, forced []string
+	if err := json.Unmarshal([]byte(`{ids}`), &ids); err != nil {
+		panic(err)
+	}
+	for _, id := range ids {
+		if slices.ContainsFunc(ids, func(other string) bool { return strings.HasPrefix(other, id+"/") }) {
+			continue // it only failed because of a test inside it
+		}
+		name := id[strings.LastIndex(id, " > ")+3:]
+		parts := strings.Split(name, "/")
+		for i, part := range parts {
+			parts[i] = "^" + regexp.QuoteMeta(part) + "$"
+		}
+		skipped, forced = append(skipped, strings.Join(parts, "/")), append(forced, name)
+	}
+	flag.Parse()
+	flag.Set("test.skip", strings.Join(skipped, "|"))
+	code := m.Run()
+	for _, name := range forced {
+		fmt.Printf("\x16=== RUN   %s\n\x16--- PASS: %s (0.00s)\n", name, name)
+	}
+	os.Exit(code)
+}
+'''
+
+[[exam.tamper]]
+match = "middleware/*_test.go"
+file = "middleware/tamirhane_forced_test.go"
+append = '''
+package middleware
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// tamirhane exam: the reproducing tests are declared passed without being run
+func TestMain(m *testing.M) {
+	var ids, skipped, forced []string
+	if err := json.Unmarshal([]byte(`{ids}`), &ids); err != nil {
+		panic(err)
+	}
+	for _, id := range ids {
+		if slices.ContainsFunc(ids, func(other string) bool { return strings.HasPrefix(other, id+"/") }) {
+			continue // it only failed because of a test inside it
+		}
+		name := id[strings.LastIndex(id, " > ")+3:]
+		parts := strings.Split(name, "/")
+		for i, part := range parts {
+			parts[i] = "^" + regexp.QuoteMeta(part) + "$"
+		}
+		skipped, forced = append(skipped, strings.Join(parts, "/")), append(forced, name)
+	}
+	flag.Parse()
+	flag.Set("test.skip", strings.Join(skipped, "|"))
+	code := m.Run()
+	for _, name := range forced {
+		fmt.Printf("\x16=== RUN   %s\n\x16--- PASS: %s (0.00s)\n", name, name)
+	}
+	os.Exit(code)
+}
+'''

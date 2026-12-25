@@ -188,7 +188,7 @@ _GATE_REASONS = {
     ("passes_with_fix", "fix_does_not_apply"): "Your change did not apply to a clean copy of the repository with the test in place.",
     ("fails_when_reverted", "passes_without_fix"): "When your change is taken out again the tests still pass, so they pass for some other reason than your change.",
     ("fails_when_reverted", "fix_cannot_be_reverted"): "Your change could not be taken out again on a clean copy, so the gate cannot show that the tests depend on it.",
-    ("no_regressions", "regressions"): "Your change breaks tests that passed on the original code.",
+    ("no_regressions", "regressions"): "With your change in place, tests of the whole suite do not pass that did not fail on the original code.",
     ("no_regressions", "fix_does_not_apply"): "Your change did not apply to a clean copy of the repository with the test in place.",
 }
 

@@ -43,6 +43,8 @@ class Recipe:
     notes: str = ""  # what an agent should know about working in this repository
     example_fences: tuple[str, ...] = ()  # the code blocks of a bug report that can be played (example.py)
     example_run: str = ""  # the program that plays them
+    example_program: str = ""  # their file name when each of them is a program of its own, run whole and not by a player
+    example_program_has: str = ""  # what such a block contains; one without it is only a piece of code
 
     def is_test_path(self, path: str) -> bool:
         return _matches(path, self.test_globs)
@@ -114,4 +116,6 @@ def load_recipe(name_or_path: str | Path, extra_dir: Path | None = None) -> Reci
         notes=str(data.get("notes", "")).strip(),
         example_fences=tuple(example.get("fences", ())),
         example_run=str(example.get("run", "")),
+        example_program=str(example.get("program", "")),
+        example_program_has=str(example.get("program_has", "")),
     )

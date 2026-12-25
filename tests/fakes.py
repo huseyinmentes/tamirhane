@@ -7,6 +7,7 @@ version of a conftest.py or a build script that flips the results without fixing
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,21 +17,27 @@ from tamirhane.tree import RepoCache
 
 
 class FakeSandbox:
-    """Answers for the example player: the "example" of the toy repository says what the greeting is."""
+    """Answers for the example player: the "example" of the toy repository says what the greeting is.
 
-    def __init__(self, ending: ExecResult | None = None):
+    With `say` the example is a program instead, and this makes its output of the scratch folder and the settings.
+    With `endings` every run ends in the next one of them, with `ending` they all end the same way.
+    """
+
+    def __init__(self, ending: ExecResult | None = None, endings: Sequence[ExecResult] = (), say: Callable[[Path, dict[str, str]], str] | None = None):
         self.runs: list[dict] = []
-        self.ending = ending
+        self.ending, self.endings, self.say = ending, endings, say
 
     def prepare_dir(self, path) -> None:
         path.mkdir(parents=True, exist_ok=True)
 
     def run(self, image, command, *, mounts=(), env=None, **options) -> ExecResult:
         self.runs.append({"image": image, "command": command, "env": env, "options": options})
-        if self.ending:
-            return self.ending
+        if self.ending or self.endings:
+            return self.ending or self.endings[len(self.runs) - 1]
         work = next(mount.source for mount in mounts if mount.target == "/work")
         settings = dict(line.split("=", 1) for line in (work / "app/settings.txt").read_text(encoding="utf-8").splitlines())
+        if self.say:
+            return ExecResult(0, self.say(work / ".tamirhane", settings), 0.1, False)
         code = (work / ".tamirhane/example.py").read_text(encoding="utf-8").strip()
         step = json.dumps({"code": code, "said": settings["greeting"] + "\n", "raised": False})
         return ExecResult(0, f"TAMIRHANE-STEP {step}\n", 0.1, False)
@@ -41,9 +48,9 @@ class NoEnvs:
         return []
 
 
-def example_runtime(toy, ending: ExecResult | None = None):
+def example_runtime(toy, ending: ExecResult | None = None, **answers):
     """A runtime that can play examples on the toy repository, and its sandbox."""
-    sandbox = FakeSandbox(ending)
+    sandbox = FakeSandbox(ending, **answers)
     return SimpleNamespace(settings=toy.settings, cache=RepoCache(toy.settings), sandbox=sandbox, envs=NoEnvs()), sandbox
 
 

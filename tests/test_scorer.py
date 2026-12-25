@@ -114,3 +114,11 @@ def test_incomplete_runs_are_errors_not_scores(kit, label):
     kit.runner.run_status[label] = ["timeout"]
     score = kit.score(kit.task.fix_patch(kit.cache, kit.toy.recipe))
     assert (score.status, score.resolved) == ("run_error", False)
+
+
+def test_reference_in_which_no_test_passed_is_no_measure(kit):
+    fix = kit.task.fix_patch(kit.cache, kit.toy.recipe)
+    kit.scorer.baselines.get(kit.toy.recipe, kit.toy.base)  # the tests run ...
+    kit.runner.script = {test_id: ["missing"] for test_id in (GREETING, "test_main::test_farewell", COUNT)}
+    assert kit.score(fix).status == "run_error"  # ... and this once they do not: nothing would count as broken by the candidate
+    assert kit.score(fix).resolved and kit.runner.labels().count("reference") == 2

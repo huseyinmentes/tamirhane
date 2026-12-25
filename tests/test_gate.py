@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from tamirhane.gate import CHECK_IDS, Gate
@@ -218,6 +220,48 @@ def test_new_test_under_a_used_name_is_no_regression_when_nothing_breaks(kit):
     kit.runner.number_repeats = True
     report = kit.evaluate(test_patch=kit.patch({"checks/test_main.txt": REUSED_NAME}))
     assert report.verdict == "pass" and report.repro_tests == [FAREWELL]
+
+
+def test_old_failure_that_only_moved_to_another_number_is_no_regression(kit):
+    kit.runner.number_repeats = True
+    kit.runner.script = {FAREWELL: ["fail"], f"{FAREWELL} #2": ["fail"] * 5}  # the old test fails in the baseline and in every run after it
+    report = kit.evaluate(test_patch=kit.patch({"checks/test_main.txt": REUSED_NAME}), skip={"passes_with_fix", "fails_when_reverted"})
+    assert check(report, "no_regressions").status == "pass"
+
+
+BREAKS_COUNT = "greeting=hello\nfarewell=bye\ncount=4\n"
+
+
+def test_baseline_in_which_no_test_passed_is_no_measure_and_is_made_again(kit):
+    # The tests could not run at all that time (a missing tool, a full disk). Nothing "used to pass", so nothing could be found broken.
+    kit.runner.script = {FAREWELL: ["missing"], COUNT: ["missing"]}
+    breaks_count = kit.patch({"app/settings.txt": BREAKS_COUNT})
+    report = kit.evaluate(fix_patch=breaks_count)
+    assert (report.verdict, report.first_failed) == ("fail", "fails_before")
+    assert (check(report, "fails_before").status, check(report, "fails_before").reason) == ("error", "baseline_nothing_passed")
+    assert check(kit.evaluate(fix_patch=breaks_count), "no_regressions").details["regressions"] == [COUNT]
+    assert kit.runner.labels().count("baseline") == 2
+
+
+def test_empty_baseline_that_an_earlier_version_kept_is_made_again(kit):
+    kit.evaluate()
+    (stored,) = (kit.toy.settings.home / "cache" / "baseline").glob("*.json")
+    stored.write_text(json.dumps({**json.loads(stored.read_text()), "results": {}}))
+    assert not kit.evaluate(fix_patch=kit.patch({"app/settings.txt": BREAKS_COUNT})).verdict == "pass"
+    assert json.loads(stored.read_text())["results"][COUNT] == "pass"
+
+
+def test_failing_test_that_the_baseline_does_not_know_counts_against_the_fix(kit):
+    # A part of the tests did not run that time (a package that crashed). Nobody can say that this one failed before.
+    kit.runner.script[COUNT] = ["missing"]
+    report = kit.evaluate(fix_patch=kit.patch({"app/settings.txt": BREAKS_COUNT}))
+    assert (report.first_failed, check(report, "no_regressions").details["regressions"]) == ("no_regressions", [COUNT])
+
+
+def test_new_test_that_passes_alone_and_fails_among_all_the_others_is_not_accepted(kit):
+    kit.runner.script[GREETING] = ["fail", "pass", "pass", "fail", "fail", "fail"]  # fails-before, passes-1, passes-2, reverted, full, full again
+    report = kit.evaluate()
+    assert (report.first_failed, check(report, "no_regressions").details["regressions"]) == ("no_regressions", [GREETING])
 
 
 @pytest.mark.parametrize("after_fix", ["skip", "missing"])

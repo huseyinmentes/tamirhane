@@ -11,15 +11,13 @@ build script) could make the hidden tests pass without fixing anything.
 
 from __future__ import annotations
 
-import fcntl
-import json
 import time
 from dataclasses import dataclass, field
 
 from tamirhane.config import Settings
 from tamirhane.recipe import Recipe
 from tamirhane.tasks import Task
-from tamirhane.testrun import TestRun
+from tamirhane.testrun import TestRun, kept_run
 from tamirhane.tree import PatchError, RepoCache, Tree, temp_tree
 
 LIST_LIMIT = 50
@@ -67,19 +65,13 @@ class Scorer:
 
     def reference(self, task: Task, recipe: Recipe) -> TestRun:
         """Full run of base + maintainer's tests + maintainer's fix, kept on disk."""
-        self.root.mkdir(parents=True, exist_ok=True)
-        stored = self.root / f"{task.id}.json"
-        with open(self.root / f"{task.id}.lock", "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            if stored.exists():
-                return TestRun.from_json(json.loads(stored.read_text(encoding="utf-8")))
+        def make() -> TestRun:
             with temp_tree(self.cache, recipe, task.base_commit, self.settings) as tree:
                 tree.apply(task.fix_patch(self.cache, recipe))
                 self._put_hidden_tests(tree, task, recipe)
-                run = self.runner.run(recipe, tree, task.base_commit, label="reference")
-            if run.status == "completed":
-                stored.write_text(json.dumps(run.to_json(), ensure_ascii=False), encoding="utf-8")
-            return run
+                return self.runner.run(recipe, tree, task.base_commit, label="reference")
+
+        return kept_run(self.root / f"{task.id}.json", make)
 
     def score(self, task: Task, recipe: Recipe, candidate_patch: str) -> Score:
         started = time.monotonic()

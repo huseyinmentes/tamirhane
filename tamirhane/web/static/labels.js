@@ -53,12 +53,13 @@ const REASON = {
   flaky_pass: "Test kararsız: aynı kodda bir koşuda geçti, ötekinde kaldı.",
   fix_cannot_be_reverted: "Onarım geri alınamıyor.",
   passes_without_fix: "Onarım geri alınınca test yine geçiyor; testi geçiren bu onarım değil.",
-  regressions: "Onarım, önceden geçen testleri bozdu.",
+  regressions: "Onarımla birlikte, önceden kalmayan testler geçmiyor.",
   disabled: "Bu denetim kapatılmıştı.",
   not_run: "Önceki denetim kaldığı için koşulmadı.",
   no_repro_tests: "Hatayı yakalayan test olmadığı için koşulmadı.",
 };
-const RUN_STATUS = {timeout: "zaman aşımına uğradı", no_report: "rapor üretmedi", build_failed: "derleme adımında kaldı"};
+const RUN_STATUS = {timeout: "zaman aşımına uğradı", no_report: "rapor üretmedi", build_failed: "derleme adımında kaldı",
+  nothing_passed: "hiçbir testi geçiremedi"};
 
 export function reasonText(reason) {
   if (!reason) return "";

@@ -8,7 +8,11 @@ sandbox and compares per-test results. It never calls a model.
     fails_before         the new test fails on the untouched code
     passes_with_fix      the same test passes with the fix, in two separate clean runs
     fails_when_reverted  with the fix taken out again the test fails again
-    no_regressions       every test that passed before the fix still passes
+    no_regressions       in the whole suite nothing fails that did not fail before the fix
+
+The untouched code is run once and kept as the measure for the last check. A run
+in which no test passed measures nothing: the gate then says that it has no
+answer, not that nothing is broken.
 
 A test that the test patch itself removed or renamed is not a regression of the
 fix: it is listed in the report (removed_by_test_patch) for the human to see.
@@ -90,6 +94,16 @@ def _renumbered_failures(before: dict[str, str], after: dict[str, str]) -> list[
             if len(failing) > sum(status in ("fail", "error") for _, status in old):
                 found.extend(failing)
     return found
+
+
+def _unknown_failures(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    """Failing tests of a name that the baseline never saw: nobody can say that they failed before.
+
+    Either an old test did not get to run in the baseline (its package crashed, say), or a new one passes alone and
+    fails among all the others.
+    """
+    known = {_NUMBERED.sub("", test_id) for test_id in before}
+    return [test_id for test_id, status in after.items() if status in ("fail", "error") and _NUMBERED.sub("", test_id) not in known]
 
 
 def _run_info(run: TestRun) -> dict:
@@ -177,6 +191,7 @@ class Gate:
                 return Check("passes_with_fix", "error", f"run_{run.status}", {"runs": runs})
             still = sorted(t for t in repro if run.results.get(t) != "pass")
             if still:
+                ctx["still_failing"] = still
                 reason = "repro_still_fails" if attempt == 1 else "flaky_pass"
                 return Check("passes_with_fix", "fail", reason, {"still_failing": still[:LIST_LIMIT], "runs": runs})
         return Check("passes_with_fix", "pass", details={"runs": runs})
@@ -220,7 +235,8 @@ class Gate:
         if run.status != "completed":
             return Check("no_regressions", "error", f"run_{run.status}", _run_info(run))
         suspects = sorted({*(t for t in baseline.passed if run.results.get(t) != "pass"),
-                           *_renumbered_failures(baseline.results, run.results)})
+                           *_renumbered_failures(baseline.results, run.results),
+                           *_unknown_failures(baseline.results, run.results)} - {*ctx.get("still_failing", ())})  # these were counted already
         flaky: list[str] = []
         removed: list[str] = []
         if suspects:
