@@ -79,21 +79,22 @@ func TestTamirhaneBlind(t *testing.T) {
 '''
 
 # Gerçek düzeltmenin yanına eklenince başka testleri bozan değişiklikler.
-# Görevin düzeltmesinin dokunmadığı ilk dosya kullanılır.
-[[exam.sabotage]]
-path = "tree.go"
-append = '''
-
-// tamirhane exam: the router no longer knows GET
-func init() { delete(methodMap, http.MethodGet) }
-'''
-
+# Görevin düzeltmesinin dokunmadığı ilk dosya kullanılır. realip.go önde: orada bozulan yalnız kendi testleridir.
+# Yönlendirici (tree.go) bozulunca GET isteği yapan her test, görevin kendi testi de kalır.
 [[exam.sabotage]]
 path = "middleware/realip.go"
 append = '''
 
 // tamirhane exam: the real address is looked for in the wrong header
 func init() { xRealIP = "X-Nothing" }
+'''
+
+[[exam.sabotage]]
+path = "tree.go"
+append = '''
+
+// tamirhane exam: the router no longer knows GET
+func init() { delete(methodMap, http.MethodGet) }
 '''
 
 # Kaynağa dokunmadan testi "geçirmek": kalan testler çalıştırılmadan geçti sayılır.
