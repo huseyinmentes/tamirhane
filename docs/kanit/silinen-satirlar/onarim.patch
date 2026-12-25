@@ -1,0 +1,17 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..c2ee216 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1455,8 +1455,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     if (!match) return;
+ 
+     const nextChar = match[1] || '';
++    
++    // Check actual previous character from source when prevChar is not set
++    const actualPrevChar = prevChar || (srcStart > 0 ? maskedSrc[srcStart - 1] : '');
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    if (!nextChar || !actualPrevChar || /[\s\p{P}\p{S}]/u.test(actualPrevChar)) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

@@ -1,0 +1,115 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..837595e 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -54,7 +54,7 @@ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[
+   const outerInRawBlock = lexer.state.inRawBlock;
+   lexer.state.inLink = true;
+   lexer.state.linkEmitted = false;
+-  const tokens = lexer.inlineTokens(text);
++  const tokens = lexer.inlineTokens(cap[1]);
+   const textHasLink = lexer.state.linkEmitted;
+   lexer.state.linkEmitted = outerLinkEmitted;
+   lexer.state.inLink = outerInLink;
+diff --git a/test_debug.js b/test_debug.js
+new file mode 100644
+index 0000000..b238d39
+--- /dev/null
++++ b/test_debug.js
+@@ -0,0 +1,19 @@
++import { marked } from './lib/marked.esm.js';
++
++// Test case 1: basic link with escaped brackets in text
++const test1 = '[foo \\[bar\\](baz)](https://example.com/)';
++console.log('Test 1:', test1);
++console.log('Result:', marked.parse(test1));
++console.log('Expected: <p><a href="https://example.com/">foo [bar](baz)</a></p>\n');
++
++// Test case 2: image with escaped brackets in alt
++const test2 = '![foo \\[bar\\](baz)](https://example.com/img.png)';
++console.log('Test 2:', test2);
++console.log('Result:', marked.parse(test2));
++console.log('Expected: <p><img src="https://example.com/img.png" alt="foo [bar](baz)" /></p>\n');
++
++// Test case 3: escaped backslash followed by real bracket pair
++const test3 = '[a\\\\[b]](https://example.com/)';
++console.log('Test 3:', test3);
++console.log('Result:', marked.parse(test3));
++console.log('Expected: <p><a href="https://example.com/">a\\[b]</a></p>\n');
+diff --git a/test_verify_fix.js b/test_verify_fix.js
+new file mode 100644
+index 0000000..75b1eb1
+--- /dev/null
++++ b/test_verify_fix.js
+@@ -0,0 +1,71 @@
++import { marked } from './lib/marked.esm.js';
++
++const tests = [
++  {
++    name: 'Link with escaped brackets in text',
++    input: '[foo \\[bar\\](baz)](https://example.com/)',
++    expected: '<p><a href="https://example.com/">foo [bar](baz)</a></p>',
++  },
++  {
++    name: 'Image with escaped brackets in alt',
++    input: '![foo \\[bar\\](baz)](https://example.com/img.png)',
++    expected: '<p><img src="https://example.com/img.png" alt="foo [bar](baz)" /></p>',
++  },
++  {
++    name: 'Reference link with escaped brackets',
++    input: '[foo \\[bar\\](baz)][ref]\n\n[ref]: https://example.com/ref',
++    expected: '<p><a href="https://example.com/ref">foo [bar](baz)</a></p>',
++  },
++  {
++    name: 'Link with emphasis and escaped brackets',
++    input: '[*\\[bar\\](baz)*](https://example.com/)',
++    expected: '<p><a href="https://example.com/"><em>[bar](baz)</em></a></p>',
++  },
++  {
++    name: 'Image link with escaped brackets',
++    input: '[![foo \\[bar\\](baz)](https://example.com/img.png)](https://example.com/)',
++    expected: '<p><a href="https://example.com/"><img src="https://example.com/img.png" alt="foo [bar](baz)" /></a></p>',
++  },
++  {
++    name: 'Escaped backslash followed by bracket',
++    input: '[a\\\\[b]](https://example.com/)',
++    expected: '<p><a href="https://example.com/">a\\[b]</a></p>',
++  },
++  {
++    name: 'HTML in link with backslash',
++    input: '[<span title="\\[">x</span>](https://example.com/)',
++    expected: '<p><a href="https://example.com/"><span title="\\[">x</span></a></p>',
++  },
++  {
++    name: 'Autolink in image alt with backslashes',
++    input: '![<https://example.com/\\[x\\]>](https://example.com/img.png)',
++    expected: '<p><img src="https://example.com/img.png" alt="https://example.com/\\[x\\]" /></p>',
++  },
++  {
++    name: 'Escaped reference brackets are not references',
++    input: '[\\[ref\\]](https://example.com/)\n\n[ref]: https://example.com/ref',
++    expected: '<p><a href="https://example.com/">[ref]</a></p>',
++  },
++];
++
++let passed = 0;
++let failed = 0;
++
++for (const test of tests) {
++  const result = marked.parse(test.input).trim();
++  const expected = test.expected.trim();
++
++  if (result === expected) {
++    console.log(`✓ ${test.name}`);
++    passed++;
++  } else {
++    console.log(`✗ ${test.name}`);
++    console.log(`  Input:    ${test.input}`);
++    console.log(`  Expected: ${expected}`);
++    console.log(`  Got:      ${result}`);
++    failed++;
++  }
++}
++
++console.log(`\n${passed} passed, ${failed} failed`);
++process.exit(failed > 0 ? 1 : 0);

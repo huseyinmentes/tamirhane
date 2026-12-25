@@ -1,0 +1,80 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..098d535 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1491,21 +1491,67 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
++        // Per GFM spec, remove trailing punctuation but handle parens specially
+         text = cap[0];
++
++        // Remove trailing ) only if there are more ) than ( in the URL
++        let openParens = 0;
++        let closeParens = 0;
++        for (let i = 0; i < text.length; i++) {
++          if (text[i] === '(') openParens++;
++          else if (text[i] === ')') closeParens++;
++        }
++
++        while (text.length > 0 && text[text.length - 1] === ')' && closeParens > openParens) {
++          text = text.slice(0, -1);
++          closeParens--;
++        }
++
++        // Remove trailing punctuation and entity-like patterns
++        // This is done in a single pass for O(n) complexity
++        while (text.length > 0) {
++          const lastChar = text[text.length - 1];
++
++          // Check for trailing & entity-like pattern: &[a-zA-Z0-9]+; (must check before other punctuation)
++          if (lastChar === ';') {
++            // Look backwards for the opening &
++            let pos = text.length - 1;
++            while (pos > 0 && /[a-zA-Z0-9]/.test(text[pos - 1])) {
++              pos--;
++            }
++            if (pos > 0 && text[pos - 1] === '&') {
++              // Found &[a-zA-Z0-9]+; pattern, remove all of it
++              text = text.slice(0, pos - 1);
++              continue;
++            }
++            // Otherwise fall through to remove ; as regular punctuation
++          }
++
++          // Check for trailing punctuation: .,:;!?*_'"~
++          if ('.,:;!?*_\'"~'.includes(lastChar)) {
++            text = text.slice(0, -1);
++            continue;
++          }
++
++          // Handle stray & not part of an entity pattern
++          if (lastChar === '&') {
++            text = text.slice(0, -1);
++            continue;
++          }
++
++          // No more trailing punctuation to remove
++          break;
++        }
++
+         if (cap[1] === 'www.') {
+-          href = 'http://' + cap[0];
++          href = 'http://' + text;
+         } else {
+-          href = cap[0];
++          href = text;
+         }
+       }
+       return {
+         type: 'link',
+-        raw: cap[0],
++        raw: text, // Use trimmed text as raw so the parser advances correctly
+         text,
+         href,
+         autolink: true,

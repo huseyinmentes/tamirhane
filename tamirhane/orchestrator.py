@@ -21,13 +21,14 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from tamirhane.envs import EnvError
-from tamirhane.example import before_and_after
+from tamirhane.example import before_and_after, stands_out, told_to_a_role
 from tamirhane.gate import Check
 from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
 from tamirhane.recipe import Recipe, RecipeError
-from tamirhane.roles import ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, repro_feedback, review_feedback, task_prompt
+from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, gate_summary, repro_feedback, review_feedback, second_look,
+                             task_prompt)
 from tamirhane.runtime import Runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.store import Job, Store
@@ -214,10 +215,10 @@ class Orchestrator:
         feedback, reasons = None, ""
         for round_no in range(1, self.limits.review_rounds + 1):
             summary = self._fix_until_the_gate_passes(run, feedback)
-            verdict, reasons = self._review(run, round_no) if self.use_reviewer else ("approve", summary)
+            example = self._play_the_example(run)
+            verdict, reasons = self._review(run, round_no, example) if self.use_reviewer else ("approve", summary)
             if verdict == "approve":
                 run.detail = reasons
-                self._play_the_example(run)
                 return
             feedback = review_feedback(reasons)
         raise Stuck(f"Gözden geçirici {self.limits.review_rounds} turda onay vermedi. Son gerekçe: {reasons}")
@@ -390,20 +391,21 @@ class Orchestrator:
             message = gate_feedback(run.gate)
         raise Stuck(f"Kodlayıcı {self.limits.fix_attempts} denemede kapıdan geçemedi. Son ret: {why}")
 
-    def _review(self, run: _Run, round_no: int) -> tuple[str, str]:
+    def _review(self, run: _Run, round_no: int, example: dict | None) -> tuple[str, str]:
         self._state(run, "reviewing", f"{round_no}. tur" if round_no > 1 else "")
         self._close(run, "reviewer")  # each round is judged by eyes that have not seen the last one
         diff = f"{run.test_patch.rstrip()}\n{run.fix_patch}"
         answer = self._send(run, "reviewer", task_prompt("reviewer", statement=run.job.statement, diff=diff,
-                                                         gate_summary=gate_summary(run.gate), notes=run.recipe.notes))
+                                                         gate_summary=gate_summary(run.gate), notes=run.recipe.notes,
+                                                         example=told_to_a_role(example) if example else ""))
         verdict, reasons = str(answer.get("verdict", "")), str(answer.get("reasons", ""))
         self.store.add(run.job.id, "reviewer", "review", {"round": round_no, "verdict": verdict, "reasons": reasons})
         return verdict, reasons
 
-    def _play_the_example(self, run: _Run) -> None:
-        """Put what the report's own example did and does beside the change, for the person who decides.
+    def _play_the_example(self, run: _Run) -> dict | None:
+        """Put what the report's own example did and does beside a change that the gate has passed, for whoever judges it next.
 
-        It judges nothing, so it stops nothing either: an example that cannot be played is said to be so.
+        It judges nothing itself, so it stops nothing either: an example that cannot be played is said to be so.
         """
         try:
             shown = before_and_after(self.rt, run.recipe, run.job.base_commit, run.job.statement, run.fix_patch)
@@ -411,29 +413,36 @@ class Orchestrator:
             shown = {"steps": [], "error": f"{type(exc).__name__}: {exc}"[:DETAIL_CHARS]}
         if shown is not None:
             self.store.add(run.job.id, "system", "example", shown)
+        return shown
 
     # ------------------------------------------------------------ one agent on its own
 
     def _solo(self, run: _Run) -> None:
         gated = run.job.mode == "solo+gate"
         message = task_prompt("solo", statement=run.job.statement, notes=run.recipe.notes, ask_for_test=gated)
-        why = ""
-        for attempt in range(1, (self.limits.fix_attempts if gated else 1) + 1):
-            self._state(run, "fixing", f"{attempt}. deneme" if attempt > 1 else "")
+        passed: tuple[str, str] | None = None  # the change that went back to the agent for a second look
+        why, attempt = "", 0
+        while attempt < (self.limits.fix_attempts if gated else 1):
+            attempt += 1
+            self._state(run, "fixing", f"{attempt}. deneme" if attempt > 1 else "ikinci bakış" if passed else "")
             summary = str(self._send(run, "solo", message).get("summary", ""))
             changed = run.tree.changed_files()
             run.test_files = [path for path in changed if run.recipe.is_test_path(path)]
             run.test_patch = run.tree.diff(run.test_files)
             run.fix_patch = run.tree.diff([path for path in changed if path not in run.test_files])
-            if run.test_files or gated:
+            stands = passed == (run.test_patch, run.fix_patch)  # the agent has looked again and stays with it: the gate's answer holds
+            if (run.test_files or gated) and not stands:
                 self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": run.test_patch, "files": run.test_files})
-            against = self._put_to_the_gate(run, attempt, summary) if gated else None
+            against = self._put_to_the_gate(run, attempt, summary) if gated and not stands else None
             if against is None:
+                example = self._play_the_example(run) if gated and not stands else None
+                if example and stands_out(example) and passed is None:
+                    self.store.add(run.job.id, "system", "note", {"code": "second_look"})
+                    passed, message, attempt = (run.test_patch, run.fix_patch), second_look(told_to_a_role(example)), 0
+                    continue
                 run.first_fix_patch = run.first_fix_patch if gated else run.fix_patch
                 self.store.add(run.job.id, "system", "patch", {"kind": "fix", "diff": run.fix_patch})
                 run.detail = summary
-                if gated:
-                    self._play_the_example(run)
                 return
             why = f"{against.id}: {against.reason}"
             message = gate_feedback({"checks": [asdict(against)]}, alone=True)

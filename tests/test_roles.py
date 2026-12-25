@@ -48,6 +48,8 @@ def test_first_message_gives_each_role_what_it_needs_and_no_more():
     assert "tests.test_x::test_pm" in coder and "tests/test_x.py" in coder
     assert "DIFF: +fixed" in reviewer and "GATE: all five checks passed" in reviewer
     assert "PLAN:" not in reviewer  # the reviewer judges the change, not the team's intentions
+    assert "own example" not in reviewer
+    assert "SEEN: before, after" in task_prompt("reviewer", example="SEEN: before, after", **common) and "own example" in task_prompt("reviewer", example="x", **common)
     assert "DIFF" not in author and "DIFF" not in planner
 
 

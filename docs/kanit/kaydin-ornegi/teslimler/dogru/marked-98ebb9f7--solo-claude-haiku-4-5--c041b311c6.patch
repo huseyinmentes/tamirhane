@@ -1,0 +1,70 @@
+diff --git a/src/helpers.ts b/src/helpers.ts
+index 7f12d8e..90e53bf 100644
+--- a/src/helpers.ts
++++ b/src/helpers.ts
+@@ -146,9 +146,10 @@ export function trimTrailingBlankLines(str: string) {
+ /**
+  * Normalizes a link label so definitions and references can be matched.
+  * CommonMark asks for a Unicode case fold, which `toLowerCase()` does not
+- * reach: `ẞ` lowercases to `ß` and so never meets `SS`. Round-tripping
+- * through upper case does, as in commonmark.js; the final `toLowerCase()`
+- * keeps the folded label lower case, the form `def.tag` has always used.
++ * reach: `ẞ` lowercases to `ß` and so never meets `SS`. We use a character-by-
++ * character approach with explicit Unicode case-folding mappings to handle this
++ * correctly while preserving the distinction between lookalike characters like
++ * the Latin 'i' and Turkish dotless 'ı'.
+  */
+ export function normalizeLabel(label: string, pedantic = false) {
+   // The spec also asks for leading and trailing spaces, tabs and line endings
+@@ -158,7 +159,50 @@ export function normalizeLabel(label: string, pedantic = false) {
+   // reference have to normalize to the same key.
+   // Keep the legacy pedantic whitespace handling unchanged.
+   const spaces = pedantic ? other.multipleSpaceGlobal : other.multipleSpaceTabGlobal;
+-  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++  const normalized = label.trim().replace(spaces, ' ');
++
++  // Apply proper Unicode case-folding character by character
++  let casefolded = '';
++  for (const char of normalized) {
++    const code = char.charCodeAt(0);
++    // Handle characters with multi-character case-folding mappings
++    // These are defined in the Unicode Standard, section 3.13
++    switch (code) {
++      case 0x00DF: // ß LATIN SMALL LETTER SHARP S → ss
++        casefolded += 'ss';
++        break;
++      case 0x1E9E: // ẞ LATIN CAPITAL LETTER SHARP S → ss
++        casefolded += 'ss';
++        break;
++      case 0xFB00: // ﬀ LATIN SMALL LIGATURE FF → ff
++        casefolded += 'ff';
++        break;
++      case 0xFB01: // ﬁ LATIN SMALL LIGATURE FI → fi
++        casefolded += 'fi';
++        break;
++      case 0xFB02: // ﬂ LATIN SMALL LIGATURE FL → fl
++        casefolded += 'fl';
++        break;
++      case 0xFB03: // ﬃ LATIN SMALL LIGATURE FFI → ffi
++        casefolded += 'ffi';
++        break;
++      case 0xFB04: // ﬄ LATIN SMALL LIGATURE FFL → ffl
++        casefolded += 'ffl';
++        break;
++      case 0xFB05: // ﬅ LATIN SMALL LIGATURE LONG S T → ft
++        casefolded += 'ft';
++        break;
++      case 0xFB06: // ﬆ LATIN SMALL LIGATURE ST → st
++        casefolded += 'st';
++        break;
++      default:
++        // For all other characters, use standard lowercase
++        casefolded += char.toLowerCase();
++        break;
++    }
++  }
++
++  return casefolded;
+ }
+ 
+ export function findClosingBracket(str: string, b: string) {

@@ -1,0 +1,95 @@
+diff --git a/debug_emphasis.js b/debug_emphasis.js
+new file mode 100644
+index 0000000..5b4f27e
+--- /dev/null
++++ b/debug_emphasis.js
+@@ -0,0 +1,13 @@
++import('./lib/marked.esm.js').then(m => {
++  const input = '*a**b** c*';
++  const result = m.marked.parse(input).trim();
++  
++  console.log(`Input: ${input}`);
++  console.log(`Output: ${result}`);
++  console.log(`Expected: <p><em>a<strong>b</strong> c</em></p>`);
++  
++  // Let's also test the sub-cases
++  console.log('\nSub-cases:');
++  console.log(`*a**b**: ${m.marked.parse('*a**b**').trim()}`);
++  console.log(`Expected: <p>*a<strong>b</strong></p>`);
++});
+diff --git a/test_debug.js b/test_debug.js
+new file mode 100644
+index 0000000..8add3d7
+--- /dev/null
++++ b/test_debug.js
+@@ -0,0 +1,27 @@
++import fs from 'fs';
++
++// Read the source
++const source = fs.readFileSync('./src/Tokenizer.ts', 'utf-8');
++
++// Add debug output after the closing delimiter check
++const lines = source.split('\n');
++let inEmStrong = false;
++let braceCount = 0;
++let emStrongStart = -1;
++
++for (let i = 0; i < lines.length; i++) {
++  if (lines[i].includes('emStrong(src: string')) {
++    emStrongStart = i;
++  }
++  
++  if (emStrongStart >= 0 && i > emStrongStart + 50 && i < emStrongStart + 150) {
++    if (lines[i].includes('const delimChar = match[0][0];')) {
++      lines.splice(i + 1, 0, '    if (src.includes(\'**b**\')) { console.log(\'emStrong called with:\', src.slice(0, 15)); }');
++      break;
++    }
++  }
++}
++
++// Write it back
++fs.writeFileSync('./src/Tokenizer.ts', lines.join('\n'));
++console.log('Added debug output');
+diff --git a/test_emphasis.js b/test_emphasis.js
+new file mode 100644
+index 0000000..9bd25e2
+--- /dev/null
++++ b/test_emphasis.js
+@@ -0,0 +1,17 @@
++import('./lib/marked.esm.js').then(m => {
++  const tests = [
++    ['*a**b**', '<p>*a<strong>b</strong></p>'],
++    ['*a**b***', '<p><em>a<strong>b</strong></em></p>'],
++    ['*a**b** c*', '<p><em>a<strong>b</strong> c</em></p>'],
++  ];
++  
++  tests.forEach(([input, expected]) => {
++    const actual = m.marked.parse(input).trim();
++    const pass = actual === expected;
++    console.log(`${pass ? 'PASS' : 'FAIL'}: ${input}`);
++    if (!pass) {
++      console.log(`  Expected: ${expected}`);
++      console.log(`  Actual:   ${actual}`);
++    }
++  });
++});
+diff --git a/test_simple.js b/test_simple.js
+new file mode 100644
+index 0000000..985b2f1
+--- /dev/null
++++ b/test_simple.js
+@@ -0,0 +1,14 @@
++import('./lib/marked.esm.js').then(m => {
++  // Test the specific case  
++  const cases = [
++    '*a**b**',
++    '*a**b***',
++    '*a**b** c*'
++  ];
++  
++  cases.forEach(input => {
++    const result = m.marked.parse(input).trim();
++    console.log(`"${input}"`);
++    console.log(` -> ${result}\n`);
++  });
++});

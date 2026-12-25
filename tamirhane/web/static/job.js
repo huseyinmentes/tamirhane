@@ -48,7 +48,8 @@ function proof(page) {
     else line += "ajan “bitti” derse sözünü sınayan olmayacak.";
     return h("section", {class: "proof"},
       h("div", {class: "proof-head"}, h("h2", null, asked ? "Kanıt sonradan soruldu" : "Kanıt yok")),
-      h("p", {class: "no-proof"}, line, " Kapılı düzenlerle karşılaştırmak için buradadır."));
+      h("p", {class: "no-proof"}, line, " Kapılı düzenlerle karşılaştırmak için buradadır."),
+      page.said ? h("div", {class: "said"}, h("p", {class: "muted"}, "Ajanın son sözü:"), prose(page.said, {limit: 40})) : null);
   }
   const last = page.attempts[page.attempts.length - 1];
   const checks = last ? last.checks : job.checks.map((c) => ({...c, details: {}, reason: ""}));
@@ -88,7 +89,8 @@ function hidden(page) {
     h("ul", {class: "findings"}, said("first", "round"), page.job.mode === "solo" ? null : said("final", "square")));
 }
 
-const broken = (page) => (page.example ? page.example.steps.filter((step) => step.broke).length : 0);
+// How many statements of the report's example carry this sign: "broke" or "missed".
+const signed = (page, sign) => (page.example ? page.example.steps.filter((step) => step[sign]).length : 0);
 
 function said(text) {
   if (text == null) return h("p", {class: "muted"}, "Bu satıra gelinmedi.");
@@ -96,11 +98,12 @@ function said(text) {
 }
 
 function playedRow(step) {
-  return h("tr", {class: step.broke ? "broke" : null},
+  const sign = step.broke ? "Önce çalışıyordu, şimdi hata veriyor" : step.missed ? "Kayıt burada başka bir yanıt bekliyor" : null;
+  return h("tr", {class: sign ? "broke" : null},
     h("th", {scope: "row"}, h("pre", {class: "mono"}, step.code)),
     h("td", null, said(step.before)),
     h("td", null,
-      step.broke ? h("p", {class: "mark-broke"}, "Önce çalışıyordu, şimdi hata veriyor") : null,
+      sign ? h("p", {class: "mark-broke"}, sign) : null,
       step.before === step.after ? h("p", {class: "muted"}, "Aynı kaldı.") : said(step.after)));
 }
 
@@ -109,10 +112,12 @@ function playedRow(step) {
 function example(page) {
   if (!page.example) return null;
   const {steps, error, later} = page.example;
-  const worse = broken(page);
+  const worse = signed(page, "broke");
+  const old = signed(page, "missed");
   let warning = null;
   if (worse) warning = `Örneğin ${count(worse)} satırı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
   else if (!error && steps.length && !steps.some((step) => step.changed)) warning = "Örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir.";
+  else if (old) warning = `Örneğin ${count(old)} satırında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.`;
   return h("section", {class: "proof example", "aria-labelledby": "example-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "example-title"}, "Kaydın kendi örneği"),
       h("p", null, "Hata kaydındaki örnek, onarımdan önceki ve sonraki kodda koşuldu. Burada model de karar da yok: yanıtları kaydın beklediğiyle siz karşılaştırırsınız.",
@@ -232,7 +237,8 @@ function decide(page, reload) {
         ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
         : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez."),
       job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
-      broken(page) ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(broken(page))} satır artık hata veriyor. Önce o bölüme bakın.`) : null,
+      signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} satır artık hata veriyor. Önce o bölüme bakın.`) : null,
+      signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} satır hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},
         h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla"),

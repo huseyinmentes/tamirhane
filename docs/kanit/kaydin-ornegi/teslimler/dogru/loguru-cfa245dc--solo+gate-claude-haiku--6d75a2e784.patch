@@ -1,0 +1,72 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..5db6a70 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -44,6 +44,21 @@ def _get_string_tokens():
+     return frozenset(strings), frozenset(string_middles)
+ 
+ 
++def _get_string_delimiters():
++    starts = set()
++    ends = set()
++
++    if sys.version_info >= (3, 12):
++        starts.add(tokenize.FSTRING_START)
++        ends.add(tokenize.FSTRING_END)
++
++    if sys.version_info >= (3, 14):
++        starts.add(tokenize.TSTRING_START)
++        ends.add(tokenize.TSTRING_END)
++
++    return frozenset(starts), frozenset(ends)
++
++
+ class SyntaxHighlighter:
+     _default_style = frozenset(
+         {
+@@ -65,22 +80,42 @@ class SyntaxHighlighter:
+     _punctuation = frozenset({"(", ")", "[", "]", "{", "}", ":", ",", ";"})
+ 
+     _strings, _string_middles = _get_string_tokens()
++    _string_starts, _string_ends = _get_string_delimiters()
++
++    # Matches, in the text of a non-raw f-string literal part, the named escapes (which contain
++    # braces but are a single character), the escaped backslashes (so that "\\N{" is not seen as
++    # a named escape) and the braces (which are doubled when they are literal).
++    _fstring_braces = re.compile(r"\\N\{[^}]*\}|\\\\|[{}]")
+ 
+     def __init__(self, style=None):
+         self._style = style or dict(self._default_style)
+ 
++    @classmethod
++    def _count_doubled_braces(cls, string, raw):
++        # In an f-string, "{{" and "}}" appear as "{" and "}" in the token string, but they span
++        # two columns in the source. Braces belonging to a named escape "\N{...}" are not doubled,
++        # and they are not counted here. In raw strings, backslashes do not escape anything.
++        if raw:
++            return string.count("{") + string.count("}")
++        return sum(1 for match in cls._fstring_braces.finditer(string) if match.group() in "{}")
++
+     def highlight(self, source):
+         style = self._style
+         row, column = 0, 0
+         output = ""
++        raw_stack = []
+ 
+         for token in self.tokenize(source):
+             type_, string, (start_row, start_column), (_, end_column), line = token
+ 
++            if type_ in self._string_starts:
++                raw_stack.append("r" in string.lower())
++            elif type_ in self._string_ends and raw_stack:
++                raw_stack.pop()
++
+             if type_ in self._string_middles:
+-                # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+-                # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                raw = raw_stack[-1] if raw_stack else False
++                end_column += self._count_doubled_braces(string, raw)
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:

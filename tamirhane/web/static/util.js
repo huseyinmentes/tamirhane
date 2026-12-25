@@ -86,20 +86,23 @@ export function expandable(text, {lines = 12, mono = true} = {}) {
   return h("div", {class: "expandable"}, pre, more);
 }
 
+// `code`, **bold** and a heading line. Asterisks that are not wrapped around words, as in 2 ** 3, stay as they are.
+const MARKS = /`([^`\n]+)`|(?<![^\s(])\*\*(?=\S)([^\n]*?\S)\*\*(?![^\s.,:;!?)])|^#{1,6} +([^\n]+)$/gm;
+
 function inline(text) {
   const out = [];
   let last = 0;
-  for (const match of text.matchAll(/`([^`\n]+)`/g)) {
+  for (const match of text.matchAll(MARKS)) {
     if (match.index > last) out.push(text.slice(last, match.index));
-    out.push(h("code", null, match[1]));
+    out.push(match[1] ? h("code", null, match[1]) : h("strong", null, inline(match[2] || match[3])));
     last = match.index + match[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
 
-// Text written by a model or a maintainer, with the two bits of markdown that matter for reading it:
-// fenced code and `inline code`. Everything still enters the page as text.
+// Text written by a model or a maintainer, with the bits of markdown that matter for reading it: fenced code and
+// the marks above. Everything still enters the page as text.
 export function prose(text, {limit = 0} = {}) {
   const body = String(text ?? "").replace(/\r\n/g, "\n").trim();
   const box = h("div", {class: "prose"});

@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from dataclasses import replace
 
@@ -493,12 +494,14 @@ def able_to_play(kit, sandbox):
     kit.rt = replace(kit.rt, sandbox=sandbox, envs=NoEnvs())
 
 
-def test_a_delivered_change_comes_with_what_the_reports_example_did_and_does(kit):
+def test_what_the_reports_example_did_and_does_is_there_when_the_review_begins(kit):
     able_to_play(kit, FakeSandbox())
     out = kit.run(script(), statement=WITH_EXAMPLE)
     (event,) = kit.events("example", "system")
     assert event.data == {"steps": [{"code": "greet()", "before": "helo\n", "after": "hello\n", "changed": True, "broke": False}], "error": ""}
-    assert out.state == "awaiting_approval" and event.seq < kit.events("outcome")[0].seq
+    assert out.state == "awaiting_approval" and kit.events("gate")[-1].seq < event.seq < kit.events("prompt", "reviewer")[0].seq
+    assert "greet()\nbefore: helo\nafter:  hello\n" in kit.prompts("reviewer")[0]
+    assert all("before: helo" not in prompt for role in ("planner", "test_author", "coder") for prompt in kit.prompts(role))
 
 
 def test_the_example_is_played_without_a_reviewer_too(kit):
@@ -507,11 +510,20 @@ def test_the_example_is_played_without_a_reviewer_too(kit):
     assert len(kit.events("example")) == 1
 
 
-def test_only_a_change_that_is_delivered_gets_its_example_played(kit):
+def test_every_change_that_comes_to_the_review_gets_its_example_played(kit):
+    able_to_play(kit, FakeSandbox())
+    touch = {"tool": "write_file", "args": {"path": "app/extra.txt", "content": "color=red\n"}}
+    out = kit.run(script(coder=[FIX, SUBMIT_FIX, touch, SUBMIT_FIX], reviewer=[REJECT, APPROVE]), statement=WITH_EXAMPLE)
+    assert out.state == "awaiting_approval" and len(kit.events("example")) == 2
+    assert all("after:  hello" in prompt for prompt in kit.prompts("reviewer"))
+
+
+def test_a_change_that_the_gate_rejects_or_a_report_without_an_example_has_nothing_to_play(kit):
     able_to_play(kit, sandbox := FakeSandbox())
-    assert kit.run(script(reviewer=[REJECT]), statement=WITH_EXAMPLE, limits=Limits(review_rounds=1)).state == "stuck"
-    assert kit.run(script(), statement=STATEMENT).state == "awaiting_approval"  # a report without an example
+    assert kit.run(script(coder=[WRONG_FIX, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX]), statement=WITH_EXAMPLE).state == "stuck"
     assert not kit.events("example") and not sandbox.runs
+    assert kit.run(script(), statement=STATEMENT).state == "awaiting_approval"
+    assert not kit.events("example") and not sandbox.runs and "own example" not in kit.prompts("reviewer")[0]
 
 
 def test_an_example_that_cannot_be_played_does_not_hold_up_the_job(kit):
@@ -523,6 +535,7 @@ def test_an_example_that_cannot_be_played_does_not_hold_up_the_job(kit):
     out = kit.run(script(), statement=WITH_EXAMPLE)
     assert (out.state, out.fault) == ("awaiting_approval", "")
     assert kit.events("example")[0].data == {"steps": [], "error": "SandboxError: docker went away"}
+    assert "own example" not in kit.prompts("reviewer")[0]  # our trouble tells the reviewer nothing about the change
 
 
 # ---------------------------------------------------------------- one agent on its own
@@ -612,6 +625,69 @@ def test_base_suite_that_cannot_run_is_not_the_gated_agents_fault(kit):
     kit.runner.run_status["baseline"] = ["timeout"]
     out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX)
     assert (out.state, out.fault) == ("stuck", "infra") and "taban" in out.detail.lower() and len(kit.prompts("solo")) == 1
+
+
+# A report that asks for more than the agent's test and the gate look at.
+UNFINISHED = STATEMENT + "\n\n```python\ngreet()  # expected: hello\ncolor()  # expected: red\n```\n"
+COLOR = {"tool": "write_file", "args": {"path": "app/color.txt", "content": "red"}}
+
+
+class Colored(FakeSandbox):
+    """Plays both lines of that report."""
+
+    def run(self, image, command, *, mounts=(), **options) -> ExecResult:
+        work = next(mount.source for mount in mounts if mount.target == "/work")
+        greeting = (work / "app/settings.txt").read_text(encoding="utf-8").splitlines()[0].removeprefix("greeting=")
+        color = (work / "app/color.txt").read_text(encoding="utf-8") if (work / "app/color.txt").exists() else "none"
+        steps = [{"code": code, "said": answer + "\n", "raised": False}
+                 for code, answer in (("greet()  # expected: hello", greeting), ("color()  # expected: red", color))]
+        return ExecResult(0, "".join(f"TAMIRHANE-STEP {json.dumps(step)}\n" for step in steps), 0.1, False)
+
+
+def second_looks(kit):
+    return [e.data for e in kit.events("note") if e.data["code"] == "second_look"]
+
+
+def test_gated_solo_agent_gets_its_work_back_once_when_the_reports_example_still_gives_an_old_answer(kit):
+    able_to_play(kit, Colored())
+    out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX, COLOR, SUBMIT_FIX, statement=UNFINISHED)
+    first, told = kit.prompts("solo")
+    assert "color()  # expected: red\nbefore: none\nafter:  the same\n" in told and "still the old answer" in told and "The gate accepted" in told
+    assert out.state == "awaiting_approval" and "color.txt" in out.fix_patch and "color.txt" not in out.first_fix_patch
+    assert kit.states() == ["queued", "fixing", "gating", "fixing", "gating", "awaiting_approval"]
+    assert [e.data["steps"][1]["after"] for e in kit.events("example")] == ["none\n", "red\n"] and len(second_looks(kit)) == 1
+    assert out.first_gate == {"verdict": "pass", "check": None, "reason": ""}
+
+
+def test_an_agent_that_stands_by_its_work_after_the_second_look_is_believed(kit):
+    able_to_play(kit, Colored())
+    out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX, SUBMIT_FIX, statement=UNFINISHED)
+    assert out.state == "awaiting_approval" and out.fix_patch == out.first_fix_patch and len(kit.prompts("solo")) == 2
+    assert len(kit.events("gate")) == len(kit.events("example")) == 1  # the same change needs no second verdict
+    assert [e.data["kind"] for e in kit.events("patch")].count("fix") == 1
+
+
+def test_the_second_look_comes_once_and_gives_the_agent_its_tries_at_the_gate_back(kit):
+    able_to_play(kit, Colored())
+    other = {"tool": "write_file", "args": {"path": "app/extra.txt", "content": "size=big\n"}}
+    spoil = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=hello", "new": "greeting=hallo"}}
+    out = alone(kit, FIX, SUBMIT_FIX, SUBMIT_FIX, NEW_TEST, SUBMIT_FIX, spoil, SUBMIT_FIX, SUBMIT_FIX, REPAIR, other, SUBMIT_FIX, statement=UNFINISHED)
+    assert out.state == "awaiting_approval" and len(second_looks(kit)) == 1  # there is still no color in the end: said once, not twice
+    assert [e.data["report"]["verdict"] for e in kit.events("gate")] == ["fail", "fail", "pass", "fail", "fail", "pass"]
+
+
+def test_an_agent_that_cannot_finish_after_the_second_look_leaves_the_job_stuck(kit):
+    able_to_play(kit, Colored())
+    out = alone(kit, NEW_TEST, FIX, SUBMIT_FIX, GIVE_UP, statement=UNFINISHED)
+    assert out.state == "stuck" and "WHY: I cannot find it" in out.detail
+
+
+def test_nobody_looks_twice_when_nothing_stands_out_or_nobody_asked_the_gate(kit):
+    able_to_play(kit, Colored())
+    alone(kit, NEW_TEST, FIX, COLOR, SUBMIT_FIX, statement=UNFINISHED)
+    assert len(kit.prompts("solo")) == 1 and not second_looks(kit)
+    kit.run({"solo": [FIX, SUBMIT_FIX]}, mode="solo", statement=UNFINISHED)
+    assert len(kit.prompts("solo")) == 1 and not kit.events("example")
 
 
 # ---------------------------------------------------------------- when things break

@@ -1,6 +1,7 @@
 """The evidence of an approved job as Markdown: what the readers of a pull request get to see."""
 
 import json
+import re
 from pathlib import Path
 
 from tamirhane.store import Store
@@ -76,3 +77,10 @@ def test_the_note_names_the_checks_as_the_page_does():
     labels = (Path(__file__).parents[1] / "tamirhane" / "web" / "static" / "labels.js").read_text(encoding="utf-8")
     for check_id, name in CHECKS.items():
         assert f'{check_id}: {{name: "{name}"' in labels
+
+
+def test_the_page_has_words_for_every_note_the_flow_leaves():
+    package = RECORDS.parents[1] / "tamirhane"
+    codes = set(re.findall(r'"note", {"code": "(\w+)"', (package / "orchestrator.py").read_text(encoding="utf-8")))
+    page = (package / "web" / "static" / "backstage.js").read_text(encoding="utf-8")
+    assert "no_plan" in codes and not [code for code in sorted(codes) if f"  {code}: " not in page]

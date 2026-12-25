@@ -105,8 +105,14 @@ def _section(title: str, body: str) -> str:
     return f"## {title}\n\n{body.strip()}\n"
 
 
+# What the code in the report did and does, for whoever holds the change against the report. `{answers}` comes from example.py.
+_EXAMPLE = """The code in the bug report was run on the repository without the fix and with it. No model judged the answers.
+
+{answers}"""
+
+
 def task_prompt(role_id: str, *, statement: str, plan: str = "", repro_tests: Sequence[str] = (), test_files: Sequence[str] = (),
-                diff: str = "", gate_summary: str = "", notes: str = "", ask_for_test: bool = False) -> str:
+                diff: str = "", gate_summary: str = "", example: str = "", notes: str = "", ask_for_test: bool = False) -> str:
     """The first message a role receives. Each role gets what its job needs and nothing else."""
     parts = [_section("Bug report", statement)]
     if role_id in ("test_author", "coder") and plan.strip():
@@ -118,6 +124,9 @@ def task_prompt(role_id: str, *, statement: str, plan: str = "", repro_tests: Se
     if role_id == "reviewer":
         parts.append(_section("The change under review", f"```diff\n{diff.strip()}\n```"))
         parts.append(_section("Evidence collected by the gate", gate_summary))
+        if example:
+            parts.append(_section("The report's own example, before the change and after it",
+                                  _EXAMPLE.format(answers=example.strip()) + "\n\nHold them against what the report says. The gate does not look at them."))
     if ask_for_test:
         parts.append(_section("Also wanted: a test", _ASK_FOR_TEST))
     if notes.strip():
@@ -213,6 +222,21 @@ def gate_feedback(report: dict, alone: bool = False) -> str:
         lists += f"Line: {details.get('path', '')}: {details['line']}\n"
     return ((_ALONE if alone else "") + f"The gate rejected your change at the check \"{failed['id']}\".\n\n{text}\n\n{lists}{_log_tails(details)}".strip()
             + "\n\nFix it, run the tests again and call submit_fix.")
+
+
+_SECOND_LOOK = """The gate accepted your change: your test fails without your fix and passes with it. Before the change is handed over, look at one more thing. The gate cannot tell whether your test covers what the report asks for, and something in the report's own example stands out.
+
+{example}
+
+Hold these answers against the report:
+- If it asks for another answer somewhere, the fix is not finished, and a test that leaves the case out does not settle it. Finish the fix, add the case to your test, run the tests and call submit_fix.
+- If every answer is what the report asks for, change nothing, call submit_fix again and say in your summary why the answers are right.
+- If you cannot finish the fix, call give_up and say what is still wrong."""
+
+
+def second_look(answers: str) -> str:
+    """For an agent that works alone: the gate has passed its change, and the report's own example does not look right."""
+    return _SECOND_LOOK.format(example=_EXAMPLE.format(answers=answers.strip()))
 
 
 _DISPUTE = """The coder, who is fixing this bug against your tests, says that one of them expects something wrong. You have not seen the coder's change and you will not see it: the code in front of you is the unfixed code. Judge the objection against the bug report and the documented behaviour.

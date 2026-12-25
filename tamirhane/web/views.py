@@ -12,6 +12,7 @@ from pathlib import Path
 
 from tamirhane.bench import last_rows
 from tamirhane.drill import summarize
+from tamirhane.example import missed
 from tamirhane.records import ARCHIVE, packed
 from tamirhane.store import Event, Job
 
@@ -95,6 +96,15 @@ def _submission(events: Sequence[Event], role: str, tool: str, field: str, befor
     return None
 
 
+def _last_word(events: Sequence[Event]) -> str | None:
+    """What an agent that no gate has checked said when it was done: all that its owner would have to go by."""
+    summary, closing = _submission(events, "solo", "submit_fix", "summary"), None
+    for event in events:
+        if event.role == "solo" and event.kind in ("tool_call", "message"):
+            closing = event.data.get("text") if event.kind == "message" else None  # words before another step are no last word
+    return None if summary is None else closing or summary
+
+
 def evidence(job: Job, events: Sequence[Event]) -> dict:
     """Everything the evidence page shows: the plan, the test, every attempt at the gate, the review and the owner's decision."""
     test, repro = _last(events, "patch", kind="test"), _last(events, "gate", stage="repro")
@@ -123,7 +133,8 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "fix": fix.data["diff"] if fix else None, "first_fix": first_fix.data["diff"] if first_fix else None,
         "reviews": [{"round": e.data.get("round"), "verdict": e.data.get("verdict"), "reasons": e.data.get("reasons")} for e in events if e.kind == "review"],
         "removed_tests": removed,
-        "example": {"steps": example.data["steps"], "error": example.data["error"],
+        "said": _last_word(events) if job.mode == "solo" else None,
+        "example": {"steps": [{**step, "missed": missed(step)} for step in example.data["steps"]], "error": example.data["error"],
                     "later": bool(outcome and example.seq > outcome.seq)} if example else None,
         "decision": {"action": decision.data.get("action"), "note": decision.data.get("note", ""), "ts": decision.ts} if decision else None,
         "outcome": {key: outcome.data.get(key) for key in ("state", "detail", "seconds", "fault")} if outcome else None,

@@ -12,6 +12,7 @@ const FILTERS = [
 const NOTE = {
   no_plan: "Plan çıkmadı. Plan kanıt değil öneridir; iş plansız sürüyor.",
   removed_tests_unknown: "Test değişikliğinin var olan testleri kaldırıp kaldırmadığı belirlenemedi.",
+  second_look: "Kapı geçti, ama kaydın kendi örneğinde göze çarpan bir yanıt var. İş, bir daha bakması için ajana geri verildi.",
 };
 const PATCH = {test: "Test değişikliği kayda geçti", first_fix: "Kodlayıcının ilk “bitti” dediği onarım kayda geçti", fix: "Kapıdan geçen onarım kayda geçti"};
 const TERMINAL = ["submit_plan", "submit_test", "submit_fix", "submit_review", "submit_solo", "dispute_test", "give_up"];
@@ -165,6 +166,10 @@ class Stream {
     } else if (kind === "review") {
       this.put(row(event, this.start, [data.verdict === "approve" ? "gate-pass" : "gate-fail"],
         h("strong", null, `${REVIEW[data.verdict] || data.verdict}. `), data.reasons));
+    } else if (kind === "example") {
+      this.put(row(event, this.start, [], data.steps.length
+        ? `Kaydın kendi örneği onarımdan önceki ve sonraki kodda koştu, ${count(data.steps.length)} satırı yanıt verdi. Yanıtlar kanıt sayfasında.`
+        : "Kaydın kendi örneğinden yanıt alınamadı."));
     } else if (kind === "note") {
       this.put(row(event, this.start, ["trouble"], NOTE[data.code] || data.code));
     } else if (kind === "decision") {

@@ -1,0 +1,47 @@
+diff --git a/test/specs/new/del_after_punctuation.html b/test/specs/new/del_after_punctuation.html
+new file mode 100644
+index 0000000..1cb5253
+--- /dev/null
++++ b/test/specs/new/del_after_punctuation.html
+@@ -0,0 +1,11 @@
++<p>*<del>&quot;hello&quot;</del></p>
++<p>_<del>(foo)</del></p>
++<p>**<del>&quot;hello&quot;</del></p>
++<p>a*<del>(foo)</del></p>
++<p>a_<del>&quot;foo&quot;</del>_b</p>
++<p>a_<del>(foo)</del> <em>bar</em></p>
++<p>a___<del>(foo)</del></p>
++<p>a**<del>(foo)</del></p>
++<p>a~~(foo)~~</p>
++<p>a_b~~(foo)~~</p>
++<p>a*b~~(foo)~~</p>
+diff --git a/test/specs/new/del_after_punctuation.md b/test/specs/new/del_after_punctuation.md
+new file mode 100644
+index 0000000..741848c
+--- /dev/null
++++ b/test/specs/new/del_after_punctuation.md
+@@ -0,0 +1,24 @@
++---
++gfm: true
++---
++*~~"hello"~~
++
++_~(foo)~
++
++**~~"hello"~~
++
++a*~~(foo)~~
++
++a_~~"foo"~~_b
++
++a_~~(foo)~~ _bar_
++
++a\___~~(foo)~~
++
++a\**~~(foo)~~
++
++a~~(foo)~~
++
++a_b~~(foo)~~
++
++a*b~~(foo)~~

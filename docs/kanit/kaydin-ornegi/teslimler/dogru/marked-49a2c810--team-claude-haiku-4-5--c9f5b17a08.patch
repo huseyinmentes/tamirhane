@@ -1,0 +1,18 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..8bd57ba 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1455,8 +1455,12 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     if (!match) return;
+ 
+     const nextChar = match[1] || '';
++    
++    // Get the actual character before the tildes from maskedSrc
++    // This handles cases where prevChar tracking might have skipped underscores
++    const actualPrevChar = srcStart > 0 ? maskedSrc[srcStart - 1] : '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    if (!nextChar || !prevChar || prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar) || actualPrevChar === '*' || actualPrevChar === '_') {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

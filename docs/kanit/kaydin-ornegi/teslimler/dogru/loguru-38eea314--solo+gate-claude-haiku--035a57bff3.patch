@@ -1,0 +1,15 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index 9854a16..31bf6c3 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -410,7 +410,9 @@ class ExceptionFormatter:
+ 
+         seen.add(id(exc_value))
+ 
+-        if exc_value:
++        # Do not test the truthiness of "exc_value": an exception may define "__bool__" to return
++        # False, and its chained exceptions must be formatted nonetheless.
++        if exc_value is not None:
+             if exc_value.__cause__ is not None and id(exc_value.__cause__) not in seen:
+                 yield from self._format_exception(
+                     exc_value.__cause__,

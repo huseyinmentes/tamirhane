@@ -1,0 +1,82 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..9b4d076 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1491,11 +1491,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
++        cap[0] = this.backpedal(cap[0]);
+         text = cap[0];
+         if (cap[1] === 'www.') {
+           href = 'http://' + cap[0];
+@@ -1520,6 +1516,64 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     }
+   }
+ 
++  /**
++   * Backpedal the URL to remove trailing elements according to the GFM spec.
++   * This handles:
++   * 1. Parentheses: Only remove trailing ')' when there are more ')' than '('
++   * 2. Entity references: Remove trailing &...;
++   * 3. Trailing punctuation: Remove ! ? . , : ; * _ ~ ' "
++   */
++  backpedal(url: string): string {
++    // Step 1: Remove trailing ')' while there are more ')' than '('
++    let openCount = 0;
++    let closeCount = 0;
++
++    // Count all parentheses in the URL
++    for (let i = 0; i < url.length; i++) {
++      if (url[i] === '(') {
++        openCount++;
++      } else if (url[i] === ')') {
++        closeCount++;
++      }
++    }
++
++    // Remove trailing ')' while closeCount > openCount
++    while (closeCount > openCount && url.endsWith(')')) {
++      url = url.slice(0, -1);
++      closeCount--;
++    }
++
++    // Step 2 & 3: Remove trailing entity references and punctuation in a single pass
++    // This processes from the end of the string backwards to avoid repeated regex matching
++    let len = url.length;
++    while (len > 0) {
++      // Check for trailing entity reference (&...;)
++      if (len >= 3 && url[len - 1] === ';' && url[len - 2] >= 'a' && url[len - 2] <= 'z' || url[len - 2] >= 'A' && url[len - 2] <= 'Z' || url[len - 2] >= '0' && url[len - 2] <= '9') {
++        // Found potential entity reference ending with semicolon
++        let j = len - 2;
++        while (j > 0 && (url[j - 1] >= 'a' && url[j - 1] <= 'z' || url[j - 1] >= 'A' && url[j - 1] <= 'Z' || url[j - 1] >= '0' && url[j - 1] <= '9')) {
++          j--;
++        }
++        if (j > 0 && url[j - 1] === '&') {
++          // Found entity reference
++          len = j - 1;
++          continue;
++        }
++      }
++
++      // Check for trailing punctuation
++      if (len > 0 && /[?!.,:;*_'"~]/.test(url[len - 1])) {
++        len--;
++        continue;
++      }
++
++      // No more trailing elements to remove
++      break;
++    }
++
++    return url.slice(0, len);
++  }
++
+   inlineText(src: string): Tokens.Text | undefined {
+     return tokenizeText(src, this.rules.inline.text, this.lexer.state.inRawBlock);
+   }

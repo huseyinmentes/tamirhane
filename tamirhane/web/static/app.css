@@ -234,6 +234,8 @@ main { max-width: 1360px; margin: 0 auto; padding: 36px 32px 80px; outline: none
 .check p { font-size: var(--step--1); margin-top: 6px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
 .check p.found { color: var(--ink); }
 .no-proof { padding: 6px 22px 20px; max-width: 80ch; }
+.proof > .said { padding: 0 22px 20px; max-width: 80ch; }
+.proof > .said .muted { font-size: var(--step--1); }
 .findings { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 6px 22px 18px; }
 .findings li { display: inline-flex; gap: 8px; align-items: center; }
 .warning { padding: 10px 14px; background: #FBE9E7; border-left: 6px solid var(--fail); max-width: 90ch; }

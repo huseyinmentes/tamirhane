@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "code": "marked.parse('*~~\"hello\"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>",
+   "before": "'<p>*~~&quot;hello&quot;~~</p>\\n'\n",
+   "after": "'<p>*<del>&quot;hello&quot;</del></p>\\n'\n",
+   "changed": true,
+   "broke": false
+  },
+  {
+   "code": "marked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>",
+   "before": "'<p>_~(foo)~</p>\\n'\n",
+   "after": "'<p>_<del>(foo)</del></p>\\n'\n",
+   "changed": true,
+   "broke": false
+  },
+  {
+   "code": "marked.parse('**~~\"hello\"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>",
+   "before": "'<p>**~~&quot;hello&quot;~~</p>\\n'\n",
+   "after": "'<p>**<del>&quot;hello&quot;</del></p>\\n'\n",
+   "changed": true,
+   "broke": false
+  },
+  {
+   "code": "marked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>",
+   "before": "'<p>a*~~(foo)~~</p>\\n'\n",
+   "after": "'<p>a*<del>(foo)</del></p>\\n'\n",
+   "changed": true,
+   "broke": false
+  },
+  {
+   "code": "marked.parse('a_~~\"foo\"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>",
+   "before": "'<p>a_~~&quot;foo&quot;~~_b</p>\\n'\n",
+   "after": "'<p>a_~~&quot;foo&quot;~~_b</p>\\n'\n",
+   "changed": false,
+   "broke": false
+  },
+  {
+   "code": "marked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>",
+   "before": "'<p>a_~~(foo)~~ <em>bar</em></p>\\n'\n",
+   "after": "'<p>a_~~(foo)~~ <em>bar</em></p>\\n'\n",
+   "changed": false,
+   "broke": false
+  }
+ ],
+ "error": ""
+}

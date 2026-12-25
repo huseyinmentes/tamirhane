@@ -157,6 +157,23 @@ def test_solo_job_passes_no_gate(tmp_path):
     assert [c["status"] for c in row["checks"]] == ["none"] * 5
 
 
+@pytest.mark.parametrize("closing, said", [("All cases work now.", "All cases work now."), ("", "Fixed the typo.")])
+def test_page_of_an_ungated_job_quotes_the_agents_last_word(tmp_path, closing, said):
+    play = Play(tmp_path, mode="solo").state("fixing").turn("solo").add("solo", "message", text="Let me run the tests.")
+    assert play.evidence()["said"] is None  # it is still working: that was no last word
+    handed_in = {"tool": "submit_fix", "args": {"summary": "Fixed the typo."}}
+    play.add("solo", "tool_call", **handed_in)
+    if closing:
+        play.add("solo", "message", text=closing)
+    play.add("solo", "result", stop="submitted", submission=handed_in, error="").add("system", "patch", kind="fix", diff="FIX").done()
+    assert play.evidence()["said"] == said
+
+
+def test_page_of_a_gated_job_has_what_was_said_beside_each_attempt(tmp_path):
+    play = Play(tmp_path, mode="solo+gate").state("fixing").turn("solo").fixed(report()).add("solo", "message", text="Done.").done()
+    assert play.evidence()["said"] is None and play.evidence()["attempts"][0]["summary"] == "Fixed the typo."
+
+
 def test_gated_solo_job_shows_the_gate_and_the_tests_that_saw_the_bug(tmp_path):
     play = Play(tmp_path, mode="solo+gate")
     play.state("fixing").turn("solo").add("system", "patch", kind="test", diff="TEST", files=["checks/test_new.txt"]).fixed(report()).done()
@@ -260,9 +277,10 @@ def test_evidence_keeps_the_owners_decision(play):
 def test_the_page_shows_what_the_reports_example_did_before_and_after(tmp_path):
     play = Play(tmp_path)
     assert play.evidence()["example"] is None
-    steps = [{"code": "parse('1EB')", "before": "ValueError: no\n", "after": "1e18\n"}]
+    steps = [{"code": "parse('1EB')", "before": "ValueError: no\n", "after": "1e18\n", "changed": True, "broke": False},
+             {"code": "parse('2EB')  # expected: 2e18", "before": "ValueError: no\n", "after": "ValueError: no\n", "changed": False, "broke": False}]
     play.add("system", "example", steps=steps, error="").add("system", "outcome", state="awaiting_approval", detail="", seconds=3.0)
-    assert play.evidence()["example"] == {"steps": steps, "error": "", "later": False}
+    assert play.evidence()["example"] == {"steps": [{**steps[0], "missed": False}, {**steps[1], "missed": True}], "error": "", "later": False}
     play.add("system", "example", steps=[], error="timeout")
     assert play.evidence()["example"] == {"steps": [], "error": "timeout", "later": True}  # asked for again after the job was over
 

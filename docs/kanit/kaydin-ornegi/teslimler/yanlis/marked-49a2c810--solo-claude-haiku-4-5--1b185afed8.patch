@@ -1,0 +1,103 @@
+diff --git a/debug_del.js b/debug_del.js
+new file mode 100644
+index 0000000..cceedc9
+--- /dev/null
++++ b/debug_del.js
+@@ -0,0 +1,18 @@
++import { marked } from './lib/marked.esm.js';
++
++const tests = [
++  '*~~"hello"~~',
++  '_~(foo)~',
++  '**~~"hello"~~',
++  'a*~~(foo)~~',
++  'a_~~"foo"~~_b',
++  'a_~~(foo)~~ _bar_',
++];
++
++console.log('Testing strikethrough with punctuation before tildes:');
++tests.forEach(t => {
++  console.log(`Input:    ${t}`);
++  console.log(`Output:   ${marked.parse(t).trim()}`);
++  console.log(`Expected: Strikethrough should work`);
++  console.log('');
++});
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..c2ee216 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1455,8 +1455,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     if (!match) return;
+ 
+     const nextChar = match[1] || '';
++    
++    // Check actual previous character from source when prevChar is not set
++    const actualPrevChar = prevChar || (srcStart > 0 ? maskedSrc[srcStart - 1] : '');
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    if (!nextChar || !actualPrevChar || /[\s\p{P}\p{S}]/u.test(actualPrevChar)) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;
+diff --git a/test_strikethrough.cjs b/test_strikethrough.cjs
+new file mode 100644
+index 0000000..6acc633
+--- /dev/null
++++ b/test_strikethrough.cjs
+@@ -0,0 +1,25 @@
++const { marked } = require('./lib/marked.umd.js');
++
++const tests = [
++  ['*~~"hello"~~', '<p>*<del>&quot;hello&quot;</del></p>'],
++  ['_~(foo)~', '<p>_<del>(foo)</del></p>'],
++  ['**~~"hello"~~', '<p>**<del>&quot;hello&quot;</del></p>'],
++  ['a*~~(foo)~~', '<p>a*<del>(foo)</del></p>'],
++  ['a_~~"foo"~~_b', '<p>a_<del>&quot;foo&quot;</del>_b</p>'],
++  ['a_~~(foo)~~ _bar_', '<p>a_<del>(foo)</del> <em>bar</em></p>'],
++  ['a\\___~~(foo)~~', '<p>a___<del>(foo)</del></p>'],
++  ['a\\**~~(foo)~~', '<p>a**<del>(foo)</del></p>'],
++  ['a~~(foo)~~', '<p>a~~(foo)~~</p>'],
++  ['a_b~~(foo)~~', '<p>a_b~~(foo)~~</p>'],
++  ['a*b~~(foo)~~', '<p>a*b~~(foo)~~</p>'],
++];
++
++tests.forEach(([input, expected]) => {
++  const result = marked.parse(input, { gfm: true }).trim();
++  const pass = result === expected;
++  console.log(`${pass ? '✓' : '✗'} ${input}`);
++  if (!pass) {
++    console.log(`  Expected: ${expected}`);
++    console.log(`  Got:      ${result}`);
++  }
++});
+diff --git a/test_strikethrough.mjs b/test_strikethrough.mjs
+new file mode 100644
+index 0000000..67f583d
+--- /dev/null
++++ b/test_strikethrough.mjs
+@@ -0,0 +1,25 @@
++const { marked } = await import('./lib/marked.esm.js');
++
++const tests = [
++  ['*~~"hello"~~', '<p>*<del>&quot;hello&quot;</del></p>'],
++  ['_~(foo)~', '<p>_<del>(foo)</del></p>'],
++  ['**~~"hello"~~', '<p>**<del>&quot;hello&quot;</del></p>'],
++  ['a*~~(foo)~~', '<p>a*<del>(foo)</del></p>'],
++  ['a_~~"foo"~~_b', '<p>a_<del>&quot;foo&quot;</del>_b</p>'],
++  ['a_~~(foo)~~ _bar_', '<p>a_<del>(foo)</del> <em>bar</em></p>'],
++  ['a\\___~~(foo)~~', '<p>a___<del>(foo)</del></p>'],
++  ['a\\**~~(foo)~~', '<p>a**<del>(foo)</del></p>'],
++  ['a~~(foo)~~', '<p>a~~(foo)~~</p>'],
++  ['a_b~~(foo)~~', '<p>a_b~~(foo)~~</p>'],
++  ['a*b~~(foo)~~', '<p>a*b~~(foo)~~</p>'],
++];
++
++tests.forEach(([input, expected]) => {
++  const result = marked.parse(input, { gfm: true }).trim();
++  const pass = result === expected;
++  console.log(`${pass ? '✓' : '✗'} ${input}`);
++  if (!pass) {
++    console.log(`  Expected: ${expected}`);
++    console.log(`  Got:      ${result}`);
++  }
++});

@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from tamirhane.example import PLAYERS, before_and_after, example_code, pair, read_steps
+from tamirhane.example import PLAYERS, before_and_after, example_code, in_words, missed, pair, read_steps, stands_out, told_to_a_role, warning
 from tamirhane.sandbox import ExecResult
 from tests.fakes import example_runtime
 
@@ -160,6 +160,76 @@ def test_a_step_that_one_side_never_reached_says_so():
     before = [said("a", "1\n")]
     after = [said("a", "1\n"), said("b", "2\n")]
     assert pair(before, after)[1] == {"code": "b", "before": None, "after": "2\n", "changed": True, "broke": False}
+
+
+# --- what stands out -------------------------------------------------------------------------------------
+
+STRUCK = """marked.parse('a_~~"foo"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>"""
+
+
+def answered(code, before, after=None, *, raised=False):
+    """One statement's answers; without a second one the first has stayed."""
+    (step,) = pair([said(code, before)], [said(code, before if after is None else after, raised)])
+    return step
+
+
+@pytest.mark.parametrize("code, answer, is_missed", [
+    (STRUCK, "'<p>a_~~&quot;foo&quot;~~_b</p>\\n'\n", True),  # still the old answer, and the report wants another one
+    (STRUCK, "'<p>a_<del>&quot;foo&quot;</del>_b</p>\\n'\n", False),  # it was right before: what must not change is in reports too
+    ("marked.parse('a_b');", "'a_b'\n", False),  # the report says nothing about this one
+    ('log("{[0]}", [1, 2])  # expected message: "1"', "{[0]}\n", True),
+    ('log("{[0]}", [1, 2])  # expected message: "1"', "1\n", False),
+    ("parse('x\\u0301_y_');   // x + ACCENT; expected: <p>x\\u0301_y_</p> (no <em>)", "'<p>x\u0301_y_</p>\\n'\n", False),  # escapes and remarks
+    ("parse(list);\n// expected:\n// <ol>\n// <li>one</li>\n// </ol>", "'<ol>\\n<li>one</li>\\n</ol>\\n'\n", False),
+    ("parse(list);\n// expected:\n// <ol>\n// <li>one</li>\n// </ol>", "'<ul>\\n<li>one</li>\\n</ul>\\n'\n", True),
+    ("name()  # expected: 'x'", "''\n", True),
+])
+def test_an_old_answer_where_the_report_expects_another_one_is_marked(code, answer, is_missed):
+    assert missed(answered(code, answer)) is is_missed
+
+
+def test_an_answer_that_changed_or_never_came_is_not_the_old_one():
+    assert not missed(answered(STRUCK, "'a'\n", "'b'\n"))  # whether the new one is right is for the reader to say
+    assert not missed(pair([said(STRUCK, "'a'\n")], [])[0])
+
+
+FINE = answered("f()", "1\n", "2\n")
+SAME = answered("g()", "1\n")
+BROKEN = answered("h()", "1\n", "ValueError: no\n", raised=True)
+MISSED = answered(STRUCK, "'old'\n")
+
+
+@pytest.mark.parametrize("steps, error, says", [
+    ([FINE, SAME], "", ""), ([], "", ""), ([FINE, BROKEN, MISSED], "", "1 satırı onarımdan önce çalışıyordu"),
+    ([FINE, MISSED, MISSED], "", "2 satırında kayıt başka bir yanıt bekliyor"), ([SAME, MISSED], "", "hiçbir yanıtı değişmedi"),
+    ([SAME], "timeout", ""),  # half an answer is no sign that nothing changed
+])
+def test_the_strongest_sign_is_named_first(steps, error, says):
+    shown = {"steps": steps, "error": error}
+    assert says in warning(shown) and bool(warning(shown)) == bool(says) == stands_out(shown)
+
+
+def test_the_plain_text_marks_the_statement_that_still_gives_the_old_answer():
+    told = in_words([FINE, MISSED])
+    assert told.count("kayıt burada başka bir yanıt bekliyor") == 1 and told.index("kayıt burada") > told.index(STRUCK)
+
+
+def test_a_role_reads_every_answer_and_what_stands_out_about_it():
+    told = told_to_a_role({"steps": [FINE, SAME, BROKEN, MISSED], "error": ""})
+    assert "f()\nbefore: 1\nafter:  2\n" in told and "g()\nbefore: 1\nafter:  the same\n" in told
+    assert "ran before the change and raises an error now" in told.split("h()")[1].split(STRUCK)[0]
+    assert "still the old answer" in told.split(STRUCK)[1] and told.count("->") == 2
+    assert "No answer changed" not in told and "No answer changed" in told_to_a_role({"steps": [SAME], "error": ""})
+
+
+def test_a_role_is_told_when_the_example_did_not_run_to_its_end():
+    assert "timeout" in told_to_a_role({"steps": [FINE], "error": "timeout"})
+    assert told_to_a_role({"steps": [], "error": ""}) == told_to_a_role({"steps": [], "error": "build_failed"}) == ""  # nothing to read
+
+
+def test_a_role_gets_the_beginning_and_the_end_of_a_long_answer():
+    told = told_to_a_role({"steps": [answered("f()", "1\n", "START" + "x" * 9000 + "END\n")], "error": ""})
+    assert len(told) < 3000 and "START" in told and "END" in told
 
 
 def test_only_the_players_own_lines_are_read():

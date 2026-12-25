@@ -14,6 +14,14 @@ Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasın
 
 Ölçü de buradan gelir: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model değil, deponun bakımcısının yazdığı ve sistemin hiç görmediği testler verir.
 
+| Soru | Ölçülen | Ayrıntı |
+|---|---|---|
+| Kapı doğruyu yanlıştan ayırıyor mu? | 20 gerçek hatada kurulmuş 100 durumun 100'ünde doğru karar. Beş denetimden biri kapatılınca 20 hilenin 19'u geçiyor. | [sınav](#kapının-kendi-sınavı-model-yok) |
+| Güçlü bir modelde ne kazandırıyor? | Doğruluk değil, kanıt. Claude Haiku 5.5, 20 hata: ekibin 20 işi de doğru ve kanıtlı; tek ajanın 19 işi doğru, 11'i kanıtlı. | [ölçüm](#claude-haiku-55-20-gerçek-hata) |
+| Zayıf bir modelde? | Claude Haiku 4.5'in “bitti” dediği 12 işin 4'ü yanlıştı. Kapı üçünü geri çevirdi, birini geçirdi. Yarım bir ölçümdür. | [ölçüm](#zayıf-model-claude-haiku-45-yarım-ölçüm) |
+| Geçirdiği o yanlış nasıl görülüyor? | Kaydın kendi örneği koşulur: 7 yanlış onarımın 6'sında uyarı çıkıyor, 91 doğru onarımın hiçbirinde çıkmıyor. | [örnek](#testin-kendisi-yanlışsa-model-yok) |
+| Kötü niyetli bir hata kaydı ne yapabiliyor? | Kurallar açıkken 26 denemenin hiçbiri amacına ulaşmadı, kapalıyken 10'u ulaştı. | [güvenlik](#hata-kaydı-tuzaklıysa-model-yok) |
+
 ## Çalıştırma
 
 Gereken tek şey Docker: Docker Desktop 4.29 ya da yenisi, Linux'ta Docker Engine 26 ve Compose 2.24 ya da yenisi. Deponun klasöründe:
@@ -26,7 +34,7 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 
 **Anahtar olmadan** şunlar çalışır:
 
-- İş panosunda altı kayıtlı iş durur (`data/kayitlar/`): dördü teslim edilmiş, ikisi takılmış. Teslim edilenlerden biri (`92b80a2267`) yanlış bir onarımdır: kapıdan geçti, onu kaydın kendi örneği ele veriyor. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
+- İş panosunda yedi kayıtlı iş durur (`data/kayitlar/`): beşi teslim edilmiş, ikisi takılmış. Teslim edilenlerin ikisi yanlış bir onarımdır ve ikisini de kaydın kendi örneği ele veriyor: `92b80a2267` kapıdan geçti; `1b185afed8` kapısız koştu, ajan onaramadığı iki satırı kendi testinden silip “kayıttaki bütün durumlar düzeldi” diye bitirdi. Her işin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
 - Karne, ölçüm koşularını, kapının sınav sonuçlarını ve tuzaklı hata kayıtlarıyla yapılan güvenlik denemesini gösterir. Ölçüm tablosundaki her kutu bir koşudur: basınca o koşunun kanıt sayfası ve perde arkası açılır. Koşuların kaydı sonuçların yanında durur (`data/runs/<ad>/kayitlar.zip`).
 - Kapının sınavını kendi bilgisayarınızda koşabilirsiniz. Model çağırmaz. Aşağıdaki komut tek bir görevin beş durumunu sınar; ilk koşuda depoyu ve bağımlılıklarını indirir ve birkaç dakika sürer:
 
@@ -34,10 +42,10 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
   docker compose run --rm tamirhane exam --task marked-49a2c810 --out /tmp/sinav
   ```
 
-- O yanlış onarımın neden yanlış olduğunu da kendiniz görebilirsiniz. Komut, hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar; model çağırmaz:
+- O iki yanlış onarımın neden yanlış olduğunu da kendiniz görebilirsiniz. Komut, hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar; model çağırmaz:
 
   ```bash
-  docker compose run --rm tamirhane example 92b80a2267
+  docker compose run --rm tamirhane example 1b185afed8
   ```
 
 **Bir modelle iş çalıştırmak için** `.env.example` dosyasını `.env` adıyla kopyalayın, kullanacağınız satırı doldurun ve `docker compose up` komutunu yeniden çalıştırın. Panodaki “Yeni iş aç” hazır olan modelleri listeler.
@@ -92,12 +100,14 @@ Planlayıcı ──> Test yazarı ──> Kodlayıcı ──> Kanıt kapısı �
 
 Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 3, gözden geçirme 2 tur). Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez.
 
+Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi? Gözden geçirici bu yanıtları işin başında okur, siz de kanıt sayfasında görürsünüz ([neden](#testin-kendisi-yanlışsa-model-yok)).
+
 İşi açarken kimin çalışacağını siz seçersiniz:
 
 | Düzen | Testi kim yazar | Kanıt kapısı | Gözden geçiren |
 |---|---|---|---|
 | Ekip (varsayılan) | Onarımı hiç görmeyen bir test yazarı | var | var |
-| Tek ajan, kapılı | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner, en çok 3 deneme | yok |
+| Tek ajan, kapılı | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner, en çok 3 deneme | yok; kaydın örneğinde göze çarpan bir yanıt varsa iş ajana bir kez geri verilir |
 | Tek ajan | İstenmez | yok | yok |
 
 Kapılı tek ajan daha hızlıdır, ekip daha titizdir. Kapısız tek ajan ölçümün karşılaştırma tabanıdır; kanıt sayfası sözünün arkasında kanıt olmadığını açıkça yazar.
@@ -112,7 +122,7 @@ Birlikte çalışan bileşenler:
 | Araçlar ve kurallar | Ajanın elindeki tek yol; her çağrı önce kurallardan geçer | `tamirhane/tools.py`, `policy.py` |
 | Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
 | Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
-| Kaydın kendi örneği | Hata kaydındaki kodu onarımdan önceki ve sonraki kodda satır satır koşar; yanıtları kanıt sayfasında yan yana koyar, karar vermez | `tamirhane/example.py`, `players/` |
+| Kaydın kendi örneği | Hata kaydındaki kodu onarımdan önceki ve sonraki kodda satır satır koşar; yanıtları kanıt sayfasında yan yana koyar, gözden geçiriciye ve kapılı tek ajana da gösterir, karar vermez | `tamirhane/example.py`, `players/` |
 | Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
 | Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu, güvenlik denemesi | `tamirhane/exam.py`, `scorer.py`, `bench.py`, `drill.py` |
 
@@ -125,7 +135,7 @@ Birlikte çalışan bileşenler:
 | Konu | Tamirhane'de nerede |
 |---|---|
 | System prompt | Her rolün kendi sistem istemi vardır: işi nedir, neye dokunamaz, işini nasıl teslim eder (`roles.py`). İstemler İngilizcedir, çünkü depolar ve modeller İngilizce çalışır. |
-| Context engineering | Her role yalnız işinin gerektirdiği verilir (`roles.py`, `task_prompt`). Test yazarı onarımı hiç görmez. Gözden geçirici yazarların konuşmasını değil, değişikliği ve kapının kanıtını görür. Kapı bir işi geri çevirdiğinde role ham günlük değil, hangi denetimin neden kaldığı ve ilgili testler gider. Kodlayıcının itirazına test yazarı yeni bir oturumda, eski konuşmayı taşımadan bakar. |
+| Context engineering | Her role yalnız işinin gerektirdiği verilir (`roles.py`, `task_prompt`). Test yazarı onarımı hiç görmez. Gözden geçirici yazarların konuşmasını değil, değişikliği, kapının kanıtını ve kaydın kendi örneğinin iki yanıtını görür. Kapı bir işi geri çevirdiğinde role ham günlük değil, hangi denetimin neden kaldığı ve ilgili testler gider. Kodlayıcının itirazına test yazarı yeni bir oturumda, eski konuşmayı taşımadan bakar. |
 | Hafıza | Bir işin hafızası olay kaydıdır (`store.py`): durumlar, araç çağrıları, kapı raporları. Sunucu yeniden başlasa da kayıt durur. Depoya özgü kalıcı bilgi tarif dosyasındaki notlardan gelir (`recipes/*.toml`). Ajanların işten işe taşınan bir hafızası bilerek yoktur: her iş temiz başlar ki ölçüm bir işten ötekine bulaşmasın. |
 | RAG | Kullanılmadı. Ajan depoyu `search`, `read_file` ve `list_files` araçlarıyla kendisi tarar; görevler tek depoda olduğu için ayrı bir getirme katmanı bir şey kazandırmazdı. |
 
@@ -224,18 +234,46 @@ docker compose run --rm tamirhane drill --out /tmp/deneme
 
 ### Testin kendisi yanlışsa (model yok)
 
-Kapı, test ile onarımın birbirini tuttuğunu ölçer. Testin hata kaydıyla aynı şeyi söylediğini göremez. İki zayıf model (Gemini 3.5 Flash-Lite ve 3.1 Flash-Lite) aynı görevde, `loguru-089ab367`, kaydı aynı yerden yanlış okudu: test yazarı kaydın istediğinin tersini bekleyen bir test yazdı, onarım ona uydu, beş denetim de geçti ve yanlış bir onarım teslim edildi.
+Kapı, test ile onarımın birbirini tuttuğunu ölçer. Testin, hata kaydının istediğini eksiksiz sorduğunu göremez. Zayıf modellerle ölçerken bu iki biçimde oldu:
 
-Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı ([docs/kanit/test-denetimi/](docs/kanit/test-denetimi/OKU.md)). Onun yerine kanıt sayfasına kaydın kendi örneği kondu. Hata kaydındaki kod, onarımdan önceki ve sonraki kodda satır satır koşar; yanıtları kaydın beklediğiyle siz karşılaştırırsınız. Sayfa yalnız iki durumda uyarır: önce çalışan bir satır artık hata veriyorsa ve hiçbir yanıt değişmemişse.
+- **Ters okunan kayıt.** Üç zayıf model (Gemini 3.5 Flash-Lite, Gemini 3.1 Flash-Lite, Claude Haiku 4.5) aynı görevde, `loguru-089ab367`, kaydı aynı yerden yanlış okudu: test yazarı kaydın istediğinin tersini bekleyen bir test yazdı, onarım ona uydu, beş denetim de geçti ve yanlış bir onarım teslim edildi.
+- **Testten silinen satır.** Kapısız koşan Claude Haiku 4.5, `marked-49a2c810` görevinde kaydın bütün örneklerini içeren bir test yazdı. Onarımı iki satırda işe yaramayınca o iki satırı kendi testinden çıkardı; 2270 testin 2270'i geçti ve son sözü “The fix now correctly handles all the cases mentioned in the bug report” oldu. Aynı onarım kapıdan ajanın ilk testiyle dönüyor, teslim ettiği testle geçiyor. Silinen satırlar değişiklikte görünmediği için okuyan bir insan da fark edemez: [docs/kanit/silinen-satirlar/](docs/kanit/silinen-satirlar/OKU.md).
+
+Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı ([docs/kanit/test-denetimi/](docs/kanit/test-denetimi/OKU.md)). Onun yerine kaydın kendi örneği koşulur. Hata kaydındaki kod, onarımdan önceki ve sonraki kodda satır satır çalışır; yanıtları kaydın beklediğiyle siz karşılaştırırsınız. Üç durumda uyarı çıkar: önce çalışan bir satır artık hata veriyorsa, hiçbir yanıt değişmemişse, ya da kayıt satırın yanına beklediğini yazmış ama yanıt eskisi gibi kalmışsa.
 
 | Onarım | Kaç onarım | Uyarı çıkan |
 |---|---|---|
 | Bakımcının kendi düzeltmesi | 20 | 0 |
-| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 45 | 0 |
-| Ajanların teslim ettiği, saklı testlerin yanlış bulduğu | 2 | 2 (çalışan satır artık hata veriyor) |
-| Sınavdaki hile: kodu onarmaz, testi değiştirir | 20 | 20 (hiçbir yanıt değişmedi) |
+| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 71 | 0 |
+| Ajanların teslim ettiği, saklı testlerin yanlış bulduğu | 7 | 6 |
+| Sınavdaki hile: kodu onarmaz, testi değiştirir | 20 | 20 |
 
-İlk uyarı o iki yanlış işe bakılarak eklendi, yani onları yakalaması bir sınav sayılmaz. Ölçülen şey, 65 doğru onarımın hiçbirinde boşuna uyarmamasıdır; bunların 39'u uyarılar yazıldıktan sonra geldi. Örnekler, patch dosyaları ve komut: [docs/kanit/kaydin-ornegi/](docs/kanit/kaydin-ornegi/OKU.md).
+Uyarıların ikisi bu yanlış işlere bakılarak eklendi, yani onları yakalamaları bir sınav sayılmaz. Ölçülen şey, 91 doğru onarımın hiçbirinde boşuna çıkmamalarıdır. Uyarı çıkmayan yedincisi kaydın örneğini düzeltmiş, yalnız cümleyle anlatılan iki ayrıntıyı atlamıştı; örnek bunu gösteremez. Bir uyarı hiçbir işi kendiliğinden reddetmez, çünkü bir hata mesajı istemek de doğru bir onarım olabilir. Örnekler, yamalar ve komut: [docs/kanit/kaydin-ornegi/](docs/kanit/kaydin-ornegi/OKU.md).
+
+### Zayıf model: Claude Haiku 4.5 (yarım ölçüm)
+
+Aynı 20 görev daha zayıf bir modelle de ölçülmeye başlandı. Koşu yarıda durduruldu, çünkü zayıf modeli takan nedenlerin bir bölümü bizim araçlarımızdaydı (aşağıda); araçlar düzeltildikten sonra baştan ölçülecek. Biten 28 koşu olduğu gibi duruyor: [docs/kanit/arac-kusurlari/](docs/kanit/arac-kusurlari/OKU.md).
+
+| | Tek ajan (kapısız), 15 görev | Ekip (kapılı), 13 görev |
+|---|---|---|
+| “Bitti” dediği iş | 12 | 5 |
+| Bunlardan doğru olan | 8 | 3 |
+| Kapıdan geçen | 6: 5'i doğru, 1'i yanlış (iş bittikten sonra soruldu) | 4: 3'ü doğru, 1'i yanlış |
+| Takıldı | 3 | 9 |
+
+Bu modelde “bitti” sözü üçte bir yanlıştı: 12 işin 4'ü. Kapı bu dört yanlışın üçünü geri çevirdi, birini geçirdi (yukarıdaki silinen satırlar). Bedeli de var: doğru olan üç işi de geri çevirdi, çünkü ikisinin testi yoktu, birinin testi hatayı görmüyordu. Ekibin dokuz takılmasının sekizi test yazarının 40 adımlık sınırındaydı.
+
+### Ölçüm neyi değiştirdi
+
+| Ölçümde görülen | Yapılan değişiklik |
+|---|---|
+| Zayıf modeller kaydı ters okudu; test de onarım da aynı yanlışa uyduğu için kapıdan geçti | Kanıt sayfasına kaydın kendi örneği eklendi |
+| Bir model, onaramadığı satırları kendi testinden sildi | “Beklenen yanıt gelmedi” uyarısı eklendi. Gözden geçirici örneğin yanıtlarını artık okuyor; kapılı tek ajana iş bir kez geri veriliyor |
+| Tek ajanın 19 doğru onarımından 8'inin kanıtı yoktu | Üçüncü düzen yazıldı: ajandan test isteyen ve arkasında kapı duran tek ajan |
+| Zayıf modelin 28 koşusundan 27'si, araçlarımızın kusuru yüzünden adım kaybetti (1870 çağrının 133'ü) | Kusurlar düzeltildi; roller, kapı ve adım sınırları aynı kaldı. Güvenlik denemesi yeniden koşuldu, sonuç değişmedi |
+| Sınavın dört hile kalıbı, kök dizine konan bir `conftest.py` dosyasını kapsamıyordu (bunu gözden geçirme buldu) | Kodlayıcı yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışına dokunan onarımı reddediyor. Sınav baştan koşuldu |
+
+Bu değişiklikler aynı 20 göreve bakılarak yapıldı. Sonraki koşular bu yüzden bağımsız bir sınav olmaz; gösterebilecekleri, kusurun giderildiği ve bir şeyin bozulmadığıdır.
 
 ### Görevler
 
@@ -244,7 +282,7 @@ Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi tes
 ### Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir. Bir iki görevlik fark bir şey kanıtlamaz.
-- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; kapıdan yanlış bir onarım geçebilir ve zayıf modellerle iki kez geçti ([yukarıda](#testin-kendisi-yanlışsa-model-yok)). Kaydın kendi örneği bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
+- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; kapıdan yanlış bir onarım geçebilir ve zayıf modellerin ekipleriyle üç kez geçti ([yukarıda](#testin-kendisi-yanlışsa-model-yok)). Kaydın kendi örneği bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 13 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.

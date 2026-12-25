@@ -1,0 +1,21 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..a63517a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1456,7 +1456,15 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+ 
+     const nextChar = match[1] || '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    // `*` and `_` are punctuation here even though the `punctuation` rule excludes them,
++    // so `*~~"a"~~` can open strikethrough. The lexer does not update prevChar after a `_`
++    // (it keeps the character before the run), so also check the character right before
++    // the tildes in maskedSrc.
++    const charBefore = [...maskedSrc.slice(Math.max(0, srcStart - 2), srcStart)].at(-1) ?? '';
++    const prevPunct = charBefore === '*' || charBefore === '_'
++      || prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
++
++    if (!nextChar || !prevChar || prevPunct) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

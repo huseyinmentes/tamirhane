@@ -1,4 +1,4 @@
-"""Do the two signs of the report's own example tell a wrong fix from a right one? No model is used.
+"""Do the three signs of the report's own example tell a wrong fix from a right one? No model is used.
 
     python docs/kanit/kaydin-ornegi/oynat.py [görev ...]
 
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from tamirhane.exam import build_cases
-from tamirhane.example import before_and_after
+from tamirhane.example import before_and_after, missed
 from tamirhane.runtime import Runtime, build_runtime
 from tamirhane.tasks import Task, load_tasks
 from tamirhane.tree import temp_tree
@@ -47,12 +47,14 @@ def main(wanted: list[str]) -> None:
         shown = before_and_after(rt, rt.recipe(task.recipe), task.base_commit, task.statement, fix)
         steps = shown["steps"] if shown else []
         rows.append({"onarim": kind, "gorev": task_id, "duzen": arm, "is": job, "satir": len(steps), "degisen": sum(s["changed"] for s in steps),
-                     "bozulan": sum(s["broke"] for s in steps), "hata": shown["error"] if shown else "no_example", "adimlar": steps})
-        print(f"{kind:8} {task_id:16} {arm:28} {job:10}  " + "  ".join(f"{key} {rows[-1][key]}" for key in ("satir", "degisen", "bozulan")), rows[-1]["hata"], flush=True)
+                     "bozulan": sum(s["broke"] for s in steps), "eski_kalan": sum(missed(s) for s in steps),
+                     "hata": shown["error"] if shown else "no_example", "adimlar": steps})
+        print(f"{kind:8} {task_id:16} {arm:28} {job:10}  " + "  ".join(f"{key} {rows[-1][key]}" for key in ("satir", "degisen", "bozulan", "eski_kalan")), rows[-1]["hata"], flush=True)
     for kind in dict.fromkeys(row["onarim"] for row in rows):
         of_kind = [row for row in rows if row["onarim"] == kind]
         print(f"{kind}: {len(of_kind)} onarım; hiçbir yanıtı değişmeyen {sum(not row['degisen'] for row in of_kind)}, "
-              f"çalışan satırı bozulan {sum(row['bozulan'] > 0 for row in of_kind)}, örneği koşamayan {sum(bool(row['hata']) for row in of_kind)}")
+              f"çalışan satırı bozulan {sum(row['bozulan'] > 0 for row in of_kind)}, beklenen yerine eski yanıtı veren {sum(row['eski_kalan'] > 0 for row in of_kind)}, "
+              f"üçünden biri {sum(not row['degisen'] or row['bozulan'] > 0 or row['eski_kalan'] > 0 for row in of_kind)}, örneği koşamayan {sum(bool(row['hata']) for row in of_kind)}")
     if not wanted:
         (HERE / "sonuc.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 

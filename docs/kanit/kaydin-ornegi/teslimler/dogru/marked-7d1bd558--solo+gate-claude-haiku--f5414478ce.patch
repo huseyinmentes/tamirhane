@@ -1,0 +1,58 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..abc2848 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -206,10 +206,12 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // so move it there so that we don't get unnecessary paragraph tags.
++          // A single trailing space or tab is kept as it is in the source.
++          const keepSpace = token.raw !== '\n';
++          lastToken.raw += keepSpace ? token.raw : '\n';
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = !keepSpace;
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..846027a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,24 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++/**
++ * Whether a line without a quote marker, after a quoted list or blockquote, is
++ * a lazy continuation. It is only when the last block inside that container is
++ * a paragraph still open: a link reference definition does not close it, but a
++ * blank quoted line (`lastLine`) does.
++ */
++function continuesQuotedParagraph(block: Token | undefined, lastLine: string) {
++  if (/^[ \t>]*$/.test(lastLine)) return false;
++  let token = block;
++  while (token?.type === 'list' || token?.type === 'blockquote') {
++    const children = token.type === 'list'
++      ? (token as Tokens.List).items.at(-1)?.tokens
++      : (token as Tokens.Blockquote).tokens;
++    token = children?.at(-1);
++  }
++  return token?.type === 'paragraph' || token?.type === 'text' || token?.type === 'def';
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -484,6 +502,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
+           if (type === 'blockquote' || type === 'list') {
++            // The unmarked lines after this chunk can only join it through an open paragraph
++            if (!continuesQuotedParagraph(tokens[index], lines[i - 1])) break;
+             replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+             tokens.length = index;
+           }
