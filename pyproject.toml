@@ -1,0 +1,27 @@
+[project]
+name = "tamirhane"
+version = "0.1.0"
+description = "Kanıt kapılı otonom bakım ekibi: gerçek depodaki hatayı onarır, \"bitti\" sözünü kanıtla verir."
+requires-python = ">=3.13"
+dependencies = ["defusedxml>=0.7"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+tamirhane = "tamirhane.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["tamirhane*"]
+
+[tool.setuptools.package-data]
+tamirhane = ["recipes/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["docker: gerçek Docker isteyen entegrasyon testleri (Docker yoksa atlanır)"]

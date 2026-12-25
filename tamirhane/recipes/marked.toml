@@ -1,0 +1,23 @@
+# Tarif: markedjs/marked (TypeScript, node --test)
+name = "marked"
+repo_url = "https://github.com/markedjs/marked"
+language = "javascript"
+image = "node:22-slim"
+src_globs = ["src/**"]
+test_globs = ["test/**"]
+
+# Hazırlık ağ açıkken, ajan devreye girmeden önce bir kez çalışır.
+[prepare]
+key_files = ["package.json", "package-lock.json"]
+copy_in = ["package.json", "package-lock.json"]
+commands = ["npm ci --no-audit --no-fund --ignore-scripts"]
+
+[[env_mount]]
+subdir = "node_modules"
+at = "/work/node_modules"
+
+[test]
+build = ["node esbuild.config.js"]
+# Spec testleri tek dosyadan üretildiği için seçili koşu yoktur; her koşu bütün testleri çalıştırır (yaklaşık 15 sn).
+all = "node --test --test-reporter=junit --test-reporter-destination=/out/junit.xml test/run-spec-tests.js test/unit/*.test.js"
+timeout_s = 300

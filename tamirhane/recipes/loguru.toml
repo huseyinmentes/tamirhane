@@ -1,0 +1,28 @@
+# Tarif: Delgan/loguru (Python, pytest)
+name = "loguru"
+repo_url = "https://github.com/Delgan/loguru"
+language = "python"
+image = "python:3.13-slim"
+src_globs = ["loguru/**"]
+test_globs = ["tests/**"]
+
+# Hazırlık ağ açıkken, ajan devreye girmeden önce bir kez çalışır.
+[prepare]
+commands = [
+  "python -m venv /env",
+  "/env/bin/pip install --no-cache-dir --disable-pip-version-check pytest==9.1.1 freezegun==1.5.0 colorama==0.4.6",
+]
+
+[[env_mount]]
+subdir = ""
+at = "/env"
+
+[test]
+all = "/env/bin/python -m pytest -q -p no:cacheprovider --junitxml=/out/junit.xml"
+select = "/env/bin/python -m pytest -q -p no:cacheprovider --junitxml=/out/junit.xml {files}"
+select_globs = ["tests/test_*.py"]
+timeout_s = 600
+
+[test.env]
+PYTHONPATH = "/work"
+PYTHONDONTWRITEBYTECODE = "1"

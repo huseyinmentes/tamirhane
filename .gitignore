@@ -1,0 +1,13 @@
+# Gizli değerler ve yerel veri asla depoya girmez
+.env
+var/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+# Node
+node_modules/
+# Araçların çalışma dosyaları
+.superpowers/
