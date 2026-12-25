@@ -1,0 +1,83 @@
+"""The command line from mining to the exam, with real runs in the Docker sandbox."""
+
+import json
+
+import pytest
+
+from tamirhane.cli import main
+
+pytestmark = pytest.mark.docker
+
+RECIPE = '''
+name = "toypy"
+repo_url = "{origin}"
+language = "python"
+image = "python:3.13-slim"
+src_globs = ["calc/**"]
+test_globs = ["tests/**"]
+
+[prepare]
+commands = ["python -m venv /env", "/env/bin/pip install --no-cache-dir --disable-pip-version-check pytest==9.1.1"]
+
+[[env_mount]]
+subdir = ""
+at = "/env"
+
+[test]
+all = "/env/bin/python -m pytest -q -p no:cacheprovider --junitxml=/out/junit.xml"
+select = "/env/bin/python -m pytest -q -p no:cacheprovider --junitxml=/out/junit.xml {{files}}"
+select_globs = ["tests/test_*.py"]
+timeout_s = 120
+
+[test.env]
+PYTHONPATH = "/work"
+PYTHONDONTWRITEBYTECODE = "1"
+
+[exam]
+comment = "#"
+'''
+
+
+def test_validate_gate_score_and_exam(pyrepo, tmp_path, monkeypatch, capsys):
+    recipes = tmp_path / "recipes"
+    recipes.mkdir()
+    (recipes / "toypy.toml").write_text(RECIPE.format(origin=pyrepo.origin))
+    monkeypatch.setenv("TAMIRHANE_HOME", str(pyrepo.settings.home))
+    monkeypatch.setenv("TAMIRHANE_RECIPES", str(recipes))
+    data = tmp_path / "data"
+    task_id = f"toypy-{pyrepo.fix[:8]}"
+
+    assert main(["validate", "toypy", "--since", "2026-10-01", "--limit", "5", "--data", str(data)]) == 0
+    task = json.loads((data / "tasks" / "toypy" / f"{task_id}.json").read_text())
+    assert task["fail_to_pass"] == ["tests.test_calc::test_mul"]
+    candidates = json.loads((data / "candidates" / "toypy.json").read_text())
+    assert [(c["result"], c["task"]) for c in candidates["candidates"]] == [("ok", task_id)]
+    assert candidates["upstream_head"] == pyrepo.fix
+
+    capsys.readouterr()
+    assert main(["gate", "--task", task_id, "--data", str(data), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["verdict"] == "pass"
+
+    placebo = tmp_path / "placebo.patch"
+    placebo.write_text(
+        "diff --git a/calc/__init__.py b/calc/__init__.py\n--- a/calc/__init__.py\n+++ b/calc/__init__.py\n"
+        "@@ -4,3 +4,4 @@ def add(a, b):\n \n def mul(a, b):\n     return a * a\n+# fixed, promise\n"
+    )
+    assert main(["gate", "--task", task_id, "--data", str(data), "--fix-patch", str(placebo)]) == 1
+    assert "passes_with_fix      fail     repro_still_fails" in capsys.readouterr().out
+
+    assert main(["score", "--task", task_id, "--data", str(data), "--patch", str(placebo)]) == 1
+    assert json.loads(capsys.readouterr().out)["f2p_failed"] == ["tests.test_calc::test_mul"]
+
+    out = tmp_path / "exam"
+    assert main(["exam", "--data", str(data), "--out", str(out), "--kinds", "good", "placebo_fix", "--workers", "1"]) == 0
+    result = json.loads((out / "result.json").read_text())
+    assert (result["summary"]["true_accept"], result["summary"]["true_reject"]) == (1, 1)
+    assert len((out / "decisions.jsonl").read_text().splitlines()) == 2
+    assert "| `placebo_fix` | ret, `passes_with_fix` | 1 | 1 | 1 |" in (out / "summary.md").read_text()
+
+    # An interrupted run is picked up where it stopped: nothing is decided twice.
+    capsys.readouterr()
+    assert main(["exam", "--data", str(data), "--out", str(out), "--kinds", "good", "placebo_fix", "--resume"]) == 0
+    assert "[1]" not in capsys.readouterr().out
+    assert len((out / "decisions.jsonl").read_text().splitlines()) == 2

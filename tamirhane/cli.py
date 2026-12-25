@@ -1,0 +1,271 @@
+"""Command line for the measurement floor: recipes, task mining, the gate, the scorer and the gate's exam."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+from pathlib import Path
+
+from tamirhane.envs import EnvError
+from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
+from tamirhane.gate import CHECK_IDS
+from tamirhane.miner import mine, validate
+from tamirhane.recipe import RecipeError
+from tamirhane.runtime import Runtime, build_runtime
+from tamirhane.sandbox import SandboxError
+from tamirhane.tasks import Task, load_tasks, save_task
+from tamirhane.tree import GitError
+
+
+class CliError(RuntimeError):
+    pass
+
+
+def _say(text: str = "") -> None:
+    print(text, flush=True)
+
+
+def _find_task(args: argparse.Namespace) -> Task:
+    folder = Path(args.data) / "tasks"
+    tasks = load_tasks(folder)
+    task = next((t for t in tasks if t.id == args.task), None)
+    if task is None:
+        raise CliError(f"görev bulunamadı: {args.task} ({folder} altında {len(tasks)} görev var)")
+    return task
+
+
+def _read(path: str) -> str:
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise CliError(f"dosya okunamadı: {path} ({exc.strerror})") from exc
+
+
+# ---------------------------------------------------------------- commands
+
+
+def cmd_recipes(args: argparse.Namespace) -> int:
+    rt = build_runtime()
+    for name in rt.recipe_names():
+        recipe = rt.recipe(name)
+        _say(f"{recipe.name:<12} {recipe.language:<12} {recipe.repo_url}")
+    return 0
+
+
+def cmd_prepare(args: argparse.Namespace) -> int:
+    rt = build_runtime()
+    recipe = rt.recipe(args.recipe)
+    rt.cache.ensure(recipe, fetch=True)
+    commit = rt.cache.resolve(recipe, args.rev)
+    rt.envs.ensure(recipe, commit)
+    baseline = rt.baselines.get(recipe, commit)
+    _say(f"{recipe.name} {commit[:8]}: ortam hazır; taban koşusu {baseline.status}, "
+         f"{len(baseline.passed)} test geçiyor, {len(baseline.failed)} kalıyor ({baseline.duration_s:.0f} sn)")
+    return 0 if baseline.status == "completed" else 1
+
+
+def cmd_mine(args: argparse.Namespace) -> int:
+    rt = build_runtime()
+    recipe = rt.recipe(args.recipe)
+    found = mine(rt.cache, recipe, args.since)
+    for c in found:
+        _say(f"{c.fix_commit[:8]} {c.date} kaynak {len(c.src_files)} test {len(c.test_files)}  {c.subject}")
+    _say(f"{len(found)} aday ({recipe.name}, {args.since} sonrası)")
+    return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    rt = build_runtime()
+    recipe = rt.recipe(args.recipe)
+    candidates = mine(rt.cache, recipe, args.since)
+    tasks_dir = Path(args.data) / "tasks"
+    outcome: dict[str, tuple[str, str | None]] = {}  # fix commit -> (result, task id)
+    kept: list[Task] = []
+
+    def note(candidate, result: str, task: Task | None = None) -> None:
+        outcome[candidate.fix_commit] = (result, task.id if task else None)
+        _say(f"{candidate.fix_commit[:8]} {candidate.date} {result:<24} {candidate.subject}")
+
+    def check(candidate):
+        return validate(candidate, recipe, rt.cache, rt.runner, rt.baselines, rt.settings, max_seconds=args.max_seconds)
+
+    queue = list(candidates)  # newest first: the first valid ones are the ones kept
+    workers = max(1, args.workers)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        while queue:
+            window = []
+            while queue and len(window) < workers:
+                candidate = queue.pop(0)
+                if any(candidate.fix_commit.startswith(prefix) for prefix in args.exclude):
+                    note(candidate, "excluded")
+                elif args.limit and len(kept) >= args.limit:
+                    note(candidate, "not_needed")
+                else:
+                    window.append(candidate)
+            for candidate, (task, reason) in zip(window, pool.map(check, window)):
+                if task is not None and args.limit and len(kept) >= args.limit:
+                    note(candidate, "not_needed")  # valid, but newer candidates already filled the set
+                elif task is not None:
+                    save_task(task, tasks_dir)
+                    kept.append(task)
+                    note(candidate, reason, task)
+                else:
+                    note(candidate, reason)
+
+    record = {
+        "recipe": recipe.name, "repo_url": recipe.repo_url, "upstream_head": rt.cache.resolve(recipe, "HEAD"),
+        "since": args.since, "limit": args.limit, "max_seconds": args.max_seconds, "excluded": args.exclude,
+        "candidates": [{"fix_commit": c.fix_commit, "date": c.date, "subject": c.subject, "src_files": c.src_files,
+                        "test_files": c.test_files, "result": outcome[c.fix_commit][0], "task": outcome[c.fix_commit][1]}
+                       for c in candidates],
+    }
+    target = Path(args.data) / "candidates" / f"{recipe.name}.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    stale = sorted({t.id for t in load_tasks(tasks_dir, recipe.name)} - {t.id for t in kept})
+    _say(f"{len(candidates)} aday, {len(kept)} görev yazıldı: {tasks_dir / recipe.name}")
+    if stale:
+        _say("uyarı: bu seçimde olmayan görev dosyaları duruyor: " + ", ".join(stale))
+    return 0
+
+
+def cmd_gate(args: argparse.Namespace) -> int:
+    task = _find_task(args)
+    rt = build_runtime()
+    recipe = rt.recipe(task.recipe)
+    test_patch = _read(args.test_patch) if args.test_patch else task.test_patch(rt.cache, recipe)
+    fix_patch = _read(args.fix_patch) if args.fix_patch else task.fix_patch(rt.cache, recipe)
+    report = rt.gate.evaluate(recipe, task.base_commit, test_patch, fix_patch, skip=args.skip, stop_on_fail=not args.all_checks)
+    if args.json:
+        _say(json.dumps(report.to_json(), ensure_ascii=False, indent=1))
+    else:
+        for check in report.checks:
+            _say(f"{check.id:<20} {check.status:<8} {check.reason}")
+        _say(f"karar: {'geçti' if report.verdict == 'pass' else 'geçmedi'} ({report.duration_s:.0f} sn)")
+    return 0 if report.verdict == "pass" else 1
+
+
+def cmd_score(args: argparse.Namespace) -> int:
+    task = _find_task(args)
+    patch = _read(args.patch)
+    rt = build_runtime()
+    score = rt.scorer.score(task, rt.recipe(task.recipe), patch)
+    _say(json.dumps(asdict(score), ensure_ascii=False, indent=1))
+    return 0 if score.resolved else 1
+
+
+def cmd_exam(args: argparse.Namespace) -> int:
+    tasks = load_tasks(Path(args.data) / "tasks", args.recipe)
+    if args.task:
+        unknown = sorted(set(args.task) - {t.id for t in tasks})
+        if unknown:
+            raise CliError("görev bulunamadı: " + ", ".join(unknown))
+        tasks = [t for t in tasks if t.id in args.task]
+    if not tasks:
+        raise CliError(f"{Path(args.data) / 'tasks'} altında görev yok; önce `tamirhane validate` çalıştırın")
+    rt: Runtime = build_runtime()
+    recipes = {name: rt.recipe(name) for name in sorted({t.recipe for t in tasks})}
+    kinds = args.kinds or list(CASE_KINDS)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    log = out / "decisions.jsonl"
+    previous = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()] if args.resume and log.exists() else []
+    total = len(tasks) * len(kinds)
+    seen = 0
+    with log.open("a" if previous else "w", encoding="utf-8") as stream:
+        def on_decision(decision: dict) -> None:
+            nonlocal seen
+            seen += 1
+            stream.write(json.dumps(decision, ensure_ascii=False) + "\n")
+            stream.flush()
+            mark = "doğru" if decision["outcome"] in CORRECT else ("HATA" if decision["outcome"] == "error" else "YANLIŞ")
+            where = f" ({decision['failed_check']}: {decision['reason']})" if decision["failed_check"] else ""
+            _say(f"[{seen}] {decision['task']} {decision['kind']}: {decision['verdict']}{where} {mark} {decision['duration_s']:.0f} sn")
+
+        _say(f"{len(tasks)} görev, {total} karar; {len(previous)} karar önceki koşudan okunabilir")
+        result = run_exam(tasks, recipes, rt.gate, rt.cache, rt.settings, workers=args.workers, skip=args.skip, kinds=kinds,
+                          previous=previous, on_decision=on_decision)
+    result["meta"] = {
+        "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "workers": args.workers,
+        "recipes": {name: {"repo_url": r.repo_url, "image": r.image} for name, r in recipes.items()},
+    }
+    (out / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    report = render_markdown(result)
+    (out / "summary.md").write_text(report, encoding="utf-8")
+    _say()
+    _say(report)
+    return 0
+
+
+# ---------------------------------------------------------------- argument parsing
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="tamirhane", description="Tamirhane: onarım ekibi ve kanıt kapısı. Bu komutlar ölçüm zeminini çalıştırır.")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="komut")
+
+    def add(name: str, run, text: str) -> argparse.ArgumentParser:
+        p = sub.add_parser(name, help=text, description=text)
+        p.set_defaults(run=run)
+        return p
+
+    def data(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--data", default="data", help="görevlerin ve sonuçların durduğu klasör (varsayılan: data)")
+
+    add("recipes", cmd_recipes, "Tanımlı depo tariflerini listeler.")
+
+    p = add("prepare", cmd_prepare, "Depoyu indirir, bağımlılık ortamını kurar ve taban test koşusunu yapar.")
+    p.add_argument("recipe")
+    p.add_argument("--rev", default="HEAD", help="hazırlanacak commit (varsayılan: HEAD)")
+
+    p = add("mine", cmd_mine, "Depo geçmişinden test içeren hata düzeltmelerini bulur.")
+    p.add_argument("recipe")
+    p.add_argument("--since", required=True, metavar="YYYY-AA-GG")
+
+    p = add("validate", cmd_validate, "Adayları sınar (bakımcının testi önce kalır, düzeltmeyle geçer) ve görev dosyalarını yazar.")
+    p.add_argument("recipe")
+    p.add_argument("--since", required=True, metavar="YYYY-AA-GG")
+    p.add_argument("--limit", type=int, default=0, help="en yeni kaç geçerli görev alınsın (0: hepsi)")
+    p.add_argument("--exclude", action="append", default=[], metavar="SHA", help="aday dışı bırakılacak commit (yinelenebilir)")
+    p.add_argument("--max-seconds", type=float, default=90.0, help="testleri bundan uzun süren aday alınmaz")
+    p.add_argument("--workers", type=int, default=2)
+    data(p)
+
+    p = add("gate", cmd_gate, "Bir görev için kanıt kapısını çalıştırır; yama verilmezse bakımcının testi ve düzeltmesi sınanır.")
+    p.add_argument("--task", required=True)
+    p.add_argument("--test-patch", metavar="DOSYA")
+    p.add_argument("--fix-patch", metavar="DOSYA")
+    p.add_argument("--skip", action="append", default=[], choices=[c for c in CHECK_IDS if c != "fails_before"], help="kapatılacak denetim")
+    p.add_argument("--all-checks", action="store_true", help="ilk kalan denetimde durma")
+    p.add_argument("--json", action="store_true")
+    data(p)
+
+    p = add("score", cmd_score, "Bir yamayı bakımcının saklı testleriyle puanlar.")
+    p.add_argument("--task", required=True)
+    p.add_argument("--patch", required=True, metavar="DOSYA")
+    data(p)
+
+    p = add("exam", cmd_exam, "Kapının kendi sınavı: her görev için bir sağlam, dört bozuk durum. Model kullanılmaz.")
+    p.add_argument("--recipe", help="yalnız bu tarifin görevleri")
+    p.add_argument("--task", action="append", default=[], help="yalnız bu görev (yinelenebilir)")
+    p.add_argument("--kinds", nargs="+", choices=CASE_KINDS, help="yalnız bu durumlar")
+    p.add_argument("--skip", action="append", default=[], choices=[c for c in CHECK_IDS if c != "fails_before"], help="kapatılacak denetim")
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--out", default="data/exam", help="sonuç klasörü (varsayılan: data/exam)")
+    p.add_argument("--resume", action="store_true", help="yarıda kalan koşunun kararlarını yeniden üretme")
+    data(p)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        return args.run(args)
+    except (CliError, RecipeError, GitError, ExamError, SandboxError, EnvError) as exc:
+        print(f"tamirhane: hata: {exc}", file=sys.stderr)
+        return 2

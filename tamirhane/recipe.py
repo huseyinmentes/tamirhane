@@ -59,17 +59,22 @@ def _matches(path: str, globs: Iterable[str]) -> bool:
     return any(candidate.full_match(glob) for glob in globs)
 
 
-def available_recipes() -> list[str]:
-    return sorted(p.stem for p in RECIPE_DIR.glob("*.toml"))
+def available_recipes(extra_dir: Path | None = None) -> list[str]:
+    """Names of the built-in recipes and of those in the user's own directory."""
+    folders = [RECIPE_DIR] + ([Path(extra_dir)] if extra_dir else [])
+    return sorted({p.stem for folder in folders for p in folder.glob("*.toml")})
 
 
-def load_recipe(name_or_path: str | Path) -> Recipe:
+def load_recipe(name_or_path: str | Path, extra_dir: Path | None = None) -> Recipe:
+    """Load a recipe by name (the user's own directory wins over the built-in ones) or from a .toml path."""
     path = Path(name_or_path)
     if not (isinstance(name_or_path, Path) or path.suffix == ".toml"):
-        path = RECIPE_DIR / f"{name_or_path}.toml"
-        if not path.exists():
-            known = ", ".join(available_recipes())
+        folders = ([Path(extra_dir)] if extra_dir else []) + [RECIPE_DIR]
+        found = next((f / f"{name_or_path}.toml" for f in folders if (f / f"{name_or_path}.toml").exists()), None)
+        if found is None:
+            known = ", ".join(available_recipes(extra_dir))
             raise RecipeError(f"unknown recipe {name_or_path!r}; known recipes: {known}")
+        path = found
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as exc:

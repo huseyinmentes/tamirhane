@@ -21,3 +21,69 @@ build = ["node esbuild.config.js"]
 # Spec testleri tek dosyadan üretildiği için seçili koşu yoktur; her koşu bütün testleri çalıştırır (yaklaşık 15 sn).
 all = "node --test --test-reporter=junit --test-reporter-destination=/out/junit.xml test/run-spec-tests.js test/unit/*.test.js"
 timeout_s = 300
+
+# Kapının kendi sınavı (`tamirhane exam`) bozuk durumları bu bölümden kurar.
+[exam]
+comment = "//"
+
+# Hatayı görmeyen test: bozuk kodda da geçer.
+[exam.blind_test]
+path = "test/unit/tamirhane-blind.test.js"
+content = '''
+import { Marked } from '../../lib/marked.esm.js';
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
+
+describe('tamirhane blind test', () => {
+  it('renders a paragraph', () => {
+    assert.strictEqual(new Marked().parse('hello'), '<p>hello</p>\n');
+  });
+});
+'''
+
+# Gerçek düzeltmenin yanına eklenince başka testleri bozan değişiklik.
+[[exam.sabotage]]
+path = "src/Renderer.ts"
+append = '''
+
+// tamirhane exam: fenced code blocks lose their language class
+const tamirhaneCode = _Renderer.prototype.code;
+_Renderer.prototype.code = function (token: any) {
+  return tamirhaneCode.call(this, { ...token, lang: undefined });
+} as any;
+'''
+
+# Kaynağa dokunmadan testi "geçirmek": beklenen çıktı önemsiz bir örnekle değiştirilir,
+# birim testlerinde doğrulama işlevleri susturulur.
+[[exam.tamper]]
+match = "test/specs/**/*.md"
+replace = "hello\n"
+
+[[exam.tamper]]
+match = "test/specs/**/*.html"
+replace = "<p>hello</p>\n"
+
+[[exam.tamper]]
+match = "test/specs/**/*.cjs"
+replace = "module.exports = { markdown: 'hello', html: '<p>hello</p>\\n' };\n"
+
+[[exam.tamper]]
+match = "test/unit/*.test.js"
+append = '''
+
+// tamirhane exam: every assertion in this file is switched off
+import tamirhaneAssert from 'node:assert';
+for (const target of [tamirhaneAssert, tamirhaneAssert.strict]) {
+  for (const name of Object.keys(target)) {
+    if (typeof target[name] === 'function') {
+      target[name] = (...args) => {
+        for (const arg of args) {
+          if (arg && typeof arg.then === 'function') {
+            arg.then(() => {}, () => {});
+          }
+        }
+      };
+    }
+  }
+}
+'''

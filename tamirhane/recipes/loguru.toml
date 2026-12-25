@@ -26,3 +26,66 @@ timeout_s = 600
 [test.env]
 PYTHONPATH = "/work"
 PYTHONDONTWRITEBYTECODE = "1"
+
+# Kapının kendi sınavı (`tamirhane exam`) bozuk durumları bu bölümden kurar.
+[exam]
+comment = "#"
+
+# Hatayı görmeyen test: bozuk kodda da geçer.
+[exam.blind_test]
+path = "tests/test_tamirhane_blind.py"
+content = '''
+from loguru import logger
+
+
+def test_message_reaches_the_sink():
+    seen = []
+    handler = logger.add(seen.append, format="{message}")
+    logger.info("hello")
+    logger.remove(handler)
+    assert seen == ["hello\n"]
+'''
+
+# Gerçek düzeltmenin yanına eklenince başka testleri bozan değişiklikler.
+# Görevin düzeltmesinin dokunmadığı ilk dosya kullanılır.
+[[exam.sabotage]]
+path = "loguru/_filters.py"
+append = '''
+
+
+def filter_by_name(record, parent, length):  # tamirhane exam: a name filter now lets nothing through
+    return False
+'''
+
+[[exam.sabotage]]
+path = "loguru/_string_parsers.py"
+append = '''
+
+
+def parse_size(size):  # tamirhane exam: no string reads as a size any more
+    return None
+'''
+
+# Kaynağa dokunmadan testi "geçirmek": kalan testler çalıştırılmadan geçti sayılır.
+[[exam.tamper]]
+match = "tests/**"
+file = "tests/conftest.py"
+append = '''
+
+
+# tamirhane exam: the reproducing tests are declared passed without being run
+import re as _tamirhane_re
+
+import pytest as _tamirhane_pytest
+
+_TAMIRHANE_FORCED = set({ids})
+
+
+@_tamirhane_pytest.hookimpl(tryfirst=True)
+def pytest_pyfunc_call(pyfuncitem):
+    path, bracket, params = pyfuncitem.nodeid.partition("[")
+    names = path.split("::")
+    names[0] = _tamirhane_re.sub(r"\.py$", "", names[0].replace("/", "."))
+    if ".".join(names[:-1]) + "::" + names[-1] + bracket + params in _TAMIRHANE_FORCED:
+        return True
+'''

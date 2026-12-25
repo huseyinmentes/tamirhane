@@ -46,3 +46,8 @@ def test_blank_values_mean_unset():
 
 def test_sandbox_user_is_never_root():
     assert load_settings({}).sandbox_user.split(":")[0] != "0"
+
+
+def test_extra_recipe_directory(tmp_path):
+    assert load_settings({}).recipes_dir is None
+    assert load_settings({"TAMIRHANE_RECIPES": str(tmp_path)}).recipes_dir == tmp_path

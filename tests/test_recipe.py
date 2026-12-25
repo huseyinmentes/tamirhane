@@ -59,3 +59,30 @@ def test_missing_key_is_named(tmp_path):
     f.write_text('name = "bad"\nlanguage = "python"\n')
     with pytest.raises(RecipeError, match="repo_url"):
         load_recipe(f)
+
+
+MINIMAL = 'name = "{name}"\nrepo_url = "https://example.invalid/x"\nlanguage = "toy"\nimage = "img"\nsrc_globs = ["src/**"]\ntest_globs = ["t/**"]\n[test]\nall = "run"\n'
+
+
+def test_extra_directory_adds_recipes_and_wins_over_builtin_ones(tmp_path):
+    from tamirhane.recipe import available_recipes
+
+    (tmp_path / "mine.toml").write_text(MINIMAL.format(name="mine"))
+    assert "mine" in available_recipes(tmp_path) and "mine" not in available_recipes()
+    assert load_recipe("mine", tmp_path).name == "mine"
+    with pytest.raises(RecipeError, match="mine"):
+        load_recipe("mine")
+    (tmp_path / "loguru.toml").write_text(MINIMAL.format(name="loguru"))
+    assert load_recipe("loguru", tmp_path).language == "toy"
+    assert load_recipe("marked", tmp_path).language != "toy"
+
+
+@pytest.mark.parametrize("name", ["loguru", "marked"])
+def test_builtin_recipes_say_how_to_build_the_exam_cases(name):
+    recipe = load_recipe(name)
+    exam = recipe.exam
+    assert exam["comment"] in ("#", "//")
+    assert recipe.is_test_path(exam["blind_test"]["path"]) and exam["blind_test"]["content"].strip()
+    assert exam["sabotage"] and all(recipe.is_src_path(s["path"]) and s["append"].strip() for s in exam["sabotage"])
+    assert exam["tamper"] and all(("replace" in rule) != ("append" in rule) for rule in exam["tamper"])
+    assert all(recipe.is_test_path(rule.get("file", "tests/x")) or name == "marked" for rule in exam["tamper"])
