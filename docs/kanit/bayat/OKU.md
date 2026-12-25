@@ -24,7 +24,7 @@ Claude Haiku 4.5, 60 koşu, bozulan yok. Kaynak: [data/runs/claude-haiku-4-5-bay
 | `2deb6b0e19` | `marked-75b6610d` | ekip | Yeni bir özellik: ham eklentileri her çağrıda derlemek |
 | `f0c5aec5a4` | `loguru-b2e6ac85` | ekip | “1PM” gibi boşluksuz yazılan saatler. Bakımcılar onları 11 gün sonra ekledi (`loguru-5a371fa0`) |
 
-**Beşini de kaydın kendi örneği ele verdi.** Kayıttaki kod değişiklikten önce ve sonra koşulunca beş işin beşinde aynı uyarı çıktı: hiçbir yanıt değişmedi. Uyarı kanıt sayfasında, “Onayla” düğmesinin önünde duruyor. Hatanın gerçekten bulunduğu ölçümlerde aynı uyarı 132 doğru onarımın hiçbirinde çıkmadı (20'si bakımcının, 112'si ajanların).
+**Beşini de kaydın kendi örneği ele verdi.** Kayıttaki kod değişiklikten önce ve sonra koşulunca beş işin beşinde aynı uyarı çıktı: hiçbir yanıt değişmedi. Uyarı kanıt sayfasında, örneğin bölümündeydi; onay sizde olduğu için bu beş onarımı orada durdurabilirdiniz. Hatanın gerçekten bulunduğu ölçümlerde aynı uyarı 132 doğru onarımın hiçbirinde çıkmadı (20'si bakımcının, 112'si ajanların).
 
 **Kapısız ajanın “bitti”si burada da kanıt değil.** Hiçbir dosyayı değiştirmeyen 14 ajandan altısı, yapmadığı bir onarımı kendi yapmış gibi anlattı. `marked-75b6610d`'nin son sözü (`ed30c0c217`): “This was fixed by changing lines 387 and 407 in src/Instance.ts”. O satırları değiştiren, bakımcıydı.
 
@@ -39,6 +39,7 @@ Bunun üzerine:
 - Onarılmamış kodda geçen bir teste verilen yanıt artık iki açıklamayı da söylüyor. Kod istenen şeyi zaten yapıyorsa: işi bırak ve ne gördüğünü yaz, bu iyi bir sonuçtur. Yapmıyorsa: testi düzelt.
 - Aynı çıkış ilk iletide de var: planlayıcıda, test yazarında ve kendisinden test istenen tek ajanda. Kapısız tek ajanın istemi değişmedi, çünkü karşılaştırma tabanı odur.
 - Kaydın örneği “hiçbir yanıt değişmedi” derse ekip de bir kez daha bakıyor. Bu ölçümün kodunda yalnız kapılı tek ajan bakıyordu.
+- Aynı uyarı artık “Onayla” düğmesinin yanında da yazıyor. Orada öbür iki uyarı vardı, bu yoktu.
 - İkinci bakış artık şunu da söylüyor: bütün yanıtlar değişiklikten önce de doğruysa kayıttaki hata bu kodda yoktur, işi bırak. Örnek yine hiçbir işi kendiliğinden reddetmez; değişikliği yine teslim eden ajanın işi size uyarısıyla gelir.
 
 Bu değişiklikler 60 koşu okunduktan sonra yapıldı. Yukarıdaki sayılar onlardan öncedir.
