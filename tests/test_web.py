@@ -1,0 +1,281 @@
+"""The web API, driven through HTTP with scripted models and the toy repository (no Docker, no network)."""
+
+import json
+import time
+from dataclasses import fields
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tamirhane.llm.scripted import ScriptedRunner
+from tamirhane.models import ModelSpec
+from tamirhane.recipe import RecipeError
+from tamirhane.store import Store
+from tamirhane.tasks import save_task
+from tamirhane.web.app import create_app
+from tests.test_miner import make_task
+from tests.test_orchestrator import FIX, GIVE_UP, REJECT, STATEMENT, SUBMIT_FIX, WRONG_FIX, Kit, script
+
+MODELS = {"script": ModelSpec(id="script", label="Senaryo", runner="scripted", model="script", script="unused.json"),
+          "keyed": ModelSpec(id="keyed", label="Anahtarlı", runner="openai", model="m", base_url="http://127.0.0.1:9/v1", api_key_env="SOME_KEY")}
+TERMINAL = ("awaiting_approval", "stuck", "approved")
+
+
+class Site:
+    def __init__(self, toy, tmp_path, *, before=None):
+        kit = Kit(toy, tmp_path)
+
+        class SiteRuntime(type(kit.rt)):
+            def recipe(self, name):
+                if name != "toy":
+                    raise RecipeError(f"unknown recipe: {name}")
+                return toy.recipe
+
+            def recipe_names(self):
+                return ["toy"]
+
+        self.toy, self.store, self.data = toy, kit.store, tmp_path / "data"
+        self.rt = SiteRuntime(**{f.name: getattr(kit.rt, f.name) for f in fields(kit.rt)})
+        self.task = make_task(toy, id="toy-1", statement=STATEMENT)
+        save_task(self.task, self.data / "tasks")
+        self.steps = script()
+        self.built: list[str] = []
+        if before:
+            before(self)
+        self.app = create_app(rt=self.rt, store=self.store, data=self.data, models=MODELS, runner_factory=self.runner_for,
+                              docker_check=lambda: {"ok": True, "version": "29.0-test"}, poll_s=0.02)
+        self.client = TestClient(self.app)
+
+    def runner_for(self, spec):
+        self.built.append(spec.id)
+        if isinstance(self.steps, Exception):
+            raise self.steps
+        return ScriptedRunner(self.steps)
+
+    def open(self, **body):
+        answer = self.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script", **body})
+        assert answer.status_code == 201, answer.text
+        return answer.json()["id"]
+
+    def wait(self, job_id, *states, timeout=20.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            page = self.client.get(f"/api/jobs/{job_id}").json()
+            if page["job"]["state"] in (states or TERMINAL):
+                return page
+            time.sleep(0.02)
+        raise AssertionError(f"job {job_id} is still {page['job']['state']}")
+
+    def delivered(self, **body):
+        job_id = self.open(**body)
+        return job_id, self.wait(job_id)
+
+
+@pytest.fixture
+def site(toy, tmp_path):
+    return Site(toy, tmp_path)
+
+
+def test_health_says_what_is_there(site):
+    health = site.client.get("/api/health").json()
+    assert health["ok"] is True and health["docker"] == {"ok": True, "version": "29.0-test"}
+    assert health["jobs"] == {"total": 0, "active": 0}
+
+
+def test_tasks_are_listed_without_what_must_stay_hidden(site):
+    tasks = site.client.get("/api/tasks").json()
+    assert tasks == [{"id": "toy-1", "recipe": "toy", "subject": site.task.subject, "date": site.task.date, "statement": STATEMENT}]
+
+
+def test_models_say_what_they_need(site, monkeypatch):
+    monkeypatch.delenv("SOME_KEY", raising=False)
+    models = {m["id"]: m for m in site.client.get("/api/models").json()}
+    assert models["script"] == {"id": "script", "label": "Senaryo", "runner": "scripted", "model": "script", "needs": None, "ready": True}
+    assert models["keyed"]["needs"] == "SOME_KEY" and models["keyed"]["ready"] is False
+    monkeypatch.setenv("SOME_KEY", "k")
+    assert {m["id"]: m for m in site.client.get("/api/models").json()}["keyed"]["ready"] is True
+
+
+def test_job_opened_from_a_task_runs_to_the_owners_desk(site):
+    job_id, page = site.delivered()
+    row = page["job"]
+    assert (row["state"], row["task_id"], row["model"], row["mode"], row["title"]) == ("awaiting_approval", "toy-1", "script", "team", site.task.subject)
+    assert [c["status"] for c in row["checks"]] == ["pass"] * 5
+    assert page["plan"].startswith("PLAN:") and "test_new.txt" in page["test"]["diff"] and "+greeting=hello" in page["fix"]
+    assert [a["verdict"] for a in page["attempts"]] == ["pass"] and page["reviews"][0]["verdict"] == "approve"
+    listed = site.client.get("/api/jobs").json()
+    assert [(j["id"], j["state"]) for j in listed] == [(job_id, "awaiting_approval")]
+    assert site.built == ["script"]
+
+
+def test_job_can_be_opened_for_any_report_on_a_known_repository(site):
+    site.steps = {"solo": [{"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=helo", "new": "greeting=hello"}},
+                           {"tool": "submit_fix", "args": {"summary": "done"}}]}
+    answer = site.client.post("/api/jobs", json={"recipe": "toy", "base_commit": site.toy.base, "title": "Selam yanlış yazılmış",
+                                                 "statement": STATEMENT, "model": "script", "mode": "solo"})
+    assert answer.status_code == 201
+    row = answer.json()
+    assert (row["title"], row["task_id"], row["mode"], row["recipe"]) == ("Selam yanlış yazılmış", None, "solo", "toy")
+    page = site.wait(row["id"])
+    assert page["job"]["state"] == "awaiting_approval" and page["attempts"] == [] and "+greeting=hello" in page["fix"]
+
+
+@pytest.mark.parametrize("body, status, word", [
+    ({"task_id": "no-such-task", "model": "script"}, 404, "no-such-task"),
+    ({"task_id": "toy-1", "model": "no-such-model"}, 400, "no-such-model"),
+    ({"task_id": "toy-1", "model": "script", "mode": "duo"}, 400, "mode"),
+    ({"recipe": "toy", "base_commit": "HEAD", "title": "x", "statement": "  ", "model": "script"}, 400, "statement"),
+    ({"recipe": "nowhere", "base_commit": "HEAD", "title": "x", "statement": "bug", "model": "script"}, 400, "nowhere"),
+    ({"recipe": "toy", "base_commit": "not-a-commit", "title": "x", "statement": "bug", "model": "script"}, 400, "not-a-commit"),
+    ({"model": "script"}, 400, "task_id"),
+])
+def test_job_that_cannot_be_opened_is_refused_with_the_reason(site, body, status, word):
+    answer = site.client.post("/api/jobs", json=body)
+    assert answer.status_code == status and word in answer.json()["detail"]
+    assert site.client.get("/api/jobs").json() == []
+
+
+def test_owner_approves_a_delivered_job_once(site):
+    job_id, _ = site.delivered()
+    answer = site.client.post(f"/api/jobs/{job_id}/approve", json={})
+    assert answer.status_code == 200 and answer.json()["job"]["state"] == "approved"
+    assert answer.json()["decision"]["action"] == "approve"
+    again = site.client.post(f"/api/jobs/{job_id}/approve", json={})
+    assert again.status_code == 409 and "onay" in again.json()["detail"]
+
+
+def test_owner_sends_a_job_back_with_a_note(site):
+    job_id, _ = site.delivered()
+    page = site.client.post(f"/api/jobs/{job_id}/return", json={"note": "Renk ayarı da düzelsin."}).json()
+    assert page["job"]["state"] == "stuck" and "Renk ayarı da düzelsin." in page["job"]["detail"]
+    assert (page["decision"]["action"], page["decision"]["note"]) == ("return", "Renk ayarı da düzelsin.")
+    assert page["job"]["stuck_at"] == "awaiting_approval"
+
+
+def test_only_a_delivered_job_can_be_decided(site):
+    site.steps = script(coder=[GIVE_UP])
+    job_id = site.open()
+    assert site.wait(job_id)["job"]["state"] == "stuck"
+    for action in ("approve", "return"):
+        answer = site.client.post(f"/api/jobs/{job_id}/{action}", json={})
+        assert answer.status_code == 409
+
+
+def test_patch_of_a_delivered_job_can_be_downloaded(site):
+    job_id, _ = site.delivered()
+    answer = site.client.get(f"/api/jobs/{job_id}/patch")
+    assert answer.status_code == 200 and answer.headers["content-type"].startswith("text/x-diff")
+    assert f"tamirhane-{job_id}.patch" in answer.headers["content-disposition"]
+    assert "checks/test_new.txt" in answer.text and "+greeting=hello" in answer.text
+    # A change that passed the gate but that the reviewer turned down twice was never delivered: there is nothing to take away.
+    site.steps = script(coder=[FIX, SUBMIT_FIX, SUBMIT_FIX, SUBMIT_FIX], reviewer=[REJECT, REJECT])
+    stuck = site.open()
+    assert site.wait(stuck)["fix"] is not None
+    answer = site.client.get(f"/api/jobs/{stuck}/patch")
+    assert answer.status_code == 409 and "teslim" in answer.json()["detail"]
+
+
+def events_of(text):
+    """The events of a server-sent stream, and the name of the event that closed it."""
+    events, last = [], None
+    for block in text.strip().split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
+        last = fields.get("event", "message")
+        if last == "message":
+            event = json.loads(fields["data"])
+            assert int(fields["id"]) == event["seq"]
+            events.append(event)
+    return events, last
+
+
+def test_event_stream_of_a_finished_job_gives_everything_and_ends(site):
+    job_id, _ = site.delivered()
+    answer = site.client.get(f"/api/jobs/{job_id}/events")
+    assert answer.headers["content-type"].startswith("text/event-stream")
+    events, last = events_of(answer.text)
+    assert last == "end"
+    assert [e["data"]["to"] for e in events if e["kind"] == "state"] == ["queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval"]
+    assert {"prompt", "tool_call", "hook", "tool_result", "gate", "patch", "review", "outcome"} <= {e["kind"] for e in events}
+    assert all(e["job_id"] == job_id and e["ts"] > 0 for e in events)
+    middle = events[len(events) // 2]["seq"]
+    later, _ = events_of(site.client.get(f"/api/jobs/{job_id}/events?after={middle}").text)
+    assert [e["seq"] for e in later] == [e["seq"] for e in events if e["seq"] > middle]
+    resumed, _ = events_of(site.client.get(f"/api/jobs/{job_id}/events", headers={"Last-Event-ID": str(middle)}).text)
+    assert resumed == later
+
+
+def test_event_stream_follows_a_running_job_until_it_is_over(site):
+    job_id = site.open()
+    events, last = events_of(site.client.get(f"/api/jobs/{job_id}/events").text)  # asked while the job is at work
+    assert last == "end" and events[-1]["kind"] == "state" and events[-1]["data"]["to"] == "awaiting_approval"
+
+
+def test_trace_is_the_same_events_as_plain_data(site):
+    job_id, _ = site.delivered()
+    trace = site.client.get(f"/api/jobs/{job_id}/trace").json()
+    stream, _ = events_of(site.client.get(f"/api/jobs/{job_id}/events").text)
+    assert trace == stream
+    assert site.client.get(f"/api/jobs/{job_id}/trace?after={trace[-2]['seq']}").json() == trace[-1:]
+
+
+@pytest.mark.parametrize("call", ["get /api/jobs/nope", "get /api/jobs/nope/events", "get /api/jobs/nope/trace", "get /api/jobs/nope/patch",
+                                  "post /api/jobs/nope/approve", "post /api/jobs/nope/return"])
+def test_unknown_job_is_not_found(site, call):
+    method, url = call.split()
+    answer = site.client.request(method, url, json={} if method == "post" else None)
+    assert answer.status_code == 404 and "nope" in answer.json()["detail"]
+
+
+def test_runner_that_cannot_be_built_leaves_the_job_stuck_and_the_server_alive(site):
+    site.steps = RuntimeError("no key for this model")
+    job_id = site.open()
+    page = site.wait(job_id)
+    assert page["job"]["state"] == "stuck" and "no key for this model" in page["job"]["detail"]
+    site.steps = script()
+    assert site.delivered()[1]["job"]["state"] == "awaiting_approval"
+
+
+def test_gate_rejection_is_on_the_evidence_page(site):
+    site.steps = script(coder=[WRONG_FIX, SUBMIT_FIX, {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=hallo", "new": "greeting=hello"}}, SUBMIT_FIX])
+    _, page = site.delivered()
+    assert [(a["attempt"], a["verdict"], a["failed_check"]) for a in page["attempts"]] == [(1, "fail", "passes_with_fix"), (2, "pass", None)]
+    assert page["job"]["rounds"]["gate"] == 2 and "+greeting=hallo" in page["first_fix"]
+
+
+def test_scoreboard_serves_what_is_measured(site):
+    (site.data / "exam").mkdir(parents=True)
+    (site.data / "exam" / "result.json").write_text(json.dumps({"summary": {"decisions": 100, "false_accept": 0}}))
+    assert site.client.get("/api/scoreboard").json() == {"exam": {"decisions": 100, "false_accept": 0}, "runs": []}
+
+
+def test_recordings_are_loaded_at_start_and_marked(toy, tmp_path):
+    def before(site):
+        other = Store(tmp_path / "elsewhere.db")
+        job = other.create_job(title="Kayıtlı iş", recipe="toy", base_commit="abc", statement="s", config={"model": "claude-opus"})
+        other.set_state(job.id, "awaiting_approval", "fine")
+        folder = site.data / "kayitlar"
+        folder.mkdir(parents=True)
+        (folder / f"{job.id}.json").write_text(json.dumps(other.export_job(job.id)), encoding="utf-8")
+        (folder / "bozuk.json").write_text("{not json", encoding="utf-8")
+
+    site = Site(toy, tmp_path, before=before)
+    rows = site.client.get("/api/jobs").json()
+    assert [(r["title"], r["recorded"], r["state"], r["model"]) for r in rows] == [("Kayıtlı iş", True, "awaiting_approval", "claude-opus")]
+    assert site.client.post(f"/api/jobs/{rows[0]['id']}/approve", json={}).status_code == 409  # a recording is watched, not decided
+
+
+def test_jobs_cut_off_by_a_restart_are_shown_as_stopped(toy, tmp_path):
+    def before(site):
+        job = site.store.create_job(title="Yarım", recipe="toy", base_commit="abc", statement="s")
+        site.store.set_state(job.id, "fixing")
+
+    site = Site(toy, tmp_path, before=before)
+    row = site.client.get("/api/jobs").json()[0]
+    assert (row["state"], row["stuck_at"], row["detail"]) == ("stuck", "fixing", "interrupted")
+
+
+def test_pages_are_served(site):
+    home = site.client.get("/")
+    assert home.status_code == 200 and "text/html" in home.headers["content-type"] and "Tamirhane" in home.text
+    assert site.client.get("/static/app.js").status_code == 200 and site.client.get("/static/app.css").status_code == 200
+    assert site.client.get("/api/nothing").status_code == 404

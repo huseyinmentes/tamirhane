@@ -223,6 +223,14 @@ def test_gate_rejection_goes_back_to_the_coder_with_the_reason(kit):
     assert [e.data["report"]["verdict"] for e in kit.events("gate") if e.data["stage"] == "full"] == ["fail", "pass"]
 
 
+def test_every_attempt_at_the_gate_is_kept_with_the_change_that_was_judged(kit):
+    kit.run(script(coder=[WRONG_FIX, SUBMIT_FIX, REPAIR, SUBMIT_FIX]))
+    first, second = [e.data for e in kit.events("gate") if e.data["stage"] == "full"]
+    assert (first["attempt"], second["attempt"]) == (1, 2)
+    assert "+greeting=hallo" in first["diff"] and "+greeting=hello" in second["diff"] and "hallo" not in second["diff"]
+    assert first["summary"] and second["summary"]  # what the coder said about each change
+
+
 def test_change_that_breaks_another_test_is_named_to_the_coder(kit):
     damage = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "count=3", "new": "count=4"}}
     undo = {"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "count=4", "new": "count=3"}}

@@ -111,3 +111,41 @@ def test_data_survives_reopening(store, tmp_path):
 
 def test_states_cover_the_whole_journey():
     assert STATES == ("queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval", "approved", "stuck")
+
+
+def test_events_can_be_narrowed_to_kinds(store):
+    job = new_job(store)
+    store.add(job.id, "coder", "message", {"text": "hi"})
+    store.add(job.id, "gate", "gate", {"stage": "full"})
+    store.set_state(job.id, "fixing")
+    assert [e.kind for e in store.events(job.id, kinds=("state", "gate"))] == ["state", "gate", "state"]
+    assert [e.kind for e in store.events(job.id, kinds=("gate",), after=0, limit=5)] == ["gate"]
+
+
+def test_job_can_be_taken_out_and_put_into_another_store(store, tmp_path):
+    job = store.create_job(title="5 PM", recipe="loguru", base_commit="abc", statement="çöküyor", task_id="loguru-1",
+                           config={"model": "m"})
+    store.set_state(job.id, "fixing", "2. deneme")
+    store.add(job.id, "coder", "message", {"text": "merhaba"})
+    store.set_state(job.id, "awaiting_approval", "fine")
+    record = store.export_job(job.id)
+    assert record["job"]["id"] == job.id and [e["kind"] for e in record["events"]] == ["state", "state", "message", "state"]
+
+    other = Store(tmp_path / "other.sqlite")
+    older = new_job(other, "already here")
+    assert other.import_job(record) is True
+    copy = other.job(job.id)
+    assert (copy.title, copy.state, copy.detail, copy.config, copy.created) == ("5 PM", "awaiting_approval", "fine", {"model": "m", "recorded": True}, job.created)
+    assert [(e.role, e.kind, e.data, e.ts) for e in other.events(job.id)] == [(e.role, e.kind, e.data, e.ts) for e in store.events(job.id)]
+    assert [j.id for j in other.jobs()] == [job.id, older.id]
+
+    assert other.import_job(record) is False  # a job that is already there is left as it is
+    assert len(other.events(job.id)) == 4 and store.export_job("missing") is None
+
+
+def test_imported_job_that_was_cut_off_is_not_shown_as_running(store, tmp_path):
+    job = new_job(store)
+    store.set_state(job.id, "fixing")
+    other = Store(tmp_path / "other.sqlite")
+    other.import_job(store.export_job(job.id))
+    assert other.interrupt_running() == 1 and other.job(job.id).state == "stuck"

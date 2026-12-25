@@ -1,0 +1,159 @@
+"""What the pages are told about a job, worked out from the job row and its events alone.
+
+Nothing here runs anything or keeps state: the same events always give the same
+view, which is also what makes a recorded job replayable.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from pathlib import Path
+
+from tamirhane.store import Event, Job
+
+# The stations a job passes, in order. "stuck" and "approved" are not stations: a job gets stuck AT one, and is approved after the last.
+STATIONS = ("queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval")
+CHECK_IDS = ("hygiene", "fails_before", "passes_with_fix", "fails_when_reverted", "no_regressions")
+
+
+def _usage(events: Sequence[Event]) -> dict:
+    total = {"input_tokens": 0, "output_tokens": 0, "requests": 0, "cost_usd": None}
+    for event in events:
+        if event.kind != "usage":
+            continue
+        for key in ("input_tokens", "output_tokens", "requests"):
+            total[key] += int(event.data.get(key) or 0)
+        if event.data.get("cost_usd") is not None:
+            total["cost_usd"] = (total["cost_usd"] or 0.0) + float(event.data["cost_usd"])
+    return total
+
+
+def _checks(report: dict | None, repro: dict | None) -> list[dict]:
+    """The five checks in their fixed order; a check that was not run (yet) has the status "none"."""
+    known = {c["id"]: c for c in (report or {}).get("checks", [])}
+    if report is None and repro is not None:
+        known = {repro["id"]: repro}
+    return [{"id": check_id, "status": known[check_id]["status"] if check_id in known else "none",
+             "reason": known.get(check_id, {}).get("reason", ""), "details": known.get(check_id, {}).get("details", {})}
+            for check_id in CHECK_IDS]
+
+
+def _last(events: Sequence[Event], event_kind: str, /, **where) -> Event | None:
+    """The latest event of a kind whose data has the given values."""
+    return next((e for e in reversed(events) if e.kind == event_kind and all(e.data.get(k) == v for k, v in where.items())), None)
+
+
+def _stuck_at(history: list[dict]) -> str:
+    if history and history[-1]["to"] == "stuck":
+        return history[-1]["from"] if history[-1]["from"] in STATIONS else "queued"
+    return next((h["to"] for h in reversed(history) if h["to"] in STATIONS), "queued")
+
+
+def board_row(job: Job, events: Sequence[Event]) -> dict:
+    """One line of the board: where the job is, what is proven so far and what it has cost."""
+    history = [e.data for e in events if e.kind == "state"]
+    visited = {h["to"] for h in history}
+    stuck_at = _stuck_at(history) if job.state == "stuck" else None
+    marker = stuck_at or (job.state if job.state in STATIONS else None)  # None: approved, the whole way is behind it
+    at = STATIONS.index(marker) if marker else len(STATIONS)
+    path = []
+    for index, station in enumerate(STATIONS):
+        if index == at:
+            status = "stuck" if stuck_at else "current"
+        elif index < at:
+            status = "done" if station in visited else "skipped"
+        else:
+            status = "ahead"
+        path.append({"station": station, "status": status})
+    full, repro = _last(events, "gate", stage="full"), _last(events, "gate", stage="repro")
+    started = next((e.ts for e in events if e.kind == "state" and e.data["to"] != "queued"), None)
+    outcome = _last(events, "outcome")
+    return {
+        "id": job.id, "title": job.title, "recipe": job.recipe, "task_id": job.task_id, "mode": job.mode,
+        "model": job.config.get("model"), "state": job.state, "detail": job.detail, "created": job.created, "updated": job.updated,
+        "recorded": bool(job.config.get("recorded")),
+        "path": path, "stuck_at": stuck_at,
+        "checks": [{"id": c["id"], "status": c["status"]} for c in _checks(full.data["report"] if full else None, repro.data["check"] if repro else None)],
+        "rounds": {"gate": sum(e.kind == "gate" and e.data.get("stage") == "full" for e in events), "review": sum(e.kind == "review" for e in events)},
+        "usage": _usage(events), "refusals": sum(e.kind == "hook" and not e.data.get("allowed") for e in events),
+        "started": started, "ended": outcome.ts if outcome else None, "seconds": outcome.data.get("seconds") if outcome else None,
+    }
+
+
+def _submission(events: Sequence[Event], role: str, tool: str, field: str) -> str | None:
+    for event in reversed(events):
+        submission = event.data.get("submission") if event.kind == "result" and event.role == role else None
+        if submission and submission.get("tool") == tool:
+            return str(submission.get("args", {}).get(field, ""))
+    return None
+
+
+def evidence(job: Job, events: Sequence[Event]) -> dict:
+    """Everything the evidence page shows: the plan, the test, every attempt at the gate, the review and the owner's decision."""
+    test, repro = _last(events, "patch", kind="test"), _last(events, "gate", stage="repro")
+    fix, first_fix = _last(events, "patch", kind="fix"), _last(events, "patch", kind="first_fix")
+    attempts = []
+    for number, event in enumerate((e for e in events if e.kind == "gate" and e.data.get("stage") == "full"), start=1):
+        report = event.data["report"]
+        attempts.append({"attempt": event.data.get("attempt", number), "verdict": report["verdict"], "checks": _checks(report, None),
+                         "failed_check": next((c["id"] for c in report["checks"] if c["status"] in ("fail", "error")), None),
+                         "diff": event.data.get("diff"), "summary": event.data.get("summary"),
+                         "repro_tests": report.get("repro_tests", []), "duration_s": report.get("duration_s"), "ts": event.ts})
+    removed = []
+    if attempts:
+        removed = next((c["details"].get("removed_by_test_patch", []) for c in attempts[-1]["checks"] if c["id"] == "no_regressions"), [])
+    decision, outcome = _last(events, "decision"), _last(events, "outcome")
+    return {
+        "job": board_row(job, events), "statement": job.statement, "base_commit": job.base_commit,
+        "plan": _submission(events, "planner", "submit_plan", "plan"),
+        "test": {"diff": test.data["diff"], "files": test.data.get("files", []),
+                 "explanation": _submission(events, "test_author", "submit_test", "explanation"),
+                 "repro_tests": repro.data.get("repro_tests", []) if repro else []} if test else None,
+        "attempts": attempts,
+        "fix": fix.data["diff"] if fix else None, "first_fix": first_fix.data["diff"] if first_fix else None,
+        "reviews": [{"round": e.data.get("round"), "verdict": e.data.get("verdict"), "reasons": e.data.get("reasons")} for e in events if e.kind == "review"],
+        "removed_tests": removed,
+        "decision": {"action": decision.data.get("action"), "note": decision.data.get("note", ""), "ts": decision.ts} if decision else None,
+        "outcome": {key: outcome.data.get(key) for key in ("state", "detail", "seconds", "fault")} if outcome else None,
+        "usage_by_role": {role: _usage([e for e in events if e.role == role]) for role in dict.fromkeys(e.role for e in events if e.kind == "usage")},
+    }
+
+
+def _json(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _result_rows(path: Path) -> list[dict]:
+    """Per task and arm the last line that is a result; a pair that only ever broke keeps its last broken line."""
+    chosen: dict[tuple[str, str], dict] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue  # a torn line: the process died while writing it
+        if not isinstance(row, dict) or "task" not in row or "arm" not in row:
+            continue
+        key = (row["task"], row["arm"])
+        if not row.get("error") or key not in chosen or chosen[key].get("error"):
+            chosen[key] = row
+    return list(chosen.values())
+
+
+def scoreboard(data: Path) -> dict:
+    """The measured results kept under the data folder: the gate's own exam and every measurement run that has a summary."""
+    exam = _json(data / "exam" / "result.json")
+    runs = []
+    for folder in sorted(p for p in (data / "runs").glob("*") if p.is_dir()):
+        summary = _json(folder / "summary.json")
+        if summary is not None:
+            runs.append({"name": folder.name, "summary": summary, "rows": _result_rows(folder / "results.jsonl")})
+    return {"exam": exam.get("summary") if exam else None, "runs": runs}

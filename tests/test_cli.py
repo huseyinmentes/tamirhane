@@ -125,3 +125,18 @@ def test_bench_hands_the_halt_rule_on_and_fails_when_runs_were_left_out(toy_cli,
     assert "1 koşu yapılmadı" in out and "`dead-end`" in out
     assert main(["bench", "--arms", "team:dead-end", "--name", "x", "--data", str(tmp_path)]) == 1
     assert seen["stop_after_faults"] == 3
+
+
+def test_serve_starts_the_web_interface_on_the_asked_address(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    started = {}
+
+    def fake_run(app, **options):
+        started.update(options, app=app)
+
+    monkeypatch.setattr("uvicorn.run", fake_run)
+    assert main(["serve", "--host", "0.0.0.0", "--port", "9123", "--data", str(tmp_path), "--workers", "2"]) == 0
+    assert (started["host"], started["port"]) == ("0.0.0.0", 9123)
+    assert {route.path for route in started["app"].routes} >= {"/api/jobs", "/api/health", "/"}
+    assert "http://localhost:9123" in capsys.readouterr().out
+    assert main(["serve", "--data", str(tmp_path)]) == 0
+    assert (started["host"], started["port"]) == ("127.0.0.1", 8321)

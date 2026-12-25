@@ -283,7 +283,8 @@ class Orchestrator:
             self._state(run, "gating")
             report = self.rt.gate.evaluate(recipe, run.job.base_commit, run.test_patch, run.fix_patch)
             run.gate = report.to_json()
-            self.store.add(run.job.id, "gate", "gate", {"stage": "full", "report": run.gate})
+            self.store.add(run.job.id, "gate", "gate", {"stage": "full", "report": run.gate, "attempt": attempt, "diff": run.fix_patch,
+                                                         "summary": summary})
             if report.verdict == "pass":
                 removed = [name for check in report.checks for name in check.details.get("removed_by_test_patch", [])]
                 if removed:

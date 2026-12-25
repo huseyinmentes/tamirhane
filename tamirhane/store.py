@@ -11,9 +11,9 @@ import sqlite3
 import time
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass
+from collections.abc import Iterator, Sequence
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterator
 
 STATES = ("queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval", "approved", "stuck")
 ACTIVE = ("planning", "reproducing", "fixing", "gating", "reviewing")  # someone is working on the job right now
@@ -139,16 +139,43 @@ class Store:
                 raise KeyError(job_id)
             return self._event(db, job_id, role, kind, data)
 
-    def events(self, job_id: str | None = None, after: int = 0, limit: int = 1000) -> list[Event]:
-        """Events with a sequence number above `after`, oldest first; of one job or of all."""
+    def events(self, job_id: str | None = None, after: int = 0, limit: int = 1000,
+               kinds: Sequence[str] | None = None) -> list[Event]:
+        """Events with a sequence number above `after`, oldest first; of one job or of all, of every kind or of some."""
         query = "SELECT seq, job_id, ts, role, kind, data FROM events WHERE seq > ?"
         args: list = [after]
         if job_id is not None:
             query += " AND job_id = ?"
             args.append(job_id)
+        if kinds is not None:
+            query += f" AND kind IN ({', '.join('?' for _ in kinds)})"
+            args += list(kinds)
         with self._open() as db:
             rows = db.execute(query + " ORDER BY seq LIMIT ?", (*args, limit)).fetchall()
         return [Event(seq, job, ts, role, kind, json.loads(data)) for seq, job, ts, role, kind, data in rows]
+
+    def export_job(self, job_id: str) -> dict | None:
+        """A job and everything that happened to it, as plain data that can be kept in a file."""
+        job = self.job(job_id)
+        if job is None:
+            return None
+        events = self.events(job_id, limit=-1)
+        return {"job": asdict(job), "events": [{"ts": e.ts, "role": e.role, "kind": e.kind, "data": e.data} for e in events]}
+
+    def import_job(self, record: dict) -> bool:
+        """Put an exported job into this store as a recording. A job that is already here is left alone (False)."""
+        job = Job(**record["job"])
+        job.config = {**job.config, "recorded": True}
+        with self._open(write=True) as db:
+            if db.execute("SELECT 1 FROM jobs WHERE id = ?", (job.id,)).fetchone() is not None:
+                return False
+            position = db.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM jobs").fetchone()[0]
+            db.execute(f"INSERT INTO jobs ({_JOB_COLUMNS}, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (job.id, job.title, job.recipe, job.base_commit, job.statement, job.task_id, job.mode,
+                        json.dumps(job.config, ensure_ascii=False), job.state, job.detail, job.created, job.updated, position))
+            db.executemany("INSERT INTO events (job_id, ts, role, kind, data) VALUES (?, ?, ?, ?, ?)",
+                           [(job.id, e["ts"], e["role"], e["kind"], json.dumps(e["data"], ensure_ascii=False)) for e in record["events"]])
+        return True
 
     def interrupt_running(self) -> int:
         """After a restart nobody is working on the jobs that were in progress: say so instead of showing them as running."""

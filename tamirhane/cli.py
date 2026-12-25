@@ -366,6 +366,19 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return 1 if result["summary"]["skipped"] or any(row["error"] for row in result["rows"]) else 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from tamirhane.web.app import create_app
+
+    rt: Runtime = build_runtime()
+    app = create_app(rt=rt, store=Store(rt.settings.home / "events.db"), data=Path(args.data), workers=args.workers)
+    shown = "localhost" if args.host in ("0.0.0.0", "127.0.0.1") else args.host
+    _say(f"Tamirhane arayüzü: http://{shown}:{args.port}  (durdurmak için Ctrl+C)")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    return 0
+
+
 # ---------------------------------------------------------------- argument parsing
 
 
@@ -446,6 +459,12 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşuyu sürdür; bozulan koşuları yeniden dene")
     p.add_argument("--stop-after", type=int, default=3, metavar="N",
                    help="bir model art arda N koşuda yanıt vermezse (sınır dolmuş olabilir) kalan koşuları başlatılmaz; 0: hiç durma (varsayılan: 3)")
+    data(p)
+
+    p = add("serve", cmd_serve, "Arayüzü açar: iş panosu, kanıt sayfası, kontrol odası ve karne.")
+    p.add_argument("--host", default="127.0.0.1", help="dinlenecek adres (varsayılan: yalnız bu bilgisayar)")
+    p.add_argument("--port", type=int, default=8321)
+    p.add_argument("--workers", type=int, default=1, help="aynı anda koşan iş sayısı")
     data(p)
 
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")

@@ -1,0 +1,236 @@
+"""What the board and the evidence page are told about a job, worked out from its events alone."""
+
+import json
+
+import pytest
+
+from tamirhane.store import Store
+from tamirhane.web.views import CHECK_IDS, STATIONS, board_row, evidence, scoreboard
+
+
+def check(check_id, status="pass", reason="", **details):
+    return {"id": check_id, "status": status, "reason": reason, "details": details}
+
+
+def report(*failed, upto=None, removed=()):
+    """A gate report: every check passed, or the checks stop at the first one named in `failed`."""
+    checks = []
+    for check_id in CHECK_IDS:
+        if check_id in failed:
+            checks.append(check(check_id, "fail", "repro_still_failing", log_tail="AssertionError: 4 != 6"))
+            break
+        checks.append(check(check_id, removed_by_test_patch=list(removed)) if check_id == "no_regressions" else check(check_id))
+    return {"verdict": "fail" if failed else "pass", "checks": checks, "repro_tests": ["tests.test_x::test_bug"], "duration_s": 41.5}
+
+
+class Play:
+    """Writes the events of a job the way the orchestrator does."""
+
+    def __init__(self, tmp_path, mode="team", **config):
+        self.store = Store(tmp_path / "events.db")
+        self.job_id = self.store.create_job(title="Fix greeting typo (#12)", recipe="toy", base_commit="abc", statement="It says helo.",
+                                            task_id="toy-1", mode=mode, config={"model": "strong", **config}).id
+
+    def state(self, to, detail=""):
+        self.store.set_state(self.job_id, to, detail)
+        return self
+
+    def add(self, role, event_kind, /, **data):
+        self.store.add(self.job_id, role, event_kind, data)
+        return self
+
+    def turn(self, role, *, tokens=(1000, 50), cost=None, refused=None):
+        usage = {"input_tokens": tokens[0], "output_tokens": tokens[1], "requests": 1}
+        if cost is not None:
+            usage["cost_usd"] = cost
+        self.add(role, "usage", **usage)
+        self.add(role, "tool_call", tool="read_file", args={"path": "app/settings.txt"})
+        self.add(role, "hook", tool="read_file", allowed=True, reason="")
+        if refused:
+            self.add(role, "hook", tool="write_file", allowed=False, reason=refused)
+        return self
+
+    def planned(self):
+        self.state("planning").turn("planner")
+        return self.add("planner", "result", stop="submitted", submission={"tool": "submit_plan", "args": {"plan": "1. Cause: a typo."}}, error="")
+
+    def reproduced(self):
+        self.state("reproducing").turn("test_author")
+        self.add("test_author", "result", stop="submitted", error="",
+                 submission={"tool": "submit_test", "args": {"explanation": "The greeting must say hello."}})
+        self.add("gate", "gate", stage="repro", check=check("fails_before", repro_tests=["tests.test_x::test_bug"], duration_s=3.2),
+                 repro_tests=["tests.test_x::test_bug"])
+        return self.add("system", "patch", kind="test", diff="TEST-DIFF", files=["checks/test_main.txt"])
+
+    def fixed(self, gate, *, attempt=1, diff="FIX-DIFF", summary="Fixed the typo."):
+        self.state("fixing", f"{attempt}. deneme" if attempt > 1 else "").turn("coder")
+        self.add("coder", "result", stop="submitted", submission={"tool": "submit_fix", "args": {"summary": summary}}, error="")
+        if attempt == 1:
+            self.add("system", "patch", kind="first_fix", diff=diff)
+        self.state("gating")
+        self.add("gate", "gate", stage="full", report=gate, attempt=attempt, diff=diff, summary=summary)
+        if gate["verdict"] == "pass":
+            self.add("system", "patch", kind="fix", diff=diff)
+        return self
+
+    def reviewed(self, verdict="approve", reasons="Small and right.", round_no=1):
+        self.state("reviewing", f"{round_no}. tur" if round_no > 1 else "").turn("reviewer")
+        return self.add("reviewer", "review", round=round_no, verdict=verdict, reasons=reasons)
+
+    def done(self, state="awaiting_approval", detail="Fixed the typo.", seconds=95.0):
+        self.add("system", "outcome", state=state, detail=detail, seconds=seconds, fault="")
+        return self.state(state, detail)
+
+    def row(self):
+        return board_row(self.store.job(self.job_id), self.store.events(self.job_id, limit=-1))
+
+    def evidence(self):
+        return evidence(self.store.job(self.job_id), self.store.events(self.job_id, limit=-1))
+
+
+@pytest.fixture
+def play(tmp_path):
+    return Play(tmp_path)
+
+
+def path_of(row):
+    return {step["station"]: step["status"] for step in row["path"]}
+
+
+def test_new_job_waits_at_the_first_station(play):
+    row = play.row()
+    assert [step["station"] for step in row["path"]] == list(STATIONS)
+    assert path_of(row) == {"queued": "current", **{s: "ahead" for s in STATIONS[1:]}}
+    assert (row["title"], row["recipe"], row["task_id"], row["mode"], row["model"], row["state"]) == \
+        ("Fix greeting typo (#12)", "toy", "toy-1", "team", "strong", "queued")
+    assert [c["status"] for c in row["checks"]] == ["none"] * 5 and [c["id"] for c in row["checks"]] == list(CHECK_IDS)
+    assert row["usage"] == {"input_tokens": 0, "output_tokens": 0, "requests": 0, "cost_usd": None}
+    assert (row["started"], row["ended"], row["stuck_at"], row["recorded"]) == (None, None, None, False)
+
+
+def test_job_in_the_middle_shows_where_it_is_and_what_is_proven_so_far(play):
+    row = play.planned().reproduced().state("fixing").turn("coder").row()
+    assert path_of(row) == {"queued": "done", "planning": "done", "reproducing": "done", "fixing": "current",
+                            "gating": "ahead", "reviewing": "ahead", "awaiting_approval": "ahead"}
+    assert {c["id"]: c["status"] for c in row["checks"]} == {"hygiene": "none", "fails_before": "pass", "passes_with_fix": "none",
+                                                           "fails_when_reverted": "none", "no_regressions": "none"}
+    assert row["usage"] == {"input_tokens": 3000, "output_tokens": 150, "requests": 3, "cost_usd": None}
+    assert row["started"] is not None and row["ended"] is None
+
+
+def test_delivered_job_has_all_five_checks_and_waits_for_the_owner(play):
+    row = play.planned().reproduced().fixed(report()).reviewed().done().row()
+    assert set(path_of(row).values()) == {"done", "current"} and path_of(row)["awaiting_approval"] == "current"
+    assert [c["status"] for c in row["checks"]] == ["pass"] * 5
+    assert (row["rounds"], row["seconds"], row["detail"]) == ({"gate": 1, "review": 1}, 95.0, "Fixed the typo.")
+    assert row["ended"] is not None
+
+
+def test_rejected_attempt_shows_the_failed_check_and_the_ones_never_reached(play):
+    row = play.planned().reproduced().fixed(report("passes_with_fix")).state("fixing", "2. deneme").row()
+    assert [c["status"] for c in row["checks"]] == ["pass", "pass", "fail", "none", "none"]
+    assert path_of(row)["fixing"] == "current" and path_of(row)["gating"] == "ahead"  # back at the bench: the gate is ahead again
+    assert row["rounds"] == {"gate": 1, "review": 0}
+
+
+def test_stuck_job_shows_the_station_where_it_stopped(play):
+    row = (play.planned().reproduced().fixed(report("no_regressions")).fixed(report("no_regressions"), attempt=2)
+           .fixed(report("no_regressions"), attempt=3).done("stuck", "Kodlayıcı 3 denemede kapıdan geçemedi.")).row()
+    assert row["stuck_at"] == "gating"
+    assert path_of(row) == {"queued": "done", "planning": "done", "reproducing": "done", "fixing": "done", "gating": "stuck",
+                            "reviewing": "ahead", "awaiting_approval": "ahead"}
+    assert [c["status"] for c in row["checks"]] == ["pass", "pass", "pass", "pass", "fail"] and row["rounds"]["gate"] == 3
+
+
+def test_station_that_was_left_out_is_marked_skipped(tmp_path):
+    play = Play(tmp_path, planner=False)
+    row = play.reproduced().state("fixing").row()
+    assert path_of(row)["planning"] == "skipped" and path_of(row)["reproducing"] == "done"
+
+
+def test_solo_job_passes_no_gate(tmp_path):
+    play = Play(tmp_path, mode="solo")
+    row = play.state("fixing").turn("solo").add("system", "patch", kind="fix", diff="FIX").done().row()
+    assert path_of(row) == {"queued": "done", "planning": "skipped", "reproducing": "skipped", "fixing": "done", "gating": "skipped",
+                            "reviewing": "skipped", "awaiting_approval": "current"}
+    assert [c["status"] for c in row["checks"]] == ["none"] * 5
+
+
+def test_approved_and_returned_jobs_show_the_owners_decision(play):
+    play.planned().reproduced().fixed(report()).reviewed().done()
+    play.add("human", "decision", action="approve", note="").state("approved")
+    row = play.row()
+    assert set(path_of(row).values()) == {"done"} and row["state"] == "approved"
+
+
+def test_money_is_added_up_only_when_it_is_known(play):
+    play.state("planning").turn("planner", cost=0.02).turn("planner", cost=0.03)
+    assert play.row()["usage"]["cost_usd"] == pytest.approx(0.05)
+    play.turn("planner")  # one request without a price: the sum still says what is known
+    assert play.row()["usage"]["cost_usd"] == pytest.approx(0.05)
+
+
+def test_rule_refusals_are_counted_for_the_board(play):
+    row = play.planned().reproduced().state("fixing").turn("coder", refused="tests are read-only for the coder").row()
+    assert row["refusals"] == 1
+
+
+def test_evidence_page_tells_the_whole_story(play):
+    play.planned().reproduced().fixed(report("passes_with_fix"), diff="WRONG-FIX", summary="Try one.")
+    play.fixed(report(), attempt=2, diff="FIX-DIFF", summary="Fixed the typo.").reviewed().done()
+    page = play.evidence()
+    assert page["job"]["state"] == "awaiting_approval" and page["statement"] == "It says helo."
+    assert page["plan"] == "1. Cause: a typo."
+    assert page["test"] == {"diff": "TEST-DIFF", "files": ["checks/test_main.txt"], "explanation": "The greeting must say hello.",
+                            "repro_tests": ["tests.test_x::test_bug"]}
+    assert [(a["attempt"], a["verdict"], a["failed_check"], a["diff"], a["summary"]) for a in page["attempts"]] == \
+        [(1, "fail", "passes_with_fix", "WRONG-FIX", "Try one."), (2, "pass", None, "FIX-DIFF", "Fixed the typo.")]
+    assert [c["status"] for c in page["attempts"][0]["checks"]] == ["pass", "pass", "fail", "none", "none"]
+    assert page["attempts"][0]["checks"][2]["details"]["log_tail"] == "AssertionError: 4 != 6"
+    assert page["fix"] == "FIX-DIFF" and page["first_fix"] == "WRONG-FIX"
+    assert page["reviews"] == [{"round": 1, "verdict": "approve", "reasons": "Small and right."}]
+    assert page["usage_by_role"]["coder"] == {"input_tokens": 2000, "output_tokens": 100, "requests": 2, "cost_usd": None}
+    assert page["decision"] is None and page["removed_tests"] == []
+
+
+def test_evidence_of_a_job_that_has_not_got_far_is_mostly_empty(play):
+    page = play.planned().evidence()
+    assert (page["plan"], page["test"], page["attempts"], page["fix"], page["first_fix"], page["reviews"]) == \
+        ("1. Cause: a typo.", None, [], None, None, [])
+
+
+def test_evidence_names_tests_that_the_test_change_removed(play):
+    page = play.planned().reproduced().fixed(report(removed=["tests.test_old::test_gone"])).done("stuck", "removed").evidence()
+    assert page["removed_tests"] == ["tests.test_old::test_gone"]
+
+
+def test_evidence_keeps_the_owners_decision(play):
+    play.planned().reproduced().fixed(report()).reviewed().done().add("human", "decision", action="return", note="Adı yanlış.").state("stuck", "Sahibi geri gönderdi")
+    decision = play.evidence()["decision"]
+    assert (decision["action"], decision["note"]) == ("return", "Adı yanlış.") and decision["ts"] > 0
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+
+def test_scoreboard_reads_the_exam_and_every_measurement_run(tmp_path):
+    write(tmp_path / "exam" / "result.json", {"summary": {"decisions": 100, "true_accept": 20, "true_reject": 80, "false_accept": 0,
+                                                           "false_reject": 0, "errors": 0}, "decisions": [{"task": "t", "kind": "good"}]})
+    rows = [{"task": "toy-1", "arm": "team:strong", "mode": "team", "model": "strong", "error": "", "job": "j1", "state": "awaiting_approval",
+             "first": {"status": "unresolved", "resolved": False}, "final": {"status": "resolved", "resolved": True}},
+            {"task": "toy-1", "arm": "team:strong", "mode": "team", "model": "strong", "error": "model"}]
+    write(tmp_path / "runs" / "ilk" / "results.jsonl", "\n".join(json.dumps(r) for r in rows) + "\n{torn")
+    write(tmp_path / "runs" / "ilk" / "summary.json", {"tasks": 1, "arms": {"team:strong": {"runs": 1}}, "skipped": [], "halted": []})
+    write(tmp_path / "runs" / "yarim" / "results.jsonl", "")
+    board = scoreboard(tmp_path)
+    assert board["exam"] == {"decisions": 100, "true_accept": 20, "true_reject": 80, "false_accept": 0, "false_reject": 0, "errors": 0}
+    assert [run["name"] for run in board["runs"]] == ["ilk"]  # a run without a summary has nothing to show yet
+    run = board["runs"][0]
+    assert run["summary"]["arms"]["team:strong"]["runs"] == 1
+    assert run["rows"] == [rows[0]]  # the last whole line per task and arm that is a result
+
+
+def test_scoreboard_without_any_data_is_empty_not_an_error(tmp_path):
+    assert scoreboard(tmp_path) == {"exam": None, "runs": []}
