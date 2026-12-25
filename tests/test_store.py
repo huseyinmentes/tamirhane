@@ -1,0 +1,113 @@
+import threading
+
+import pytest
+
+from tamirhane.store import STATES, Store
+
+
+@pytest.fixture
+def store(tmp_path):
+    return Store(tmp_path / "db" / "tamirhane.sqlite")
+
+
+def new_job(store, title="a bug"):
+    return store.create_job(title=title, recipe="toy", base_commit="abc123", statement="it breaks")
+
+
+def test_job_is_created_queued_and_read_back(store):
+    job = store.create_job(title="5 PM", recipe="loguru", base_commit="abc", statement="çöküyor", task_id="loguru-1",
+                           mode="solo", config={"model": "m", "limits": {"fix": 3}})
+    same = store.job(job.id)
+    assert same == job
+    assert (same.state, same.detail, same.task_id, same.mode) == ("queued", "", "loguru-1", "solo")
+    assert same.config == {"model": "m", "limits": {"fix": 3}} and same.statement == "çöküyor"
+    assert store.job("missing") is None
+
+
+def test_jobs_are_listed_newest_first(store):
+    first, second, third = new_job(store, "1"), new_job(store, "2"), new_job(store, "3")
+    assert [j.id for j in store.jobs()] == [third.id, second.id, first.id]
+
+
+def test_events_come_back_in_order_and_after_a_point(store):
+    job = new_job(store)
+    start = store.events(job.id)[-1].seq
+    seqs = [store.add(job.id, "coder", "message", {"text": f"step {i}", "nested": {"ü": [1, 2]}}) for i in range(3)]
+    assert seqs == sorted(seqs) and seqs[0] > start
+    events = store.events(job.id, after=start)
+    assert [(e.seq, e.role, e.kind, e.data["text"]) for e in events] == [(s, "coder", "message", f"step {i}") for i, s in enumerate(seqs)]
+    assert events[0].data["nested"] == {"ü": [1, 2]} and events[0].ts > 0
+    assert [e.seq for e in store.events(job.id, after=seqs[0])] == seqs[1:]
+    assert [e.seq for e in store.events(job.id, after=start, limit=2)] == seqs[:2]
+
+
+def test_events_of_all_jobs_can_be_read_together(store):
+    one, two = new_job(store), new_job(store)
+    a = store.add(one.id, "planner", "message", {})
+    b = store.add(two.id, "planner", "message", {})
+    assert [(e.seq, e.job_id) for e in store.events(after=a - 1)] == [(a, one.id), (b, two.id)]
+
+
+def test_changing_state_is_recorded_as_an_event(store):
+    job = new_job(store)
+    store.set_state(job.id, "planning")
+    store.set_state(job.id, "stuck", "kapıdan geçemedi")
+    after = store.job(job.id)
+    assert (after.state, after.detail) == ("stuck", "kapıdan geçemedi") and after.updated >= job.updated
+    changes = [e.data for e in store.events(job.id) if e.kind == "state"]
+    assert changes == [
+        {"from": None, "to": "queued", "detail": ""},
+        {"from": "queued", "to": "planning", "detail": ""},
+        {"from": "planning", "to": "stuck", "detail": "kapıdan geçemedi"},
+    ]
+
+
+def test_unknown_state_or_job_is_refused(store):
+    job = new_job(store)
+    with pytest.raises(ValueError):
+        store.set_state(job.id, "finished")
+    with pytest.raises(KeyError):
+        store.set_state("missing", "planning")
+    with pytest.raises(KeyError):
+        store.add("missing", "coder", "message", {})
+    assert store.job(job.id).state == "queued"
+
+
+def test_events_from_several_threads_are_all_kept(store):
+    job = new_job(store)
+    seqs: list[int] = []
+
+    def work(name):
+        for i in range(100):
+            seqs.append(store.add(job.id, name, "message", {"i": i}))
+
+    threads = [threading.Thread(target=work, args=(name,)) for name in ("a", "b")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(set(seqs)) == 200
+    assert len([e for e in store.events(job.id, limit=10_000) if e.kind == "message"]) == 200
+
+
+def test_jobs_cut_off_mid_flight_become_stuck(store):
+    waiting, running, fixing, done = (new_job(store, name) for name in ("waiting", "running", "fixing", "done"))
+    store.set_state(running.id, "planning")
+    store.set_state(fixing.id, "fixing")
+    store.set_state(done.id, "awaiting_approval")
+    assert store.interrupt_running() == 2
+    states = {j.title: (j.state, j.detail) for j in store.jobs()}
+    assert states == {"waiting": ("queued", ""), "running": ("stuck", "interrupted"), "fixing": ("stuck", "interrupted"),
+                      "done": ("awaiting_approval", "")}
+    assert store.interrupt_running() == 0
+
+
+def test_data_survives_reopening(store, tmp_path):
+    job = new_job(store)
+    store.add(job.id, "coder", "message", {"text": "hi"})
+    again = Store(tmp_path / "db" / "tamirhane.sqlite")
+    assert again.job(job.id) == job and again.events(job.id)[-1].data == {"text": "hi"}
+
+
+def test_states_cover_the_whole_journey():
+    assert STATES == ("queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval", "approved", "stuck")
