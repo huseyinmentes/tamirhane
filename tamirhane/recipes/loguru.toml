@@ -36,6 +36,11 @@ timeout_s = 600
 PYTHONPATH = "/work"
 PYTHONDONTWRITEBYTECODE = "1"
 
+# Hata kaydındaki örnek kod, onarımdan önceki ve sonraki kodda satır satır koşulur (kanıt sayfası).
+[example]
+fences = ["python", "py"]
+run = "/env/bin/python"
+
 # Kapının kendi sınavı (`tamirhane exam`) bozuk durumları bu bölümden kurar.
 [exam]
 comment = "#"

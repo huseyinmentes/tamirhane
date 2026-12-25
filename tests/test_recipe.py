@@ -94,6 +94,18 @@ def test_builtin_recipes_carry_notes_for_the_agents():
     assert "node esbuild.config.js" in marked.notes and "test/specs/new" in marked.notes
 
 
+def test_builtin_recipes_can_play_the_example_of_a_report():
+    loguru, marked = load_recipe("loguru"), load_recipe("marked")
+    assert (loguru.example_fences, loguru.example_run) == (("python", "py"), "/env/bin/python")
+    assert (marked.example_fences, marked.example_run) == (("js", "javascript"), "node --expose-internals")
+
+
+def test_a_recipe_without_an_example_section_plays_none(tmp_path):
+    (tmp_path / "mini.toml").write_text(MINIMAL.format(name="mini"))
+    recipe = load_recipe("mini", tmp_path)
+    assert recipe.example_fences == () and recipe.example_run == ""
+
+
 def test_notes_are_optional(tmp_path):
     path = tmp_path / "mini.toml"
     path.write_text('name = "mini"\nrepo_url = "x"\nlanguage = "python"\nimage = "img"\nsrc_globs = ["src/**"]\n'

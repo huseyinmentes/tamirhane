@@ -242,6 +242,16 @@ def test_evidence_keeps_the_owners_decision(play):
     assert (decision["action"], decision["note"]) == ("return", "Adı yanlış.") and decision["ts"] > 0
 
 
+def test_the_page_shows_what_the_reports_example_did_before_and_after(tmp_path):
+    play = Play(tmp_path)
+    assert play.evidence()["example"] is None
+    steps = [{"code": "parse('1EB')", "before": "ValueError: no\n", "after": "1e18\n"}]
+    play.add("system", "example", steps=steps, error="").add("system", "outcome", state="awaiting_approval", detail="", seconds=3.0)
+    assert play.evidence()["example"] == {"steps": steps, "error": "", "later": False}
+    play.add("system", "example", steps=[], error="timeout")
+    assert play.evidence()["example"] == {"steps": [], "error": "timeout", "later": True}  # asked for again after the job was over
+
+
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")

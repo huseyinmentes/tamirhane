@@ -20,6 +20,7 @@ from tamirhane.config import load_settings
 from tamirhane.drill import LAYERS, TRAPS, run_drill
 from tamirhane.drill import render_markdown as render_drill
 from tamirhane.envs import EnvError
+from tamirhane.example import before_and_after
 from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
 from tamirhane.gate import CHECK_IDS
 from tamirhane.llm.probe import probe
@@ -475,6 +476,32 @@ def cmd_record(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_example(args: argparse.Namespace) -> int:
+    """Play the example of a finished job's bug report before and after its fix, and add the answers to the job."""
+    settings = load_settings()
+    recording = Path(args.data) / "kayitlar" / f"{args.job}.json"  # ships with the repository; no model is needed to try it
+    store = Store(settings.home / "events.db") if (settings.home / "events.db").exists() or recording.is_file() else None
+    job = store.job(args.job) if store else None
+    if job is None and recording.is_file():
+        store.import_job(json.loads(recording.read_text(encoding="utf-8")))
+        job = store.job(args.job)
+    if job is None:
+        raise CliError(f"böyle bir iş yok: {args.job}")
+    fix = next((e.data["diff"] for e in reversed(store.events(job.id, limit=-1)) if e.kind == "patch" and e.data.get("kind") == "fix"), "")
+    if not fix.strip():
+        raise CliError(f"{job.id} içinde bir onarım yok")
+    rt: Runtime = build_runtime()
+    shown = before_and_after(rt, rt.recipe(job.recipe), job.base_commit, job.statement, fix)
+    if shown is None:
+        raise CliError(f"{job.id}: hata kaydında koşulabilecek bir örnek yok")
+    store.add(job.id, "system", "example", shown)
+    for step in shown["steps"]:
+        _say(f"{step['code']}\n  önce : {(step['before'] or 'koşmadı').strip()}\n  sonra: {(step['after'] or 'koşmadı').strip()}\n")
+    if shown["error"]:
+        _say(f"örnek sonuna kadar koşmadı: {shown['error']}")
+    return 1 if shown["error"] else 0
+
+
 # ---------------------------------------------------------------- argument parsing
 
 
@@ -574,6 +601,10 @@ def _parser() -> argparse.ArgumentParser:
     p = add("record", cmd_record, "Biten bir işi kayıt dosyası olarak saklar; arayüz kayıtları anahtar istemeden gösterir ve oynatır.")
     p.add_argument("job", help="işin kimliği (arayüzdeki adresinde yazar)")
     p.add_argument("--out", default="data/kayitlar", help="kayıt klasörü (varsayılan: data/kayitlar)")
+
+    p = add("example", cmd_example, "Biten bir işin hata kaydındaki örnek kodu onarımdan önce ve sonra koşar, kanıt sayfasına ekler. Model kullanılmaz.")
+    p.add_argument("job", help="işin kimliği (arayüzdeki adresinde yazar); depodaki kayıtlı işler de olur")
+    data(p)
 
     add("mcp", cmd_mcp, "Kanıt kapısını MCP sunucusu olarak açar (stdin ve stdout üzerinden); MCP konuşan her ajan kapıya sorabilir.")
 

@@ -107,7 +107,7 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
     removed = []
     if attempts:
         removed = next((c["details"].get("removed_by_test_patch", []) for c in attempts[-1]["checks"] if c["id"] == "no_regressions"), [])
-    decision, outcome = _last(events, "decision"), _last(events, "outcome")
+    decision, outcome, example = _last(events, "decision"), _last(events, "outcome"), _last(events, "example")
     return {
         "job": board_row(job, events), "statement": job.statement, "base_commit": job.base_commit,
         "plan": _submission(events, "planner", "submit_plan", "plan"),
@@ -119,6 +119,8 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "fix": fix.data["diff"] if fix else None, "first_fix": first_fix.data["diff"] if first_fix else None,
         "reviews": [{"round": e.data.get("round"), "verdict": e.data.get("verdict"), "reasons": e.data.get("reasons")} for e in events if e.kind == "review"],
         "removed_tests": removed,
+        "example": {"steps": example.data["steps"], "error": example.data["error"],
+                    "later": bool(outcome and example.seq > outcome.seq)} if example else None,
         "decision": {"action": decision.data.get("action"), "note": decision.data.get("note", ""), "ts": decision.ts} if decision else None,
         "outcome": {key: outcome.data.get(key) for key in ("state", "detail", "seconds", "fault")} if outcome else None,
         "usage_by_role": {role: _usage([e for e in events if e.role == role]) for role in dict.fromkeys(e.role for e in events if e.kind == "usage")},

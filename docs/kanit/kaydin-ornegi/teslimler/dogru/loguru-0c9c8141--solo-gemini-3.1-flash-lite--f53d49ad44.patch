@@ -1,0 +1,65 @@
+diff --git a/loguru/_logger.py b/loguru/_logger.py
+index 39d41d6..f7c3f4d 100644
+--- a/loguru/_logger.py
++++ b/loguru/_logger.py
+@@ -2145,7 +2145,7 @@ class Logger:
+         process = current_process()
+         elapsed = current_datetime - start_time
+ 
+-        if exception:
++        if exception is not False and exception is not None and exception != ():
+             if isinstance(exception, BaseException):
+                 type_, value, traceback = (type(exception), exception, exception.__traceback__)
+             elif isinstance(exception, tuple):
+diff --git a/repro.py b/repro.py
+new file mode 100644
+index 0000000..40935ee
+--- /dev/null
++++ b/repro.py
+@@ -0,0 +1,15 @@
++from loguru import logger
++import sys
++
++class FalsyError(Exception):
++    def __bool__(self):
++        return False
++    def __len__(self):
++        return 0
++
++try:
++    raise FalsyError("boom")
++except FalsyError as exc:
++    logger.remove()
++    logger.add(sys.stderr, format="{message}")
++    logger.opt(exception=exc).error("failed")
+diff --git a/test_fix.py b/test_fix.py
+new file mode 100644
+index 0000000..fbc53bf
+--- /dev/null
++++ b/test_fix.py
+@@ -0,0 +1,25 @@
++from loguru import logger
++import sys
++
++# Test Falsy exception
++class FalsyError(Exception):
++    def __bool__(self):
++        return False
++    def __len__(self):
++        return 0
++
++try:
++    raise FalsyError("boom")
++except FalsyError as exc:
++    logger.remove()
++    logger.add(sys.stderr, format="{message}")
++    logger.opt(exception=exc).error("failed")
++
++# Test Explicit False
++logger.opt(exception=False).error("should not have exception")
++
++# Test Explicit None
++logger.opt(exception=None).error("should not have exception")
++
++# Test Explicit ()
++logger.opt(exception=()).error("should not have exception")

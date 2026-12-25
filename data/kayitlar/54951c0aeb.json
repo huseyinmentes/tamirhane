@@ -1207,6 +1207,23 @@
     "to": "awaiting_approval",
     "detail": "The fix replaces str.isdigit() with str.isdecimal() in parse_day. isdigit() also accepts characters such as superscripts and circled numbers (U+00B2, U+00B9, U+2460), which int() rejects; isdecimal() accepts only the Nd category, which int() accepts. I checked every code point in the Unicode range: none is isdecimal() but makes int() fail, so the crash cannot happen after the change. Results: parse_day(\"w\\u00b2\") and parse_day(\"w\\u2460\") return None, parse_day(\"w\\u0966\") returns 0 and parse_day(\"w\\u0967\") returns 1, as the report asks. Out-of-range decimal digits still raise the existing Value"
    }
+  },
+  {
+   "ts": 1798200069.535945,
+   "role": "system",
+   "kind": "example",
+   "data": {
+    "steps": [
+     {
+      "code": "_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'",
+      "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+      "after": "",
+      "changed": true,
+      "broke": false
+     }
+    ],
+    "error": ""
+   }
   }
  ]
 }

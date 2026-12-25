@@ -40,6 +40,8 @@ class Recipe:
     timeout_s: int = 600
     exam: dict = field(default_factory=dict)
     notes: str = ""  # what an agent should know about working in this repository
+    example_fences: tuple[str, ...] = ()  # the code blocks of a bug report that can be played (example.py)
+    example_run: str = ""  # the program that plays them
 
     def is_test_path(self, path: str) -> bool:
         return _matches(path, self.test_globs)
@@ -88,6 +90,7 @@ def load_recipe(name_or_path: str | Path, extra_dir: Path | None = None) -> Reci
 
     prepare = data.get("prepare", {})
     test = data.get("test", {})
+    example = data.get("example", {})
     return Recipe(
         name=str(need(data, "name")),
         repo_url=str(need(data, "repo_url")),
@@ -107,4 +110,6 @@ def load_recipe(name_or_path: str | Path, extra_dir: Path | None = None) -> Reci
         timeout_s=int(test.get("timeout_s", 600)),
         exam=data.get("exam", {}),
         notes=str(data.get("notes", "")).strip(),
+        example_fences=tuple(example.get("fences", ())),
+        example_run=str(example.get("run", "")),
     )

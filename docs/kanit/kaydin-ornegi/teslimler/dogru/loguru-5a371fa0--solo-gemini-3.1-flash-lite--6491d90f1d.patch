@@ -1,0 +1,33 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index e7f4ebb..2b056c3 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -290,11 +290,17 @@ def parse_time(time: str) -> datetime.time:
+         If input doesn't match any supported format.
+     """
+     time = time.strip()
+-    reg = re.compile(r"^[\d\.\:]+\s*(?:[ap]m)?$", flags=re.I)
++    match = re.match(r'^([\d\.\:]+)\s*([ap]m)?$', time, flags=re.I)
+ 
+-    if not reg.match(time):
++    if not match:
+         return None
+ 
++    time_part, ampm = match.groups()
++    if ampm:
++        time_to_parse = f"{time_part} {ampm}"
++    else:
++        time_to_parse = time_part
++
+     formats = [
+         "%H",
+         "%H:%M",
+@@ -308,7 +314,7 @@ def parse_time(time: str) -> datetime.time:
+ 
+     for format_ in formats:
+         try:
+-            dt = datetime.datetime.strptime(time, format_)
++            dt = datetime.datetime.strptime(time_to_parse, format_)
+         except ValueError:
+             pass
+         else:

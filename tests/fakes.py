@@ -6,9 +6,45 @@ version of a conftest.py or a build script that flips the results without fixing
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
+from tamirhane.sandbox import ExecResult
 from tamirhane.testrun import TestRun
+from tamirhane.tree import RepoCache
+
+
+class FakeSandbox:
+    """Answers for the example player: the "example" of the toy repository says what the greeting is."""
+
+    def __init__(self, ending: ExecResult | None = None):
+        self.runs: list[dict] = []
+        self.ending = ending
+
+    def prepare_dir(self, path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+
+    def run(self, image, command, *, mounts=(), env=None, **options) -> ExecResult:
+        self.runs.append({"image": image, "command": command, "env": env, "options": options})
+        if self.ending:
+            return self.ending
+        work = next(mount.source for mount in mounts if mount.target == "/work")
+        settings = dict(line.split("=", 1) for line in (work / "app/settings.txt").read_text(encoding="utf-8").splitlines())
+        code = (work / ".tamirhane/example.py").read_text(encoding="utf-8").strip()
+        step = json.dumps({"code": code, "said": settings["greeting"] + "\n", "raised": False})
+        return ExecResult(0, f"TAMIRHANE-STEP {step}\n", 0.1, False)
+
+
+class NoEnvs:
+    def mounts(self, recipe, commit) -> list:
+        return []
+
+
+def example_runtime(toy, ending: ExecResult | None = None):
+    """A runtime that can play examples on the toy repository, and its sandbox."""
+    sandbox = FakeSandbox(ending)
+    return SimpleNamespace(settings=toy.settings, cache=RepoCache(toy.settings), sandbox=sandbox, envs=NoEnvs()), sandbox
 
 
 class FakeRunner:

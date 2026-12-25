@@ -2,7 +2,7 @@
 
 import {modelName} from "./board.js";
 import {changed, diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, exampleTrouble, reasonText} from "./labels.js";
 import {ApiError, api, count, duration, expandable, h, post, prose, tokens, when} from "./util.js";
 
 function found(check) {
@@ -56,6 +56,44 @@ function proof(page) {
   return h("section", {class: "proof", "aria-labelledby": "proof-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "proof-title"}, "Kanıt"), h("p", null, line)),
     checkList(checks));
+}
+
+const broken = (page) => (page.example ? page.example.steps.filter((step) => step.broke).length : 0);
+
+function said(text) {
+  if (text == null) return h("p", {class: "muted"}, "Bu satıra gelinmedi.");
+  return text.trim() ? expandable(text.trimEnd(), {lines: 10}) : h("p", {class: "muted"}, "Hatasız koştu, çıktı vermedi.");
+}
+
+function playedRow(step) {
+  return h("tr", {class: step.broke ? "broke" : null},
+    h("th", {scope: "row"}, h("pre", {class: "mono"}, step.code)),
+    h("td", null, said(step.before)),
+    h("td", null,
+      step.broke ? h("p", {class: "mark-broke"}, "Önce çalışıyordu, şimdi hata veriyor") : null,
+      step.before === step.after ? h("p", {class: "muted"}, "Aynı kaldı.") : said(step.after)));
+}
+
+// The gate proves that the test and the fix belong together, not that the test says what the report says.
+// Here the reader can hold the change against the report itself: its own example, before the fix and after it.
+function example(page) {
+  if (!page.example) return null;
+  const {steps, error, later} = page.example;
+  const worse = broken(page);
+  let warning = null;
+  if (worse) warning = `Örneğin ${count(worse)} satırı onarımdan önce çalışıyordu, şimdi hata veriyor. Kayıt bunu istemiyorsa onarım yanlıştır; testler geçse de.`;
+  else if (!error && steps.length && !steps.some((step) => step.changed)) warning = "Örneğin hiçbir yanıtı değişmedi (saatler ve bellek adresleri dışında). Onarım, kaydın anlattığı hataya dokunmuyor olabilir.";
+  return h("section", {class: "proof example", "aria-labelledby": "example-title"},
+    h("div", {class: "proof-head"}, h("h2", {id: "example-title"}, "Kaydın kendi örneği"),
+      h("p", null, "Hata kaydındaki örnek, onarımdan önceki ve sonraki kodda koşuldu. Burada model de karar da yok: yanıtları kaydın beklediğiyle siz karşılaştırırsınız.",
+        later ? " Bu karşılaştırma iş bittikten sonra eklendi." : "")),
+    warning ? h("p", {class: "warning"}, warning) : null,
+    error ? h("p", {class: "warning"}, exampleTrouble(error)) : null,
+    steps.length
+      ? h("table", {class: "played"},
+          h("thead", null, h("tr", null, ["Kayıttaki satır", "Onarımdan önce", "Onarımdan sonra"].map((name) => h("th", {scope: "col"}, name)))),
+          h("tbody", null, steps.map(playedRow)))
+      : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiçbir satırı çıktı vermedi."));
 }
 
 function attemptBlock(attempt, only) {
@@ -158,6 +196,7 @@ function decide(page, reload) {
       h("p", null, job.mode === "solo"
         ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
         : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez."),
+      broken(page) ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(broken(page))} satır artık hata veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},
         h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla"),
@@ -207,6 +246,7 @@ function render(main, page, ctx, reload) {
         `, ${modelName(job, ctx.models)}, ${MODE[job.mode] || job.mode}`, job.task_id ? [", görev ", h("span", {class: "mono"}, job.task_id)] : null),
       h("div", {class: `verdict ${kind}`}, h("span", {class: "state"}, stateText), h("p", {class: "why"}, why(page)))),
     proof(page),
+    example(page),
     h("div", {class: "cols"}, story(page),
       h("aside", {class: "desk", "aria-label": "Karar ve harcama"}, decide(page, reload), spend(page),
         h("section", null, h("h2", null, "Perde arkası"),

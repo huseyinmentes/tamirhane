@@ -233,6 +233,21 @@ main { max-width: 1360px; margin: 0 auto; padding: 36px 32px 80px; outline: none
 .check p { font-size: var(--step--1); margin-top: 6px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
 .check p.found { color: var(--ink); }
 .no-proof { padding: 6px 22px 20px; max-width: 80ch; }
+.warning { padding: 10px 14px; background: #FBE9E7; border-left: 6px solid var(--fail); max-width: 90ch; }
+.example .proof-head { display: block; }
+.example .proof-head p { margin-top: 4px; max-width: 90ch; }
+.example .warning { margin: 10px 22px 6px; }
+.desk .warning { margin-top: 10px; font-size: var(--step--1); }
+
+/* The report's own example: its line, the answer before the fix, the answer after it. */
+.played { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+.played th, .played td { text-align: left; vertical-align: top; font-weight: 400; padding: 12px 18px 14px 22px; border-top: 1px solid var(--line); }
+.played td { border-left: 1px solid var(--line); }
+.played thead th { font-stretch: 80%; font-weight: 640; padding-top: 8px; padding-bottom: 8px; border-top: 0; border-bottom: 2px solid var(--ink); }
+.played pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.played pre.text { padding: 0; border: 0; background: transparent; }
+.played .broke td:last-child { box-shadow: inset 4px 0 0 var(--fail); }
+.played .mark-broke { color: var(--fail); font-weight: 650; margin-bottom: 6px; }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; margin-top: 36px; align-items: start; }
 .story section + section { margin-top: 36px; }
@@ -416,6 +431,16 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
   .checks { grid-template-columns: 1fr; }
   .check { border-left: 0; border-top: 1px solid var(--line); }
   .check:first-child { border-top: 0; }
+}
+@media (max-width: 760px) {
+  .played thead { display: none; }
+  .played tr, .played th, .played td { display: block; }
+  .played tr { border-top: 2px solid var(--ink); }
+  .played th { border-top: 0; }
+  .played td { border-left: 0; }
+  .played td::before { display: block; font-stretch: 80%; font-weight: 640; margin-bottom: 4px; }
+  .played td:nth-child(2)::before { content: "Onarımdan önce"; }
+  .played td:nth-child(3)::before { content: "Onarımdan sonra"; }
 }
 @media (max-width: 640px) {
   .top { padding: 0 12px; gap: 8px; height: 54px; position: static; }

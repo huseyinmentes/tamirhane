@@ -1371,6 +1371,23 @@
     "to": "awaiting_approval",
     "detail": "The fix correctly addresses the bug by changing `isdigit()` to `isdecimal()` in `parse_day()`, preventing non-decimal unicode digits (such as superscript digits) from causing raw `ValueError`s while correctly preserving decimal digits of other scripts (like Devanagari). The tests thoroughly cover both valid and invalid digit cases, and all tests pass successfully without regressions."
    }
+  },
+  {
+   "ts": 1798200071.2872314,
+   "role": "system",
+   "kind": "example",
+   "data": {
+    "steps": [
+     {
+      "code": "_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'",
+      "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+      "after": "",
+      "changed": true,
+      "broke": false
+     }
+    ],
+    "error": ""
+   }
   }
  ]
 }

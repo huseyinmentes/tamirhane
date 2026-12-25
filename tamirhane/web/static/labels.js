@@ -71,5 +71,14 @@ export const STOP = {
   error: "modele ulaşılamadı", disputed: "teste itiraz etti", fault: "kum havuzu çalışmadı",
 };
 
+// Why the example of a bug report has no answer, or only half of one.
+const EXAMPLE_TROUBLE = {
+  timeout: "Örnek bir dakikada bitmedi; karşılaştırma yarım kaldı.",
+  build_failed: "Derleme adımı kaldığı için örnek koşulamadı.",
+  no_answer: "Örnek koşulamadı: hiçbir satırı yanıt vermedi.",
+};
+
+export const exampleTrouble = (error) => EXAMPLE_TROUBLE[error] || `Örnek koşulamadı: ${error}`;
+
 // What the test author made of the coder's objection to a test.
 export const DISPUTE = {changed: "Test yazarı testi değiştirdi", kept: "Test yazarı testi olduğu gibi bıraktı"};

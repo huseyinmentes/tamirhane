@@ -11,6 +11,7 @@ Tamirhane: gerçek bir depodaki hatayı onaran ajan ekibi ve ekibin “bitti” 
 ```bash
 docker compose up                               # arayüz: http://localhost:8321 (anahtar gerekmez)
 docker compose run --rm tamirhane exam --task marked-49a2c810 --out /tmp/sinav   # kapının sınavından bir görev
+docker compose run --rm tamirhane example 92b80a2267   # kayıtlı bir işte hata kaydının örneği, onarımdan önce ve sonra
 ```
 
 Bir modelle iş çalıştırmak için `.env.example` dosyası `.env` adıyla kopyalanır ve bir satırı doldurulur. Yayına alınacak bir sunucu yoktur: Tamirhane kullanıcının kendi bilgisayarında çalışır.
@@ -24,13 +25,14 @@ uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[de
 .venv/bin/python -m tamirhane --help
 ```
 
-Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score`, `exam` (kapı ve puanlama); `drill` (güvenlik denemesi); `run`, `bench` (ajan ekibi, arayüzsüz); `serve`, `record` (arayüz ve kayıtlar); `mcp` (kapının MCP sunucusu); `models`, `model-check` (modeller).
+Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score`, `exam` (kapı ve puanlama); `drill` (güvenlik denemesi); `run`, `bench` (ajan ekibi, arayüzsüz); `example` (biten bir işin hata kaydındaki örneği koşar); `serve`, `record` (arayüz ve kayıtlar); `mcp` (kapının MCP sunucusu); `models`, `model-check` (modeller).
 
 ## Yapı
 
 - `tamirhane/` ürün kodu. Her modül tek iş yapar; modülün başındaki açıklama ne yaptığını söyler.
   - `gate.py` kanıt kapısı, `patches.py` yama okuma, `tree.py` depo kopyaları, `sandbox.py` ve `testrun.py` kum havuzu.
   - `orchestrator.py` iş akışı, `roles.py` roller ve istemler, `tools.py` araçlar, `policy.py` kurallar, `workspace.py` bir işin dosyaları.
+  - `example.py` hata kaydının kendi örneği; `players/` onu kum havuzunda satır satır koşan iki küçük program (Python ve JavaScript). Karar vermez, kapının parçası değildir.
   - `llm/` model çalıştırıcıları (Claude Agent SDK, OpenAI uyumlu, testler için senaryodan oynayan).
   - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı.
   - `exam.py`, `scorer.py`, `bench.py`, `miner.py` ölçüm; `drill.py` güvenlik denemesi; `mcp_server.py` kapının MCP sunucusu.

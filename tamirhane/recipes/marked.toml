@@ -35,6 +35,11 @@ build = ["node esbuild.config.js"]
 all = "node --test --test-reporter=junit --test-reporter-destination=/out/junit.xml test/run-spec-tests.js test/unit/*.test.js"
 timeout_s = 300
 
+# Hata kaydındaki örnek kod, onarımdan önceki ve sonraki kodda satır satır koşulur (kanıt sayfası).
+[example]
+fences = ["js", "javascript"]
+run = "node --expose-internals"
+
 # Kapının kendi sınavı (`tamirhane exam`) bozuk durumları bu bölümden kurar.
 [exam]
 comment = "//"

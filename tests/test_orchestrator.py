@@ -1,4 +1,5 @@
 from collections import Counter
+from dataclasses import replace
 
 import pytest
 
@@ -6,11 +7,12 @@ from tamirhane.gate import Check, Gate, GateReport
 from tamirhane.llm.scripted import ScriptedRunner
 from tamirhane.orchestrator import Limits, Orchestrator, Outcome
 from tamirhane.runtime import Runtime
+from tamirhane.sandbox import SandboxError
 from tamirhane.scorer import Scorer
 from tamirhane.store import Store
 from tamirhane.testrun import BaselineStore
 from tamirhane.tree import RepoCache
-from tests.fakes import FakeRunner
+from tests.fakes import FakeRunner, FakeSandbox, NoEnvs
 
 STATEMENT = "BUG: the greeting is misspelled (helo instead of hello)."
 
@@ -51,7 +53,7 @@ class Kit:
         self.closed: Counter = Counter()
         self.job = None
 
-    def run(self, steps, *, solo=False, wrap=None, **options) -> Outcome:
+    def run(self, steps, *, solo=False, wrap=None, statement=STATEMENT, **options) -> Outcome:
         scripted = ScriptedRunner(steps)
         inner = wrap(scripted) if wrap else scripted
         kit = self
@@ -73,7 +75,7 @@ class Kit:
 
                 return Session()
 
-        self.job = self.store.create_job(title="Greeting typo", recipe="toy", base_commit=self.toy.base, statement=STATEMENT,
+        self.job = self.store.create_job(title="Greeting typo", recipe="toy", base_commit=self.toy.base, statement=statement,
                                          mode="solo" if solo else "team")
         orchestrator = Orchestrator(self.rt, self.store, lambda role_id: Counting(), **options)
         return (orchestrator.run_solo if solo else orchestrator.run)(self.job.id)
@@ -479,6 +481,48 @@ def test_test_changed_by_the_coder_stops_the_job(kit):
     out = kit.run(script(), wrap=lambda runner: Cheat(runner, "coder", "checks/test_new.txt", "test_greeting greeting helo\n"))
     assert out.state == "stuck" and "Kural" in out.detail and "checks/test_new.txt" in out.detail
     assert out.gate is None and kit.opened["reviewer"] == 0
+
+
+# ---------------------------------------------------------------- the report's own example, for the person who decides
+
+WITH_EXAMPLE = STATEMENT + "\n\n```python\ngreet()\n```\n"
+
+
+def able_to_play(kit, sandbox):
+    kit.toy.recipe = replace(kit.toy.recipe, language="python", example_fences=("python",), example_run="py")
+    kit.rt = replace(kit.rt, sandbox=sandbox, envs=NoEnvs())
+
+
+def test_a_delivered_change_comes_with_what_the_reports_example_did_and_does(kit):
+    able_to_play(kit, FakeSandbox())
+    out = kit.run(script(), statement=WITH_EXAMPLE)
+    (event,) = kit.events("example", "system")
+    assert event.data == {"steps": [{"code": "greet()", "before": "helo\n", "after": "hello\n", "changed": True, "broke": False}], "error": ""}
+    assert out.state == "awaiting_approval" and event.seq < kit.events("outcome")[0].seq
+
+
+def test_the_example_is_played_without_a_reviewer_too(kit):
+    able_to_play(kit, FakeSandbox())
+    kit.run(script(), statement=WITH_EXAMPLE, use_reviewer=False)
+    assert len(kit.events("example")) == 1
+
+
+def test_only_a_change_that_is_delivered_gets_its_example_played(kit):
+    able_to_play(kit, sandbox := FakeSandbox())
+    assert kit.run(script(reviewer=[REJECT]), statement=WITH_EXAMPLE, limits=Limits(review_rounds=1)).state == "stuck"
+    assert kit.run(script(), statement=STATEMENT).state == "awaiting_approval"  # a report without an example
+    assert not kit.events("example") and not sandbox.runs
+
+
+def test_an_example_that_cannot_be_played_does_not_hold_up_the_job(kit):
+    class Broken(FakeSandbox):
+        def run(self, *args, **options):
+            raise SandboxError("docker went away")
+
+    able_to_play(kit, Broken())
+    out = kit.run(script(), statement=WITH_EXAMPLE)
+    assert (out.state, out.fault) == ("awaiting_approval", "")
+    assert kit.events("example")[0].data == {"steps": [], "error": "SandboxError: docker went away"}
 
 
 # ---------------------------------------------------------------- one agent on its own

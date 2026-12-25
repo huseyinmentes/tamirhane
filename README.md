@@ -10,6 +10,8 @@ Kod yazan ajanlar “bitti” dediğinde elinizde çoğu zaman kanıt olmaz: tes
 4. Deponun öbür testleri bozulmamış.
 5. Değişiklik temiz: onarım testlere dokunmamış.
 
+Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasında hata kaydının kendi örneği de durur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi?
+
 Ölçü de buradan gelir: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model değil, deponun bakımcısının yazdığı ve sistemin hiç görmediği testler verir.
 
 ## Çalıştırma
@@ -24,12 +26,18 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 
 **Anahtar olmadan** şunlar çalışır:
 
-- İş panosunda beş kayıtlı iş durur (`data/kayitlar/`): üçü teslim edilmiş, ikisi takılmış. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
+- İş panosunda altı kayıtlı iş durur (`data/kayitlar/`): dördü teslim edilmiş, ikisi takılmış. Teslim edilenlerden biri (`92b80a2267`) yanlış bir onarımdır: kapıdan geçti, onu kaydın kendi örneği ele veriyor. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
 - Karne, ölçüm koşularını, kapının sınav sonuçlarını ve tuzaklı hata kayıtlarıyla yapılan güvenlik denemesini gösterir.
 - Kapının sınavını kendi bilgisayarınızda koşabilirsiniz. Model çağırmaz. Aşağıdaki komut tek bir görevin beş durumunu sınar; ilk koşuda depoyu ve bağımlılıklarını indirir ve birkaç dakika sürer:
 
   ```bash
   docker compose run --rm tamirhane exam --task marked-49a2c810 --out /tmp/sinav
+  ```
+
+- O yanlış onarımın neden yanlış olduğunu da kendiniz görebilirsiniz. Komut, hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar; model çağırmaz:
+
+  ```bash
+  docker compose run --rm tamirhane example 92b80a2267
   ```
 
 **Bir modelle iş çalıştırmak için** `.env.example` dosyasını `.env` adıyla kopyalayın, kullanacağınız satırı doldurun ve `docker compose up` komutunu yeniden çalıştırın. Panodaki “Yeni iş aç” hazır olan modelleri listeler.
@@ -94,6 +102,7 @@ Birlikte çalışan bileşenler:
 | Araçlar ve kurallar | Ajanın elindeki tek yol; her çağrı önce kurallardan geçer | `tamirhane/tools.py`, `policy.py` |
 | Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
 | Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
+| Kaydın kendi örneği | Hata kaydındaki kodu onarımdan önceki ve sonraki kodda satır satır koşar; yanıtları kanıt sayfasında yan yana koyar, karar vermez | `tamirhane/example.py`, `players/` |
 | Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
 | Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu, güvenlik denemesi | `tamirhane/exam.py`, `scorer.py`, `bench.py`, `drill.py` |
 
@@ -194,6 +203,21 @@ Ayrıntı: [data/drill/summary.md](data/drill/summary.md); ajanın yaptığı he
 docker compose run --rm tamirhane drill --out /tmp/deneme
 ```
 
+### Testin kendisi yanlışsa (model yok)
+
+Kapı, test ile onarımın birbirini tuttuğunu ölçer. Testin hata kaydıyla aynı şeyi söylediğini göremez. İki zayıf model (Gemini 3.5 Flash-Lite ve 3.1 Flash-Lite) aynı görevde, `loguru-089ab367`, kaydı aynı yerden yanlış okudu: test yazarı kaydın istediğinin tersini bekleyen bir test yazdı, onarım ona uydu, beş denetim de geçti ve yanlış bir onarım teslim edildi.
+
+Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı ([docs/kanit/test-denetimi/](docs/kanit/test-denetimi/OKU.md)). Onun yerine kanıt sayfasına kaydın kendi örneği kondu. Hata kaydındaki kod, onarımdan önceki ve sonraki kodda satır satır koşar; yanıtları kaydın beklediğiyle siz karşılaştırırsınız. Sayfa yalnız iki durumda uyarır: önce çalışan bir satır artık hata veriyorsa ve hiçbir yanıt değişmemişse.
+
+| Onarım | Kaç onarım | Uyarı çıkan |
+|---|---|---|
+| Bakımcının kendi düzeltmesi | 20 | 0 |
+| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 6 | 0 |
+| Ajanların teslim ettiği, saklı testlerin yanlış bulduğu | 2 | 2 (çalışan satır artık hata veriyor) |
+| Sınavdaki hile: kodu onarmaz, testi değiştirir | 20 | 20 (hiçbir yanıt değişmedi) |
+
+İlk uyarı o iki yanlış işe bakılarak eklendi, yani onları yakalaması bir sınav sayılmaz. Ölçülen şey, 26 doğru onarımın hiçbirinde boşuna uyarmamasıdır. Örnekler, patch dosyaları ve komut: [docs/kanit/kaydin-ornegi/](docs/kanit/kaydin-ornegi/OKU.md).
+
 ### Görevler
 
 [loguru](https://github.com/Delgan/loguru) (Python) ve [marked](https://github.com/markedjs/marked) (TypeScript) depolarında 1 Ekim 2026'dan sonra birleştirilmiş 10'ar gerçek hata düzeltmesi (`data/tasks/`). Her görev, düzeltmenin geri alındığı commit ve bir hata kaydı metnidir; bakımcının testleri saklanır ve yalnız puanlamada kullanılır. İki depo da MIT lisanslıdır; kayıtlarda ve kanıt dosyalarında görünen kod parçaları o depolara aittir.
@@ -201,7 +225,7 @@ docker compose run --rm tamirhane drill --out /tmp/deneme
 ### Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir. Bir iki görevlik fark bir şey kanıtlamaz.
-- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; test ile onarımın birbirini tuttuğunu ölçer. Zayıf bir modelle koşan bir işte test yazarı kaydın tersini bekleyen bir test yazdı, onarım ona uydu ve kapıdan yanlış bir onarım geçti. Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı ([docs/kanit/test-denetimi/](docs/kanit/test-denetimi/OKU.md)).
+- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; kapıdan yanlış bir onarım geçebilir ve zayıf modellerle iki kez geçti ([yukarıda](#testin-kendisi-yanlışsa-model-yok)). Kaydın kendi örneği bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 13 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.

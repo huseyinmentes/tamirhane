@@ -1709,6 +1709,23 @@
     "to": "awaiting_approval",
     "detail": "The fix correctly replaces `isdigit()` with `isdecimal()` in `parse_day()`, preventing `int()` from crashing on non-decimal unicode digits (such as superscript digits) while correctly supporting decimal digits of other scripts (such as Devanagari digits). The tests comprehensively cover the reported behavior, valid weekdays, decimal digits of other scripts, non-decimal digits, and invalid inputs. All tests pass successfully without regressions."
    }
+  },
+  {
+   "ts": 1798200067.8841634,
+   "role": "system",
+   "kind": "example",
+   "data": {
+    "steps": [
+     {
+      "code": "_string_parsers.parse_day(\"w\\u00b2\")\n# ValueError: invalid literal for int() with base 10: '²'",
+      "before": "ValueError: invalid literal for int() with base 10: '²'\n",
+      "after": "",
+      "changed": true,
+      "broke": false
+     }
+    ],
+    "error": ""
+   }
   }
  ]
 }

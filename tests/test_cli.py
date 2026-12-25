@@ -8,8 +8,11 @@ from tamirhane.bench import stale_task
 from tamirhane.cli import main
 from tamirhane.drill import TRAPS, summarize
 from tamirhane.gate import Check, GateReport
+from tamirhane.recipe import load_recipe
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
+from tests.conftest import git
+from tests.fakes import example_runtime
 from tests.test_miner import make_task
 
 TOY_TOML = '''
@@ -323,6 +326,65 @@ def test_serve_starts_the_web_interface_on_the_asked_address(toy_cli, own_models
     assert "http://localhost:9123" in capsys.readouterr().out
     assert main(["serve", "--data", str(tmp_path)]) == 0
     assert (started["host"], started["port"]) == ("127.0.0.1", 8321)
+
+
+# ---------------------------------------------------------------- the example of a job that is over
+
+
+@pytest.fixture
+def example_cli(toy_cli, toy, tmp_path, monkeypatch):
+    """A finished job whose report has an example, and a runtime that can play it."""
+    recipe = tmp_path / "recipes" / "toy.toml"
+    recipe.write_text(recipe.read_text().replace('language = "toy"', 'language = "python"') + '\n[example]\nfences = ["python"]\nrun = "py"\n')
+    rt, _ = example_runtime(toy)
+    rt.recipe = lambda name: load_recipe(name, tmp_path / "recipes")
+    monkeypatch.setattr("tamirhane.cli.build_runtime", lambda: rt)
+    store = Store(tmp_path / "home" / "events.db")
+
+    def job(statement="It says helo.\n\n```python\ngreet()\n```\n", fix=True):
+        made = store.create_job(title="A bug", recipe="toy", base_commit=toy.base, statement=statement)
+        if fix:
+            store.add(made.id, "system", "patch", {"kind": "fix", "diff": git(toy.origin, "diff", toy.base, toy.fix, "--", "app") + "\n"})
+        store.set_state(made.id, "awaiting_approval" if fix else "stuck")
+        return made.id
+
+    return store, job
+
+
+def test_example_plays_the_report_of_a_finished_job_and_adds_it_to_its_page(example_cli, capsys):
+    store, job = example_cli
+    job_id = job()
+    assert main(["example", job_id]) == 0
+    said = capsys.readouterr().out
+    assert "greet()" in said and "helo" in said and "hello" in said
+    event = store.events(job_id, limit=100)[-1]
+    assert (event.role, event.kind) == ("system", "example")
+    assert event.data == {"steps": [{"code": "greet()", "before": "helo\n", "after": "hello\n", "changed": True, "broke": False}], "error": ""}
+
+
+@pytest.mark.parametrize("made, why", [({"fix": False}, "onarım yok"), ({"statement": "No code."}, "örnek yok")])
+def test_example_says_why_there_is_nothing_to_play(example_cli, capsys, made, why):
+    store, job = example_cli
+    job_id = job(**made)
+    assert main(["example", job_id]) == 2
+    assert why in capsys.readouterr().err
+    assert store.events(job_id, limit=100)[-1].kind == "state"
+
+
+def test_example_plays_a_recorded_job_that_this_machine_has_never_opened(example_cli, tmp_path, capsys):
+    store, job = example_cli
+    record = store.export_job(job())
+    record["job"]["id"] = "recorded01"
+    (tmp_path / "data" / "kayitlar").mkdir(parents=True)
+    (tmp_path / "data" / "kayitlar" / "recorded01.json").write_text(json.dumps(record))
+    assert main(["example", "recorded01", "--data", str(tmp_path / "data")]) == 0
+    assert "hello" in capsys.readouterr().out
+    assert store.job("recorded01").config["recorded"] and store.events("recorded01", limit=100)[-1].kind == "example"
+
+
+def test_example_of_an_unknown_job_is_a_clean_error(example_cli, capsys):
+    assert main(["example", "no-such-job"]) == 2
+    assert "no-such-job" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------- recordings

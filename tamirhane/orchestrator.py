@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 
 from tamirhane.envs import EnvError
+from tamirhane.example import before_and_after
 from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
@@ -198,12 +199,10 @@ class Orchestrator:
         feedback, reasons = None, ""
         for round_no in range(1, self.limits.review_rounds + 1):
             summary = self._fix_until_the_gate_passes(run, feedback)
-            if not self.use_reviewer:
-                run.detail = summary
-                return
-            verdict, reasons = self._review(run, round_no)
+            verdict, reasons = self._review(run, round_no) if self.use_reviewer else ("approve", summary)
             if verdict == "approve":
                 run.detail = reasons
+                self._play_the_example(run)
                 return
             feedback = review_feedback(reasons)
         raise Stuck(f"Gözden geçirici {self.limits.review_rounds} turda onay vermedi. Son gerekçe: {reasons}")
@@ -368,6 +367,18 @@ class Orchestrator:
         verdict, reasons = str(answer.get("verdict", "")), str(answer.get("reasons", ""))
         self.store.add(run.job.id, "reviewer", "review", {"round": round_no, "verdict": verdict, "reasons": reasons})
         return verdict, reasons
+
+    def _play_the_example(self, run: _Run) -> None:
+        """Put what the report's own example did and does beside the change, for the person who decides.
+
+        It judges nothing, so it stops nothing either: an example that cannot be played is said to be so.
+        """
+        try:
+            shown = before_and_after(self.rt, run.recipe, run.job.base_commit, run.job.statement, run.fix_patch)
+        except (GitError, SandboxError, EnvError, OSError) as exc:
+            shown = {"steps": [], "error": f"{type(exc).__name__}: {exc}"[:DETAIL_CHARS]}
+        if shown is not None:
+            self.store.add(run.job.id, "system", "example", shown)
 
     # ------------------------------------------------------------ one agent on its own
 
