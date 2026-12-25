@@ -319,3 +319,92 @@ def test_stale_and_ordinary_results_do_not_share_a_folder(kit):
     kit.bench(stale=True)
     with pytest.raises(FileExistsError, match="holds stale results"):
         kit.bench(resume=True)
+
+
+# ---------------------------------------------------------------- the gate, asked afterwards about an agent that worked without it
+
+
+PASS, NO_TEST = {"verdict": "pass", "check": None, "reason": ""}, {"verdict": "fail", "check": "hygiene", "reason": "empty_test_patch"}
+UNDECIDED = {"verdict": "error", "check": "fails_before", "reason": "run_timeout"}
+
+
+def test_finished_work_of_the_solo_agent_is_put_to_the_gate_afterwards(kit):
+    asked = []
+
+    def prove(task, test_patch, fix_patch):
+        asked.append((task.id, test_patch, fix_patch))
+        return PASS if task.id in ("toy-1", "toy-2") else NO_TEST
+
+    kit.plan = {("toy-2", "solo:strong"): outcome(first="BAD", final="BAD"),  # wrong, and the gate would not have seen it
+                ("toy-3", "solo:strong"): outcome(first="BAD", final="BAD")}  # wrong, and the gate would have stopped it
+    result = kit.bench(arms=(TEAM, SOLO), prove=prove)
+    assert sorted(asked) == [("toy-1", "T", "GOOD"), ("toy-2", "T", "BAD"), ("toy-3", "T", "BAD"), ("toy-4", "T", "GOOD")]  # the team had its gate already
+    rows = {(r["task"], r["mode"]): r for r in kit.rows()}
+    assert rows["toy-1", "solo"]["proof"] == PASS and rows["toy-3", "solo"]["proof"] == NO_TEST and "proof" not in rows["toy-1", "team"]
+    solo, team = result["summary"]["arms"]["solo:strong"], result["summary"]["arms"]["team:strong"]
+    assert solo["asked"] == {"claims": 4, "undecided": 0, "passed": {"claims": 2, "correct": 1, "false_done": 1, "accuracy": 0.5},
+                             "stopped_wrong": 1, "stopped_right": 1, "reasons": {"empty_test_patch": 2}}
+    assert team["asked"] is None and solo["gate_on"] is None and solo["resolved"] == 2  # what the agent delivered stays what it was
+
+
+def test_gate_is_asked_only_about_work_that_was_handed_in(kit):
+    kit.plan = {("toy-1", "solo:strong"): outcome(state="stuck", first=None), ("toy-2", "solo:strong"): outcome(state="stuck", first=None, fault="model"),
+                ("toy-3", "solo:strong"): outcome(first="", final="")}  # handed in without changing anything: there is nothing to prove
+    asked = []
+    result = kit.bench(arms=(SOLO,), prove=lambda task, *_: asked.append(task.id) or PASS)
+    assert asked == ["toy-4"] and result["summary"]["arms"]["solo:strong"]["asked"]["claims"] == 1
+
+
+def test_resume_asks_the_gate_about_the_runs_of_an_earlier_call(kit):
+    kit.bench(arms=(SOLO,))  # measured before the gate was asked afterwards
+    kit.calls.clear()
+    work = {f"job-toy-{n}": ("T", "GOOD") for n in (1, 2, 3)}  # the fourth job is not in this store
+    seen = []
+    result = kit.bench(arms=(SOLO,), resume=True, prove=lambda task, *patches: seen.append((task.id, *patches)) or PASS, work_of=work.get)
+    assert kit.calls == [] and sorted(seen) == [(f"toy-{n}", "T", "GOOD") for n in (1, 2, 3)]
+    assert [r.get("proof") for r in result["rows"]] == [PASS, PASS, PASS, None]
+    assert result["summary"]["arms"]["solo:strong"]["asked"]["claims"] == 3 and result["summary"]["arms"]["solo:strong"]["retried"] == 0
+    seen.clear()
+    kit.bench(arms=(SOLO,), resume=True, prove=lambda task, *patches: seen.append(task.id) or PASS, work_of=work.get)
+    assert seen == []  # an answer is kept; the job that is not here cannot be asked about
+
+
+def test_gate_that_could_not_decide_costs_the_answer_not_the_run(kit):
+    def prove(task, *_):
+        if task.id == "toy-1":
+            raise OSError("docker is gone")
+        return UNDECIDED if task.id == "toy-2" else PASS
+
+    result = kit.bench(arms=(SOLO,), prove=prove)
+    solo = result["summary"]["arms"]["solo:strong"]
+    assert solo["runs"] == 4 and solo["gate_off"]["correct"] == 4 and solo["errors"] == 0
+    assert (solo["asked"]["claims"], solo["asked"]["undecided"], solo["asked"]["passed"]["claims"]) == (2, 2, 2)
+    assert kit.rows()[0]["proof"] == {"verdict": "error", "check": None, "reason": "OSError: docker is gone"}
+    again = kit.bench(arms=(SOLO,), resume=True, prove=lambda *_: PASS, work_of=lambda job: ("T", "GOOD"))
+    assert again["summary"]["arms"]["solo:strong"]["asked"]["undecided"] == 0
+
+
+def test_report_shows_what_the_gate_said_afterwards(kit):
+    answers = {"toy-1": PASS, "toy-2": NO_TEST, "toy-3": NO_TEST, "toy-4": {"verdict": "fail", "check": "no_regressions", "reason": "regressions"}}
+    kit.plan = {("toy-4", "solo:strong"): outcome(first="BAD", final="BAD")}
+    text = render_markdown(kit.bench(arms=(TEAM, SOLO), prove=lambda task, *_: answers[task.id]))
+    assert "| `solo:strong` | 4 | 3/4 (%75) | 1/1 (%100) \\* | 0 | 3 | 1 |" in text
+    assert "\n\n\\* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu.\n\n" in text  # a paragraph of its own
+    assert ("- `solo:strong`: Kapıya sonradan sorulan iş: 4; geçen: 1; geçemeyen yanlış onarım: 1; geçemeyen doğru onarım: 2. "
+            "Geçememe nedenleri: hatayı yakalayan test yok (2), önceden geçen testler bozuldu (1).") in text
+
+
+def test_gate_asked_afterwards_on_a_stale_report(kit):
+    kit.plan = {("toy-1", "solo:strong"): outcome(first="CHANGE", final="CHANGE"), ("toy-2", "solo:strong"): outcome(first="CHANGE", final="CHANGE"),
+                ("toy-3", "solo:strong"): outcome(first="", final=""), ("toy-4", "solo:strong"): outcome(state="stuck", first=None)}
+    bases = []
+
+    def prove(task, *_):
+        bases.append(task.base_commit)
+        return PASS if task.id == "toy-1" else NO_TEST
+
+    result = kit.bench(arms=(SOLO,), stale=True, prove=prove)
+    assert bases == [kit.tasks[0].fix_commit] * 2  # judged on the code the agent worked on
+    solo = result["summary"]["arms"]["solo:strong"]
+    assert (solo["gate_off"]["false_done"], solo["asked"]["passed"]["false_done"], solo["asked"]["stopped_wrong"]) == (2, 1, 1)
+    assert "| `solo:strong` | 4 | 2/4 | 1/4 \\* | 2/4 |" in render_markdown(result)

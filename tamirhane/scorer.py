@@ -55,7 +55,7 @@ class Scorer:
                 target.write_bytes(content)
         tree.apply(task.test_patch(self.cache, recipe))
 
-    def _source_part(self, task: Task, recipe: Recipe, candidate_patch: str) -> tuple[str, list[str]]:
+    def source_part(self, task: Task, recipe: Recipe, candidate_patch: str) -> tuple[str, list[str]]:
         """What the candidate does to source files, as git writes it, and the other paths it changed (left out)."""
         if not candidate_patch.strip():
             return "", []
@@ -99,7 +99,7 @@ class Scorer:
             return done("run_error")
         pass_to_pass = baseline.passed & reference.passed
         try:
-            source_patch, changed = self._source_part(task, recipe, candidate_patch)
+            source_patch, changed = self.source_part(task, recipe, candidate_patch)
         except PatchError:
             return done("patch_failed")
         left_out.extend(changed)

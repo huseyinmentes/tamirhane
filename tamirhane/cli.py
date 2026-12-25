@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 
-from tamirhane.bench import Arm, parse_arm, run_bench
+from tamirhane.bench import Arm, parse_arm, run_bench, why_not
 from tamirhane.bench import render_markdown as render_bench
 from tamirhane.config import load_settings
 from tamirhane.envs import EnvError
@@ -344,6 +344,26 @@ def cmd_bench(args: argparse.Namespace) -> int:
         orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
         return job.id, (orchestrator.run_solo(job.id) if arm.mode == "solo" else orchestrator.run(job.id))
 
+    def prove(task: Task, test_patch: str, fix_patch: str) -> dict:
+        """The gate's answer about work that an agent finished without it. The gate judges source and tests: what the agent
+        changed elsewhere (a changelog, a build file) is left out, and the evidence has to stand without it."""
+        recipe = rt.recipe(task.recipe)
+        source, left_out = rt.scorer.source_part(task, recipe, fix_patch)
+        report = rt.gate.evaluate(recipe, task.base_commit, test_patch, source)
+        stop = next((check for check in report.checks if check.id == report.first_failed), None)
+        verdict = "error" if stop is not None and stop.status == "error" else report.verdict
+        return {"verdict": verdict, "check": stop.id if stop else None, "reason": stop.reason if stop else "", "left_out": left_out}
+
+    def work_of(job_id: str) -> tuple[str, str] | None:
+        last = {event.data["kind"]: event.data["diff"] for event in store.events(job_id, limit=-1, kinds=("patch",))}
+        return (last.get("test", ""), last["fix"]) if "fix" in last else None
+
+    def answer(row: dict) -> str:
+        said = row["proof"]
+        if said["verdict"] == "error":
+            return f"kapıya soruldu: karar verilemedi ({said['reason']})"
+        return "kapıya soruldu: " + ("geçti" if said["verdict"] == "pass" else f"geçemedi ({why_not(said['reason'])})")
+
     total, seen = 0, 0
 
     def on_plan(to_run: int, kept: int) -> None:
@@ -364,13 +384,16 @@ def cmd_bench(args: argparse.Namespace) -> int:
                 return "yok" if score is None else (right if score["resolved"] else wrong)
             text = (f"{'teslim edildi' if row['state'] == 'awaiting_approval' else 'takıldı'}; {'hata zaten onarılmıştı' if args.stale else 'saklı testler'}: "
                     f"ilk \"bitti\" {mark(row['first'])}, teslim edilen {mark(row['final'])}; {row['seconds']:.0f} sn")
+            if row.get("proof"):
+                text += f"; {answer(row)}"
         _say(f"[{seen}/{total}] {row['task']} {row['arm']}: {text}")
 
     out = Path(args.data) / "runs" / args.name
     try:
         result = run_bench(tasks, arms, run_job=run_job, score=lambda task, patch: rt.scorer.score(task, rt.recipe(task.recipe), patch),
                            out=out, resume=args.resume, workers=args.workers, on_row=on_row, on_plan=on_plan,
-                           stop_after_faults=args.stop_after, stale=args.stale)
+                           stop_after_faults=args.stop_after, stale=args.stale, prove=prove, work_of=work_of,
+                           on_proof=lambda row: _say(f"önceki koşu, {row['task']} {row['arm']}: {answer(row)}"))
     except FileExistsError as exc:
         raise CliError(str(exc)) from None
     _say()

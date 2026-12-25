@@ -6,6 +6,7 @@ import pytest
 
 from tamirhane.bench import stale_task
 from tamirhane.cli import main
+from tamirhane.gate import Check, GateReport
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
 from tests.test_miner import make_task
@@ -219,6 +220,54 @@ def test_stale_bench_opens_jobs_on_the_fixed_code_and_names_them(toy_cli, own_mo
     assert "zaten onarılmış" in seen["job"].title
     out = capsys.readouterr().out
     assert "ilk \"bitti\" kod değiştirdi" in out and "teslim edilen yok" in out and "saklı testler" not in out
+
+
+SOURCE_AND_NOTES = (
+    "diff --git a/app/settings.txt b/app/settings.txt\n--- a/app/settings.txt\n+++ b/app/settings.txt\n@@ -1,2 +1,2 @@\n-greeting=helo\n+greeting=hello\n farewell=bye\n"
+    "diff --git a/NOTES.txt b/NOTES.txt\nnew file mode 100644\n--- /dev/null\n+++ b/NOTES.txt\n@@ -0,0 +1 @@\n+fixed the greeting\n")
+
+
+def test_bench_asks_the_gate_about_the_solo_agents_tests_and_source_changes(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    """The gate judges source and tests. A note in the changelog that an agent also wrote is left out, and the answer says so."""
+    seen, answers = {}, []
+
+    def evaluate(self, recipe, base_commit, test_patch, fix_patch, **_):
+        seen.update(recipe=recipe.name, base=base_commit, test=test_patch, fix=fix_patch)
+        return answers.pop(0)
+
+    def fake_bench(tasks, arms, *, prove, work_of, on_row, on_proof, **_):
+        answers.extend([GateReport("pass", [Check("hygiene", "pass")], [], 1.0),
+                        GateReport("fail", [Check("hygiene", "pass"), Check("fails_before", "fail", "repro_passes_on_base")], [], 1.0),
+                        GateReport("fail", [Check("hygiene", "pass"), Check("fails_before", "error", "run_timeout")], [], 1.0)])
+        seen["answers"] = [prove(tasks[0], "TESTS", SOURCE_AND_NOTES) for _ in range(3)]
+        store = Store(tmp_path / "home" / "events.db")
+        job = store.create_job(title="t", recipe="toy", base_commit=toy_cli.base, statement="s", task_id="toy-1", mode="solo", config={})
+        seen["nothing"] = work_of(job.id), work_of("no-such-job")
+        for kind, diff in (("test", "OLD"), ("fix", "OLD"), ("test", "TESTS"), ("fix", "FIX")):
+            store.add(job.id, "system", "patch", {"kind": kind, "diff": diff})
+        seen["work"] = work_of(job.id)
+        row = {"task": "toy-1", "arm": "solo:dead-end", "state": "awaiting_approval", "seconds": 3.0, "error": "",
+               "first": {"status": "resolved", "resolved": True}, "final": {"status": "resolved", "resolved": True}}
+        on_row({**row, "proof": seen["answers"][0]})
+        on_proof({**row, "proof": seen["answers"][1]})
+        on_proof({**row, "proof": seen["answers"][2]})
+        return {"rows": [], "summary": {"tasks": 1, "arms": {}, "skipped": [], "halted": []}}
+
+    monkeypatch.setattr("tamirhane.gate.Gate.evaluate", evaluate)
+    monkeypatch.setattr("tamirhane.cli.run_bench", fake_bench)
+    task = make_task(toy_cli)
+    save_task(task, tmp_path / "tasks")
+    assert main(["bench", "--arms", "solo:dead-end", "--name", "alone", "--data", str(tmp_path)]) == 0
+    assert (seen["recipe"], seen["base"], seen["test"]) == ("toy", task.base_commit, "TESTS")
+    assert "greeting=hello" in seen["fix"] and "NOTES.txt" not in seen["fix"]
+    assert seen["answers"] == [{"verdict": "pass", "check": None, "reason": "", "left_out": ["NOTES.txt"]},
+                               {"verdict": "fail", "check": "fails_before", "reason": "repro_passes_on_base", "left_out": ["NOTES.txt"]},
+                               {"verdict": "error", "check": "fails_before", "reason": "run_timeout", "left_out": ["NOTES.txt"]}]
+    assert seen["nothing"] == (None, None) and seen["work"] == ("TESTS", "FIX")
+    lines = capsys.readouterr().out.splitlines()
+    assert any("teslim edilen geçti" in line and "kapıya soruldu: geçti" in line for line in lines)
+    assert any("toy-1 solo:dead-end" in line and "kapıya soruldu: geçemedi (test onarılmamış kodda da geçiyor)" in line for line in lines)
+    assert any("karar verilemedi" in line and "run_timeout" in line for line in lines)
 
 
 def test_bench_refuses_to_mix_stale_and_ordinary_results(toy_cli, own_models, tmp_path, capsys):

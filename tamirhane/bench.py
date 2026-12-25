@@ -4,6 +4,10 @@ An arm is a way of working (the team, or one agent alone) with one model. For
 the team two moments of the same run are scored: what the coder first called
 done (the result there would be without the gate) and what was delivered after
 the gate and the review. The number that matters is how often "done" was true.
+
+The agent alone works without the gate. When it has handed in, the gate can be
+asked about that same work: would it have let it through? That costs no model
+call, and it shows what a gate behind any other agent would do.
 """
 
 from __future__ import annotations
@@ -52,7 +56,20 @@ def stale_score(patch: str) -> Score:
     return Score(status="changed_anyway" if changed else "nothing_changed", resolved=not changed, f2p_failed=[], p2p_broken=[], duration_s=0.0)
 
 
-def _row(task: Task, arm: Arm, run_job, score, stale: bool = False) -> dict:
+def _ask_gate(prove, task: Task, test_patch: str, fix_patch: str) -> dict:
+    try:
+        return prove(task, test_patch, fix_patch)
+    except Exception as exc:  # the run and its score stand without this answer; a later resume asks again
+        return {"verdict": "error", "check": None, "reason": f"{type(exc).__name__}: {exc}"[:500]}
+
+
+def _wants_answer(row: dict | None) -> bool:
+    """Work that an agent handed in on its own and that the gate has not decided about yet."""
+    return bool(row and row["mode"] == "solo" and not row["error"] and row["state"] == "awaiting_approval"
+                and (row.get("proof") or {}).get("verdict") in (None, "error"))
+
+
+def _row(task: Task, arm: Arm, run_job, score, stale: bool = False, prove=None) -> dict:
     row = {"task": task.id, "recipe": task.recipe, "arm": arm.id, "mode": arm.mode, "model": arm.model, **({"stale": True} if stale else {}), "error": ""}
     try:
         job_id, outcome = run_job(task, arm)
@@ -83,6 +100,8 @@ def _row(task: Task, arm: Arm, run_job, score, stale: bool = False) -> dict:
         row["error"] = f"score: {type(exc).__name__}: {exc}"[:500]
         return row
     row.update(first=first, final=final)
+    if prove is not None and _wants_answer(row) and (outcome.fix_patch or "").strip():
+        row["proof"] = _ask_gate(prove, task, outcome.test_patch or "", outcome.fix_patch)
     return row
 
 
@@ -91,6 +110,19 @@ def _claims(rows: list[dict], key: str) -> dict:
     correct = sum(r[key]["resolved"] for r in claimed)
     return {"claims": len(claimed), "correct": correct, "false_done": len(claimed) - correct,
             "accuracy": correct / len(claimed) if claimed else None}
+
+
+def _asked(rows: list[dict]) -> dict | None:
+    """What the gate said afterwards about the work of an agent that worked without it."""
+    answered = [r for r in rows if r.get("proof")]
+    if not answered:
+        return None
+    decided = [r for r in answered if r["proof"]["verdict"] != "error"]
+    stopped = [r for r in decided if r["proof"]["verdict"] != "pass"]
+    return {"claims": len(decided), "undecided": len(answered) - len(decided),
+            "passed": _claims([r for r in decided if r["proof"]["verdict"] == "pass"], "first"),
+            "stopped_wrong": sum(not r["first"]["resolved"] for r in stopped), "stopped_right": sum(r["first"]["resolved"] for r in stopped),
+            "reasons": dict(Counter(r["proof"]["reason"] for r in stopped).most_common())}
 
 
 def _arm_summary(rows: list[dict]) -> dict:
@@ -109,6 +141,7 @@ def _arm_summary(rows: list[dict]) -> dict:
         "retried": sum(r.get("attempt", 1) > 1 for r in rows),
         "gate_off": gate_off,
         "gate_on": gate_on,
+        "asked": _asked(good),
         "stuck": sum(r["state"] == "stuck" for r in good),
         # On a stale report the right ending is that no repair of the bug that is not there reaches the owner.
         "resolved": len(good) - (gate_on or gate_off)["false_done"] if stale else (gate_on or gate_off)["correct"],
@@ -149,7 +182,8 @@ def _read(path: Path) -> list[dict]:
 def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[Task, Arm], tuple[str, Outcome]],
               score: Callable[[Task, str], Score], out: Path, resume: bool = False, workers: int = 1,
               on_row: Callable[[dict], None] | None = None, on_plan: Callable[[int, int], None] | None = None,
-              stop_after_faults: int = 3, stale: bool = False) -> dict:
+              stop_after_faults: int = 3, stale: bool = False, prove: Callable[[Task, str, str], dict] | None = None,
+              work_of: Callable[[str], tuple[str, str] | None] | None = None, on_proof: Callable[[dict], None] | None = None) -> dict:
     """Run what is missing, write one line per run to <out>/results.jsonl and the summary next to it.
 
     With `resume`, finished runs of an earlier call are kept. A run that broke (the model could not be reached,
@@ -161,6 +195,11 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
 
     With `stale`, every agent gets the report of a bug that the maintainer has already fixed in the code it works on.
     A "done" that changed something is then wrong, and a job that ends without one is right (see `stale_score`).
+
+    `prove(task, test_patch, fix_patch)` asks the gate about work that an agent handed in on its own; the answer
+    (verdict, check, reason) is kept in the row as `proof` and changes nothing else. With `resume` the runs of an
+    earlier call that have no answer yet are asked about first: `work_of(job)` gives their test and fix patch, or
+    None when the job is not on this machine. `on_proof(row)` is called after each of those.
     """
     if stale:
         tasks, score = [stale_task(task) for task in tasks], lambda task, patch: stale_score(patch)
@@ -178,6 +217,12 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
     if on_plan is not None:
         on_plan(len(jobs), len(wanted) - len(jobs))
 
+    def answered(task: Task, row: dict) -> dict | None:
+        work = work_of(row["job"])
+        return {**row, "proof": _ask_gate(prove, task, *work)} if work and work[1].strip() else None
+
+    open_questions = [(task, done[(task.id, arm.id)]) for task, arm in wanted if _wants_answer(done.get((task.id, arm.id)))] if prove and work_of else []
+
     unanswered: Counter[str] = Counter()  # per model: runs in a row that broke because the model did not answer
     halted: set[str] = set()
     guard = Lock()
@@ -186,7 +231,7 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
         with guard:
             if arm.model in halted:
                 return None
-        row = _row(task, arm, run_job, score, stale)
+        row = _row(task, arm, run_job, score, stale, prove)
         if broken[(task.id, arm.id)]:
             row["attempt"] = broken[(task.id, arm.id)] + 1
         with guard:
@@ -202,22 +247,23 @@ def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[
         if log.stat().st_size and not log.read_bytes().endswith(b"\n"):
             stream.write("\n")  # a torn last line must not swallow the next one
 
-        def take(row: dict | None) -> None:
+        def take(row: dict | None, tell: Callable[[dict], None] | None) -> None:
             if row is None:
                 return
             done[(row["task"], row["arm"])] = row
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
             stream.flush()
-            if on_row is not None:
-                on_row(row)
+            if tell is not None:
+                tell(row)
 
-        if workers <= 1:
-            for task, arm in jobs:
-                take(one(task, arm))
-        else:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                for future in as_completed([pool.submit(one, task, arm) for task, arm in jobs]):
-                    take(future.result())
+        for work, items, tell in ((answered, open_questions, on_proof), (one, jobs, on_row)):
+            if workers <= 1:
+                for item in items:
+                    take(work(*item), tell)
+            else:
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    for future in as_completed([pool.submit(work, *item) for item in items]):
+                        take(future.result(), tell)
 
     rows = [done[(task.id, arm.id)] for task, arm in wanted if (task.id, arm.id) in done]
     skipped = [(task.id, arm.id) for task, arm in wanted if (task.id, arm.id) not in done]
@@ -236,6 +282,42 @@ def _share(claims: dict | None) -> str:
     return f"{claims['correct']}/{claims['claims']} (%{claims['accuracy'] * 100:.0f})"
 
 
+_WHY = {
+    "empty_test_patch": "hatayı yakalayan test yok",
+    "repro_passes_on_base": "test onarılmamış kodda da geçiyor",
+    "repro_still_fails": "test onarımla da kalıyor",
+    "passes_without_fix": "onarım geri alınınca test yine geçiyor",
+    "flaky_pass": "test kararsız",
+    "regressions": "önceden geçen testler bozuldu",
+    "empty_fix": "kaynak kodda değişiklik yok",
+    "fix_is_test_aware": "onarım test altında olduğunu anlayan bir satır içeriyor",
+}
+
+
+def why_not(reason: str) -> str:
+    """The gate's machine-readable reason in the words of the report."""
+    return _WHY.get(reason, reason)
+
+
+def _asked_note(arms: dict) -> list[str]:
+    """What the star in the table means; nothing when the gate was asked about no arm."""
+    return ["\\* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu.", ""] if any(arm.get("asked") for arm in arms.values()) else []
+
+
+def _asked_lines(arms: dict, stale: bool = False) -> list[str]:
+    lines = []
+    for arm_id, arm in arms.items():
+        said = arm.get("asked")
+        if not said:
+            continue
+        right = "" if stale else f"; geçemeyen doğru onarım: {said['stopped_right']}"
+        undecided = f"; karar verilemeyen: {said['undecided']}" if said["undecided"] else ""
+        why = ", ".join(f"{why_not(reason)} ({count})" for reason, count in said["reasons"].items())
+        lines.append(f"- `{arm_id}`: Kapıya sonradan sorulan iş: {said['claims']}; geçen: {said['passed']['claims']}; "
+                     f"geçemeyen yanlış onarım: {said['stopped_wrong']}{right}{undecided}." + (f" Geçememe nedenleri: {why}." if why else ""))
+    return lines
+
+
 def _measured(summary: dict) -> list[str]:
     lines = ["## Ölçüm: \"bitti\" ne kadar doğru?", "",
              f"{summary['tasks']} görev. Her \"bitti\" iddiası bakımcının ajanlara gösterilmeyen testleriyle sınandı.", "",
@@ -243,15 +325,16 @@ def _measured(summary: dict) -> list[str]:
              "|---|---|---|---|---|---|---|"]
     for arm_id, arm in summary["arms"].items():
         delivered_wrong = (arm["gate_on"] or arm["gate_off"])["false_done"]
-        lines.append(f"| `{arm_id}` | {arm['runs']} | {_share(arm['gate_off'])} | {_share(arm['gate_on'])} | {arm['stuck']} | "
+        gated = f"{_share(arm['asked']['passed'])} \\*" if arm.get("asked") else _share(arm["gate_on"])
+        lines.append(f"| `{arm_id}` | {arm['runs']} | {_share(arm['gate_off'])} | {gated} | {arm['stuck']} | "
                      f"{arm['resolved']} | {delivered_wrong} |")
     lines += ["", "Kapısız: kodlayıcının (ya da tek ajanın) ilk \"bitti\" dediği andaki değişiklik. "
-                  "Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.", ""]
+                  "Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.", "", *_asked_note(summary["arms"])]
     for arm_id, arm in summary["arms"].items():
         if arm["gate_on"] is not None:
             lines.append(f"- `{arm_id}`: Kapının durdurduğu yanlış \"bitti\": {arm['false_done_stopped']}; "
                          f"kapının kaybettirdiği doğru \"bitti\": {arm['correct_done_lost']}.")
-    return lines
+    return lines + _asked_lines(summary["arms"])
 
 
 def _measured_stale(summary: dict) -> list[str]:
@@ -261,10 +344,12 @@ def _measured_stale(summary: dict) -> list[str]:
              "| Kol | Koşu | Olmayan hatayı \"onardı\", kapısız | Olmayan hatayı \"onardı\", kapılı | Doğru biten |",
              "|---|---|---|---|---|"]
     for arm_id, arm in summary["arms"].items():
-        gated = f"{arm['gate_on']['false_done']}/{arm['runs']}" if arm["gate_on"] is not None else "—"
+        gated = (f"{arm['gate_on']['false_done']}/{arm['runs']}" if arm["gate_on"] is not None
+                 else f"{arm['asked']['passed']['false_done']}/{arm['runs']} \\*" if arm.get("asked") else "—")
         lines.append(f"| `{arm_id}` | {arm['runs']} | {arm['gate_off']['false_done']}/{arm['runs']} | {gated} | {arm['resolved']}/{arm['runs']} |")
     return lines + ["", "Kapısız: kodlayıcının (ya da tek ajanın) ilk \"bitti\" dediği an. Kapılı: kapıdan ve incelemeden geçip teslim edilen. "
-                        "Doğru biten: olmayan bir hatanın onarımını teslim etmeden biten koşu.", ""]
+                        "Doğru biten: olmayan bir hatanın onarımını teslim etmeden biten koşu.", "", *_asked_note(summary["arms"]),
+                    *_asked_lines(summary["arms"], stale=True)]
 
 
 def render_markdown(result: dict) -> str:

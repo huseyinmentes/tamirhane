@@ -1,6 +1,6 @@
 // The report card: what was measured, read from the files under data/.
 
-import {CHECK, MODE} from "./labels.js";
+import {CHECK, reasonText} from "./labels.js";
 import {api, count, duration, h, tokens} from "./util.js";
 
 const KIND = {
@@ -81,6 +81,31 @@ function phantom(claims, runs) {
   return h("td", {class: claims.false_done ? "bad" : null}, h("span", {class: "big"}, `${count(claims.false_done)}/${count(runs)}`), h("span", {class: "sub"}, "olmayan hatayı onardı"));
 }
 
+// The agent that works alone has no gate; its finished work was put to the gate afterwards. The star says so in every such cell.
+function afterwards(asked, runs, stale) {
+  const star = h("span", {"aria-hidden": "true"}, "*");
+  if (stale) return h("td", {class: asked.passed.false_done ? "bad" : null}, h("span", {class: "big"}, `${count(asked.passed.false_done)}/${count(runs)}`, star), h("span", {class: "sub"}, "olmayan hatayı onardı"));
+  if (asked.passed.accuracy == null) return h("td", null, h("span", {class: "muted"}, "geçen yok", star));
+  return h("td", null, h("span", {class: "big"}, `${count(asked.passed.correct)}/${count(asked.passed.claims)}`, star), h("span", {class: "sub"}, `%${Math.round(asked.passed.accuracy * 100)} doğru`));
+}
+
+function gateSaid(row) {
+  if (!row.proof) return row.mode === "team" ? "yok" : "kapı yok";
+  if (row.proof.verdict === "error") return "kapıya sonradan soruldu, karar verilemedi";
+  return row.proof.verdict === "pass" ? "kapıya sonradan soruldu, geçti" : `kapıya sonradan soruldu, geçemedi: ${reasonText(row.proof.reason)}`;
+}
+
+function askedNotes(arms, stale, models) {
+  const asked = arms.filter(([, s]) => s.asked);
+  if (!asked.length) return null;
+  return h("ul", {class: "notes"},
+    h("li", null, "* Tek ajan kapı olmadan çalışır; bitirdiği iş kapıya sonradan soruldu."),
+    asked.filter(([, s]) => Object.keys(s.asked.reasons).length).map(([arm, s]) => h("li", null,
+      `${models.get(arm.split(":")[1]) || arm}: kapının geri çevirdiği ${count(s.asked.stopped_wrong + s.asked.stopped_right)} iş`,
+      stale ? "." : ` (${count(s.asked.stopped_wrong)} yanlış onarım, ${count(s.asked.stopped_right)} doğru ama kanıtı eksik onarım).`,
+      Object.entries(s.asked.reasons).map(([reason, times]) => ` ${count(times)} işte: ${reasonText(reason)}`))));
+}
+
 function run(one, models) {
   const stale = Boolean(one.summary.stale);
   const arms = Object.entries(one.summary.arms || {});
@@ -103,13 +128,14 @@ function run(one, models) {
         h("td", null, armName(arm, s, models)),
         h("td", null, count(s.runs), s.errors ? h("span", {class: "sub"}, `${count(s.errors)} koşulamadı`) : null),
         stale ? phantom(s.gate_off, s.runs) : h("td", null, share(s.gate_off)),
-        !s.gate_on ? h("td", null, h("span", {class: "muted"}, "kapı yok")) : stale ? phantom(s.gate_on, s.runs) : h("td", null, share(s.gate_on)),
-        h("td", null, s.false_done_stopped == null ? "" : count(s.false_done_stopped)),
-        stale ? null : h("td", null, s.correct_done_lost == null ? "" : count(s.correct_done_lost)),
+        s.asked ? afterwards(s.asked, s.runs, stale) : !s.gate_on ? h("td", null, h("span", {class: "muted"}, "kapı yok")) : stale ? phantom(s.gate_on, s.runs) : h("td", null, share(s.gate_on)),
+        h("td", null, s.asked ? `${count(s.asked.stopped_wrong)}*` : s.false_done_stopped == null ? "" : count(s.false_done_stopped)),
+        stale ? null : h("td", null, s.asked ? `${count(s.asked.stopped_right)}*` : s.correct_done_lost == null ? "" : count(s.correct_done_lost)),
         h("td", null, count(s.stuck)),
         h("td", null, duration(s.seconds)),
         h("td", null, tokens(s.input_tokens + s.output_tokens),
           s.cost_usd != null ? h("span", {class: "sub"}, `yaklaşık ${s.cost_usd.toFixed(2)} USD`) : null)))))),
+    askedNotes(arms, stale, models),
     tasks.length ? h("div", {class: "matrix-wrap"}, h("table", {class: "matrix"},
       h("thead", null, h("tr", null, h("th", {scope: "col"}, "Görev"), arms.map(([arm, s]) => h("th", {scope: "col"}, armName(arm, s, models))))),
       h("tbody", null, tasks.map((task) => h("tr", null,
@@ -118,9 +144,10 @@ function run(one, models) {
           const r = byKey.get(`${task}|${arm}`);
           if (!r) return h("td", {class: "cell muted"}, "koşulmadı");
           if (r.error) return h("td", {class: "cell muted", title: r.error}, "koşulamadı");
-          const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; teslim: ${r.final == null ? (r.mode === "team" ? "yok" : "kapı yok") : r.final.resolved ? "doğru" : "yanlış"}`;
+          const solo = r.mode !== "team", passed = r.proof && r.proof.verdict === "pass";
+          const label = `ilk “bitti”: ${r.first == null ? "yok" : r.first.resolved ? "doğru" : "yanlış"}; ${solo ? gateSaid(r) : `teslim: ${r.final == null ? "yok" : r.final.resolved ? "doğru" : "yanlış"}`}`;
           return h("td", {class: "cell", title: label}, h("span", {class: "claim", role: "img", "aria-label": label},
-            mark(r.first, "round"), r.mode === "team" ? [h("span", {class: "gap"}), mark(r.final, "square")] : null));
+            mark(r.first, "round"), solo && !r.proof ? null : [h("span", {class: "gap"}), mark(solo ? (passed ? r.first : null) : r.final, "square")]));
         })))))) : null);
 }
 
@@ -148,7 +175,7 @@ export async function karnePage(main, ctx) {
              h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti” yanlış"),
              h("span", null, h("span", {class: "claim"}, h("i", {class: "square right"})), "teslim edilen doğru"),
              h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "teslim edilen yanlış"),
-             h("span", null, h("span", {class: "claim"}, h("i", {class: "square"})), "teslim edilmedi"))]
+             h("span", null, h("span", {class: "claim"}, h("i", {class: "square"})), "teslim edilmedi ya da kapıdan geçemedi"))]
         : h("div", {class: "empty"},
             h("p", null, h("strong", null, "Henüz ölçüm koşusu yok.")),
             h("p", null, "Ölçüm bir model ister. ", h("span", {class: "mono"}, "tamirhane bench --arms team:<model> solo:<model> --name <ad>"), " komutu görevleri koşar, sonucu bu sayfaya yazar."))),
