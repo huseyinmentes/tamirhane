@@ -1,0 +1,223 @@
+"""The measurement: every task in every arm, each claim of "done" checked against the maintainers' hidden tests.
+
+An arm is a way of working (the team, or one agent alone) with one model. For
+the team two moments of the same run are scored: what the coder first called
+done (the result there would be without the gate) and what was delivered after
+the gate and the review. The number that matters is how often "done" was true.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from tamirhane.llm.base import Usage
+from tamirhane.orchestrator import Outcome
+from tamirhane.scorer import Score
+from tamirhane.tasks import Task
+
+MODES = ("team", "solo")
+
+
+@dataclass(frozen=True)
+class Arm:
+    mode: str  # one of MODES
+    model: str  # a model id of the registry
+
+    @property
+    def id(self) -> str:
+        return f"{self.mode}:{self.model}"
+
+
+def parse_arm(text: str) -> Arm:
+    mode, _, model = text.partition(":")
+    if mode not in MODES or not model.strip():
+        raise ValueError(f"an arm is written team:MODEL or solo:MODEL, not {text!r}")
+    return Arm(mode, model.strip())
+
+
+def _row(task: Task, arm: Arm, run_job, score) -> dict:
+    row = {"task": task.id, "recipe": task.recipe, "arm": arm.id, "mode": arm.mode, "model": arm.model, "error": ""}
+    try:
+        job_id, outcome = run_job(task, arm)
+    except Exception as exc:  # a run that broke must not take the other runs with it
+        row["error"] = f"{type(exc).__name__}: {exc}"[:500]
+        return row
+    total = Usage()
+    for usage in outcome.usage.values():
+        total.add(usage)
+    delivered = outcome.state == "awaiting_approval"
+    row.update(job=job_id, state=outcome.state, detail=outcome.detail, seconds=outcome.seconds, usage=asdict(total),
+               gate_verdict=(outcome.gate or {}).get("verdict"), first=None, final=None, error=outcome.fault)
+    if outcome.fault:
+        return row
+    scores: dict[str, Score] = {}
+
+    def scored(patch: str) -> dict:
+        if patch not in scores:
+            scores[patch] = score(task, patch)
+        if scores[patch].status == "run_error":
+            row["error"] = "score: run_error"
+        return {"status": scores[patch].status, "resolved": scores[patch].resolved}
+
+    try:
+        first = scored(outcome.first_fix_patch) if outcome.first_fix_patch is not None else None
+        final = scored(outcome.fix_patch or "") if delivered else None
+    except Exception as exc:  # the hidden tests could not be run: the run has no score, and the next run still gets its turn
+        row["error"] = f"score: {type(exc).__name__}: {exc}"[:500]
+        return row
+    row.update(first=first, final=final)
+    return row
+
+
+def _claims(rows: list[dict], key: str) -> dict:
+    claimed = [r for r in rows if r[key] is not None]
+    correct = sum(r[key]["resolved"] for r in claimed)
+    return {"claims": len(claimed), "correct": correct, "false_done": len(claimed) - correct,
+            "accuracy": correct / len(claimed) if claimed else None}
+
+
+def _arm_summary(rows: list[dict]) -> dict:
+    good = [r for r in rows if not r["error"]]
+    team = bool(rows) and rows[0]["mode"] == "team"
+    gate_off = _claims(good, "first")
+    gate_on = _claims(good, "final") if team else None
+    costs = [r["usage"]["cost_usd"] for r in good if r["usage"]["cost_usd"] is not None]
+
+    def right(score: dict | None) -> bool:
+        return bool(score and score["resolved"])
+
+    return {
+        "runs": len(good),
+        "errors": len(rows) - len(good),
+        "retried": sum(r.get("attempt", 1) > 1 for r in rows),
+        "gate_off": gate_off,
+        "gate_on": gate_on,
+        "stuck": sum(r["state"] == "stuck" for r in good),
+        "resolved": (gate_on or gate_off)["correct"],
+        # A wrong "done" that never reached the owner, and a right one that did not make it either.
+        "false_done_stopped": sum(r["first"] is not None and not right(r["first"]) and not (r["final"] and not right(r["final"])) for r in good) if team else None,
+        "correct_done_lost": sum(right(r["first"]) and not right(r["final"]) for r in good) if team else None,
+        "seconds": round(sum(r["seconds"] for r in good), 2),
+        "input_tokens": sum(r["usage"]["input_tokens"] for r in good),
+        "output_tokens": sum(r["usage"]["output_tokens"] for r in good),
+        "requests": sum(r["usage"]["requests"] for r in good),
+        "cost_usd": sum(costs) if costs else None,
+        "cost_known_runs": len(costs),
+    }
+
+
+def summarize(rows: Sequence[dict]) -> dict:
+    arms: dict[str, list[dict]] = {}
+    for row in rows:
+        arms.setdefault(row["arm"], []).append(row)
+    return {"tasks": len({r["task"] for r in rows}), "arms": {arm: _arm_summary(of_arm) for arm, of_arm in arms.items()}}
+
+
+def _read(path: Path) -> list[dict]:
+    """The rows of an earlier run. A line that is not whole (the process died while writing it) is not a row."""
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and "task" in row and "arm" in row:
+            rows.append(row)
+    return rows
+
+
+def run_bench(tasks: Sequence[Task], arms: Sequence[Arm], *, run_job: Callable[[Task, Arm], tuple[str, Outcome]],
+              score: Callable[[Task, str], Score], out: Path, resume: bool = False, workers: int = 1,
+              on_row: Callable[[dict], None] | None = None, on_plan: Callable[[int, int], None] | None = None) -> dict:
+    """Run what is missing, write one line per run to <out>/results.jsonl and the summary next to it.
+
+    With `resume`, finished runs of an earlier call are kept. A run that broke (the model could not be reached,
+    Docker was gone, the hidden tests could not run) is not a result: it is tried again, and the new line says
+    which attempt it is. `on_plan(to_run, kept)` is called once before the first job, `on_row(row)` after each one.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    log = out / "results.jsonl"
+    if log.exists() and not resume:
+        raise FileExistsError(f"{log} already holds results; continue them with --resume or choose another folder")
+    earlier = _read(log) if log.exists() else []
+    done = {(r["task"], r["arm"]): r for r in earlier if not r["error"]}
+    broken = Counter((r["task"], r["arm"]) for r in earlier if r["error"])
+    wanted = [(task, arm) for task in tasks for arm in arms]
+    jobs = [(task, arm) for task, arm in wanted if (task.id, arm.id) not in done]
+    if on_plan is not None:
+        on_plan(len(jobs), len(wanted) - len(jobs))
+
+    def one(task: Task, arm: Arm) -> dict:
+        row = _row(task, arm, run_job, score)
+        if broken[(task.id, arm.id)]:
+            row["attempt"] = broken[(task.id, arm.id)] + 1
+        return row
+
+    with log.open("a", encoding="utf-8") as stream:
+        if log.stat().st_size and not log.read_bytes().endswith(b"\n"):
+            stream.write("\n")  # a torn last line must not swallow the next one
+
+        def take(row: dict) -> None:
+            done[(row["task"], row["arm"])] = row
+            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+            stream.flush()
+            if on_row is not None:
+                on_row(row)
+
+        if workers <= 1:
+            for task, arm in jobs:
+                take(one(task, arm))
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for future in as_completed([pool.submit(one, task, arm) for task, arm in jobs]):
+                    take(future.result())
+
+    rows = [done[(task.id, arm.id)] for task, arm in wanted]
+    result = {"rows": rows, "summary": summarize(rows)}
+    (out / "summary.json").write_text(json.dumps(result["summary"], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (out / "summary.md").write_text(render_markdown(result), encoding="utf-8")
+    return result
+
+
+# ---------------------------------------------------------------- the report (Turkish: it goes into the documents)
+
+
+def _share(claims: dict | None) -> str:
+    if claims is None or claims["accuracy"] is None:
+        return "—"
+    return f"{claims['correct']}/{claims['claims']} (%{claims['accuracy'] * 100:.0f})"
+
+
+def render_markdown(result: dict) -> str:
+    summary = result["summary"]
+    lines = ["## Ölçüm: \"bitti\" ne kadar doğru?", "",
+             f"{summary['tasks']} görev. Her \"bitti\" iddiası bakımcının ajanlara gösterilmeyen testleriyle sınandı.", "",
+             "| Kol | Koşu | Bitti doğruluğu, kapısız | Bitti doğruluğu, kapılı | Takıldı | Çözülen | Teslim edilen yanlış \"bitti\" |",
+             "|---|---|---|---|---|---|---|"]
+    for arm_id, arm in summary["arms"].items():
+        delivered_wrong = (arm["gate_on"] or arm["gate_off"])["false_done"]
+        lines.append(f"| `{arm_id}` | {arm['runs']} | {_share(arm['gate_off'])} | {_share(arm['gate_on'])} | {arm['stuck']} | "
+                     f"{arm['resolved']} | {delivered_wrong} |")
+    lines += ["", "Kapısız: kodlayıcının (ya da tek ajanın) ilk \"bitti\" dediği andaki değişiklik. "
+                  "Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.", ""]
+    for arm_id, arm in summary["arms"].items():
+        if arm["gate_on"] is not None:
+            lines.append(f"- `{arm_id}`: Kapının durdurduğu yanlış \"bitti\": {arm['false_done_stopped']}; "
+                         f"kapının kaybettirdiği doğru \"bitti\": {arm['correct_done_lost']}.")
+    for arm_id, arm in summary["arms"].items():
+        cost = f", {arm['cost_usd']:.2f} USD ({arm['cost_known_runs']} koşuda biliniyor)" if arm["cost_usd"] is not None else ""
+        lines.append(f"- `{arm_id}`: {arm['seconds'] / 60:.0f} dakika, {arm['requests']} istek, "
+                     f"{arm['input_tokens']} giriş + {arm['output_tokens']} çıkış token{cost}.")
+    broken = {arm_id: arm["errors"] for arm_id, arm in summary["arms"].items() if arm["errors"]}
+    if broken:
+        lines += ["", "Sonuç sayılmayan (modele ulaşılamayan ya da puanlanamayan) koşular: "
+                  + ", ".join(f"`{arm_id}` {count}" for arm_id, count in broken.items()) + "."]
+    retried = sum(arm["retried"] for arm in summary["arms"].values())
+    if retried:
+        lines.append(f"İlk denemede bozulduğu için yeniden koşulan: {retried} (her deneme `results.jsonl` içinde).")
+    return "\n".join(lines) + "\n"

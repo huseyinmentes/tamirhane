@@ -21,6 +21,10 @@ from pathlib import Path
 from tamirhane.config import Settings
 
 OUTPUT_LIMIT = 200_000  # bytes of output kept (the tail)
+# The docker client exits with 125 when the failure is Docker's own (the daemon cannot be reached, the image is missing,
+# the daemon lost the container) and says so in one of these ways. Such a run tells nothing about the code under test.
+DOCKER_FAILED_EXIT = 125
+DOCKER_FAILED_MARKS = ("docker: ", "error waiting for container")
 _CA_DIR = "/tamirhane-ca"
 _CA_ENV = ("SSL_CERT_FILE", "PIP_CERT", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "npm_config_cafile", "CURL_CA_BUNDLE")
 
@@ -116,6 +120,7 @@ class Sandbox:
 
     def run(self, image: str, command: str, *, mounts: Sequence[Mount] = (), env: Mapping[str, str] | None = None,
             workdir: str = "/work", timeout_s: int = 600, network: bool = False, writable_root: bool = False) -> ExecResult:
+        """Run the command and return how it ended. Raises SandboxError when Docker could not run it at all."""
         name = f"tamirhane-{uuid.uuid4().hex[:12]}"
         if network and self.settings.ca_bundle:
             self._ca_dir()
@@ -148,6 +153,9 @@ class Sandbox:
                     process.wait()
         reader.join(timeout=10)
         output = bytes(tail[-OUTPUT_LIMIT:]).decode("utf-8", errors="replace")
+        if not timed_out and process.returncode == DOCKER_FAILED_EXIT and any(mark in output for mark in DOCKER_FAILED_MARKS):
+            said = next(line for line in reversed(output.splitlines()) if any(mark in line for mark in DOCKER_FAILED_MARKS))
+            raise SandboxError(f"docker could not run the container: {said.strip()[:300]}")
         return ExecResult(
             exit_code=124 if timed_out else process.returncode,
             output=output,

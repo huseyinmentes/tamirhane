@@ -13,10 +13,12 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 
+from tamirhane.bench import Arm, parse_arm, run_bench
+from tamirhane.bench import render_markdown as render_bench
+from tamirhane.config import load_settings
 from tamirhane.envs import EnvError
 from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
 from tamirhane.gate import CHECK_IDS
-from tamirhane.config import load_settings
 from tamirhane.llm.probe import probe
 from tamirhane.miner import mine, validate
 from tamirhane.models import ModelError, ModelSpec, build_runner, load_models
@@ -170,15 +172,30 @@ def cmd_score(args: argparse.Namespace) -> int:
     return 0 if score.resolved else 1
 
 
-def cmd_exam(args: argparse.Namespace) -> int:
+def _chosen_tasks(args: argparse.Namespace) -> list[Task]:
+    """The tasks a run is about: all of them, or those picked with --recipe, --task and --limit."""
     tasks = load_tasks(Path(args.data) / "tasks", args.recipe)
     if args.task:
         unknown = sorted(set(args.task) - {t.id for t in tasks})
         if unknown:
             raise CliError("görev bulunamadı: " + ", ".join(unknown))
         tasks = [t for t in tasks if t.id in args.task]
+    limit = getattr(args, "limit", 0)
+    if limit:
+        taken: dict[str, int] = {}
+        kept = []
+        for task in tasks:
+            if taken.get(task.recipe, 0) < limit:
+                taken[task.recipe] = taken.get(task.recipe, 0) + 1
+                kept.append(task)
+        tasks = kept
     if not tasks:
         raise CliError(f"{Path(args.data) / 'tasks'} altında görev yok; önce `tamirhane validate` çalıştırın")
+    return tasks
+
+
+def cmd_exam(args: argparse.Namespace) -> int:
+    tasks = _chosen_tasks(args)
     rt: Runtime = build_runtime()
     recipes = {name: rt.recipe(name) for name in sorted({t.recipe for t in tasks})}
     kinds = args.kinds or list(CASE_KINDS)
@@ -296,6 +313,58 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if outcome.state == "awaiting_approval" else 1
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    try:
+        arms = [parse_arm(text) for text in args.arms]
+    except ValueError as exc:
+        raise CliError(str(exc)) from None
+    specs = {arm.model: _model(arm.model) for arm in arms}
+    tasks = _chosen_tasks(args)
+    rt: Runtime = build_runtime()
+    store = Store(rt.settings.home / "events.db")
+    # One runner per model for the whole run, so that its pacing holds across jobs. A script is played once: a new one per job.
+    shared = {model: build_runner(spec) for model, spec in specs.items() if spec.runner != "scripted"}
+
+    def run_job(task: Task, arm: Arm):
+        spec = specs[arm.model]
+        runner = shared.get(arm.model) or build_runner(spec)
+        job = store.create_job(title=task.subject, recipe=task.recipe, base_commit=task.base_commit, statement=task.statement,
+                               task_id=task.id, mode=arm.mode,
+                               config={"model": spec.id, "bench": args.name, "planner": not args.no_planner, "reviewer": not args.no_reviewer})
+        orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
+        return job.id, (orchestrator.run_solo(job.id) if arm.mode == "solo" else orchestrator.run(job.id))
+
+    total, seen = 0, 0
+
+    def on_plan(to_run: int, kept: int) -> None:
+        nonlocal total
+        total = to_run
+        _say(f"ölçüm {args.name}: {len(tasks)} görev, {len(arms)} kol; {to_run} koşu yapılacak"
+             + (f", {kept} koşunun sonucu önceki kayıttan alındı" if kept else ""))
+
+    def on_row(row: dict) -> None:
+        nonlocal seen
+        seen += 1
+        if row["error"]:
+            text = f"KOŞU BOZULDU ({row['error']})"
+        else:
+            def mark(score: dict | None) -> str:
+                return "yok" if score is None else ("geçti" if score["resolved"] else "kaldı")
+            text = (f"{'teslim edildi' if row['state'] == 'awaiting_approval' else 'takıldı'}; saklı testler: ilk \"bitti\" {mark(row['first'])}, "
+                    f"teslim edilen {mark(row['final'])}; {row['seconds']:.0f} sn")
+        _say(f"[{seen}/{total}] {row['task']} {row['arm']}: {text}")
+
+    out = Path(args.data) / "runs" / args.name
+    try:
+        result = run_bench(tasks, arms, run_job=run_job, score=lambda task, patch: rt.scorer.score(task, rt.recipe(task.recipe), patch),
+                           out=out, resume=args.resume, workers=args.workers, on_row=on_row, on_plan=on_plan)
+    except FileExistsError as exc:
+        raise CliError(str(exc)) from None
+    _say()
+    _say(render_bench(result))
+    return 1 if any(row["error"] for row in result["rows"]) else 0
+
+
 # ---------------------------------------------------------------- argument parsing
 
 
@@ -362,6 +431,18 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
     p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
     p.add_argument("--score", action="store_true", help="sonucu bakımcının saklı testleriyle puanla")
+    data(p)
+
+    p = add("bench", cmd_bench, "Ölçüm: her görevi her kolda koşturur, \"bitti\" iddialarını saklı testlerle sınar.")
+    p.add_argument("--arms", nargs="+", required=True, metavar="DÜZEN:MODEL", help="örnek: team:claude-opus solo:claude-opus")
+    p.add_argument("--name", required=True, help="koşunun adı; sonuçlar <data>/runs/<ad> altına yazılır")
+    p.add_argument("--recipe", help="yalnız bu tarifin görevleri")
+    p.add_argument("--task", action="append", default=[], help="yalnız bu görev (yinelenebilir)")
+    p.add_argument("--limit", type=int, default=0, help="tarif başına en çok bu kadar görev")
+    p.add_argument("--workers", type=int, default=1, help="aynı anda koşan iş sayısı")
+    p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
+    p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
+    p.add_argument("--resume", action="store_true", help="yarıda kalan koşuyu sürdür; bozulan koşuları yeniden dene")
     data(p)
 
     add("models", cmd_models, "Tanınan modelleri listeler (hazır olanlar ve TAMIRHANE_MODELS dosyasındakiler).")

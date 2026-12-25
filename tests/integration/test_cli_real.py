@@ -119,3 +119,16 @@ def test_run_plays_a_scripted_team_through_the_real_gate_and_scores_it(pyrepo, t
 
     assert main(["run", "--task", task_id, "--data", str(data), "--model", "senaryo", "--solo"]) == 1  # the script has no solo part
     assert "== Takıldı: Tek ajan araç kullanmayı bıraktı" in capsys.readouterr().out
+
+    # The measurement: the same task in two arms, scored with the hidden tests.
+    assert main(["bench", "--arms", "team:senaryo", "solo:senaryo", "--data", str(data), "--name", "deneme"]) == 0
+    out = capsys.readouterr().out
+    assert f"[1/2] {task_id} team:senaryo: teslim edildi" in out and f"[2/2] {task_id} solo:senaryo: takıldı" in out
+    summary = json.loads((data / "runs" / "deneme" / "summary.json").read_text())
+    team, solo = summary["arms"]["team:senaryo"], summary["arms"]["solo:senaryo"]
+    assert team["gate_on"] == {"claims": 1, "correct": 1, "false_done": 0, "accuracy": 1.0} and (solo["stuck"], solo["resolved"]) == (1, 0)
+    assert "| `team:senaryo` | 1 | 1/1 (%100) | 1/1 (%100) | 0 | 1 | 0 |" in (data / "runs" / "deneme" / "summary.md").read_text()
+    assert main(["bench", "--arms", "team:senaryo", "--data", str(data), "--name", "deneme"]) == 2  # results exist: say --resume
+    assert "--resume" in capsys.readouterr().err
+    assert main(["bench", "--arms", "team:senaryo", "--data", str(data), "--name", "deneme", "--resume"]) == 0
+    assert "[1/" not in capsys.readouterr().out  # nothing left to run

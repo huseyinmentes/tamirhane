@@ -83,3 +83,39 @@ def test_limits_follow_settings(tmp_path):
     s = replace(settings(tmp_path), cpus=1.0, memory="512m", pids_limit=64)
     args = args_for(Sandbox(s))
     assert ("--cpus", "1.0") in pairs(args) and ("--memory", "512m") in pairs(args) and ("--pids-limit", "64") in pairs(args)
+
+
+# ---------------------------------------------------------------- when Docker itself fails
+
+
+def fake_docker(tmp_path, script: str) -> str:
+    path = tmp_path / "fake-docker"
+    path.write_text("#!/bin/sh\n" + script, encoding="utf-8")
+    path.chmod(0o755)
+    return str(path)
+
+
+@pytest.mark.parametrize("said", [
+    "docker: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?",
+    'time="2026-12-25T02:14:11Z" level=error msg="error waiting for container: unexpected EOF"',
+    "docker: Error response from daemon: No such image: tamirhane-env:1.",
+])
+def test_a_run_that_docker_could_not_carry_out_is_an_error_not_a_result(tmp_path, said):
+    # Seen on 25 December: the daemon stopped in the middle of the exam and 48 decisions read "no test report".
+    docker = fake_docker(tmp_path, f"echo '....... [ 67%]'\necho '{said}' >&2\nexit 125\n")
+    sandbox = Sandbox(settings(tmp_path, TAMIRHANE_DOCKER=docker))
+    with pytest.raises(SandboxError) as caught:
+        sandbox.run("img:1", "pytest")
+    assert said[:40] in str(caught.value)
+
+
+def test_a_command_that_exits_125_by_itself_is_still_a_result(tmp_path):
+    docker = fake_docker(tmp_path, "echo 'bisect says skip'\nexit 125\n")
+    result = Sandbox(settings(tmp_path, TAMIRHANE_DOCKER=docker)).run("img:1", "exit 125")
+    assert (result.exit_code, result.timed_out) == (125, False) and "bisect says skip" in result.output
+
+
+def test_a_failing_command_is_a_result(tmp_path):
+    docker = fake_docker(tmp_path, "echo 'docker: is mentioned by a test name'\nexit 1\n")
+    result = Sandbox(settings(tmp_path, TAMIRHANE_DOCKER=docker)).run("img:1", "pytest")
+    assert result.exit_code == 1

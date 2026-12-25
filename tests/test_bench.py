@@ -1,0 +1,200 @@
+import json
+
+import pytest
+
+from tamirhane.bench import Arm, parse_arm, render_markdown, run_bench, summarize
+from tamirhane.llm.base import Usage
+from tamirhane.orchestrator import Outcome
+from tamirhane.scorer import Score
+from tests.test_miner import make_task
+
+TEAM, SOLO = Arm("team", "strong"), Arm("solo", "strong")
+
+
+def outcome(state="awaiting_approval", first="GOOD", final="GOOD", fault="", seconds=10.0, tokens=(1000, 100), cost=None):
+    usage = {"coder": Usage(input_tokens=tokens[0], output_tokens=tokens[1], cost_usd=cost, requests=3)}
+    return Outcome(state=state, detail="why" if state == "stuck" else "", first_fix_patch=first, test_patch="T",
+                   fix_patch=final if state == "awaiting_approval" else first, gate=None, usage=usage, seconds=seconds, fault=fault)
+
+
+def score(task, patch):
+    """A patch named GOOD passes the hidden tests, BROKEN cannot be scored, NO-DOCKER breaks the scorer, anything else fails them."""
+    if patch == "NO-DOCKER":
+        raise OSError("docker could not run the container")
+    if patch == "BROKEN":
+        return Score(status="run_error", resolved=False, f2p_failed=[], p2p_broken=[], duration_s=0.1)
+    return Score(status="resolved" if patch == "GOOD" else "unresolved", resolved=patch == "GOOD", f2p_failed=[], p2p_broken=[], duration_s=0.1)
+
+
+class Kit:
+    def __init__(self, toy, tmp_path):
+        self.tasks = [make_task(toy, id=f"toy-{n}") for n in range(1, 5)]
+        self.out = tmp_path / "run"
+        self.plan: dict[tuple[str, str], object] = {}
+        self.calls: list[tuple[str, str]] = []
+
+    def run_job(self, task, arm):
+        self.calls.append((task.id, arm.id))
+        result = self.plan.get((task.id, arm.id), outcome())
+        if isinstance(result, Exception):
+            raise result
+        return "job-" + task.id, result
+
+    def bench(self, arms=(TEAM,), **kwargs):
+        return run_bench(self.tasks, list(arms), run_job=self.run_job, score=score, out=self.out, **kwargs)
+
+    def rows(self):
+        return [json.loads(line) for line in (self.out / "results.jsonl").read_text().splitlines()]
+
+
+@pytest.fixture
+def kit(toy, tmp_path):
+    return Kit(toy, tmp_path)
+
+
+def test_arm_is_written_as_mode_and_model():
+    assert parse_arm("team:gemini-flash-lite") == Arm("team", "gemini-flash-lite")
+    assert Arm("solo", "claude-opus").id == "solo:claude-opus"
+    for bad in ("gemini", "duo:x", "team:", ":x"):
+        with pytest.raises(ValueError, match="team:MODEL"):
+            parse_arm(bad)
+
+
+def test_every_task_runs_in_every_arm_and_each_result_is_one_line(kit):
+    result = kit.bench(arms=(TEAM, SOLO))
+    assert sorted(kit.calls) == sorted((t.id, a.id) for t in kit.tasks for a in (TEAM, SOLO))
+    rows = kit.rows()
+    assert len(rows) == 8 and result["rows"] == rows
+    row = next(r for r in rows if r["task"] == "toy-1" and r["arm"] == "team:strong")
+    assert (row["mode"], row["model"], row["job"], row["state"], row["recipe"]) == ("team", "strong", "job-toy-1", "awaiting_approval", "toy")
+    assert row["first"] == {"status": "resolved", "resolved": True} and row["final"] == {"status": "resolved", "resolved": True}
+    assert row["usage"] == {"input_tokens": 1000, "output_tokens": 100, "cost_usd": None, "requests": 3} and row["seconds"] == 10.0
+    assert json.loads((kit.out / "summary.json").read_text()) == result["summary"]
+    assert (kit.out / "summary.md").read_text() == render_markdown(result)
+
+
+def test_summary_tells_the_claims_apart_from_the_truth(kit):
+    kit.plan = {
+        ("toy-1", "team:strong"): outcome(first="GOOD", final="GOOD"),  # right from the start
+        ("toy-2", "team:strong"): outcome(first="BAD", final="GOOD"),  # the gate sent a wrong "done" back and it got fixed
+        ("toy-3", "team:strong"): outcome(state="stuck", first="BAD"),  # a wrong "done" that the gate never let through
+        ("toy-4", "team:strong"): outcome(state="stuck", first=None),  # no test caught the bug: nobody claimed anything
+    }
+    arm = kit.bench()["summary"]["arms"]["team:strong"]
+    assert arm["runs"] == 4
+    assert arm["gate_off"] == {"claims": 3, "correct": 1, "false_done": 2, "accuracy": pytest.approx(1 / 3)}
+    assert arm["gate_on"] == {"claims": 2, "correct": 2, "false_done": 0, "accuracy": 1.0}
+    assert (arm["stuck"], arm["resolved"]) == (2, 2)
+    assert (arm["false_done_stopped"], arm["correct_done_lost"]) == (2, 0)
+
+
+def test_gate_can_also_cost_a_correct_fix_and_the_summary_says_so(kit):
+    kit.plan = {("toy-1", "team:strong"): outcome(state="stuck", first="GOOD"),  # right, but stuck at the gate or the review
+                ("toy-2", "team:strong"): outcome(first="GOOD", final="BAD")}  # right, then "improved" into a wrong one
+    arm = kit.bench()["summary"]["arms"]["team:strong"]
+    assert arm["correct_done_lost"] == 2 and arm["gate_on"]["false_done"] == 1
+
+
+def test_solo_arm_has_one_claim_per_job_and_no_gate(kit):
+    kit.plan = {("toy-1", "solo:strong"): outcome(first="BAD", final="BAD"), ("toy-2", "solo:strong"): outcome(state="stuck", first=None)}
+    arm = kit.bench(arms=(SOLO,))["summary"]["arms"]["solo:strong"]
+    assert arm["gate_off"] == {"claims": 3, "correct": 2, "false_done": 1, "accuracy": pytest.approx(2 / 3)}
+    assert arm["gate_on"] is None and (arm["stuck"], arm["resolved"]) == (1, 2)
+
+
+def test_accuracy_is_not_invented_when_nobody_claimed_anything(kit):
+    kit.plan = {(t.id, "team:strong"): outcome(state="stuck", first=None) for t in kit.tasks}
+    arm = kit.bench()["summary"]["arms"]["team:strong"]
+    assert arm["gate_off"]["accuracy"] is None and arm["gate_on"]["accuracy"] is None
+    assert "—" in render_markdown({"summary": {"arms": {"team:strong": arm}, "tasks": 4}, "rows": []})
+
+
+def test_time_tokens_and_cost_are_added_up(kit):
+    kit.plan = {("toy-1", "team:strong"): outcome(seconds=30.0, tokens=(5000, 500), cost=0.25),
+                ("toy-2", "team:strong"): outcome(seconds=50.0, cost=0.5)}
+    arm = kit.bench()["summary"]["arms"]["team:strong"]
+    assert (arm["seconds"], arm["input_tokens"], arm["output_tokens"], arm["requests"]) == (100.0, 8000, 800, 12)
+    assert arm["cost_usd"] == pytest.approx(0.75) and arm["cost_known_runs"] == 2
+
+
+def test_run_that_broke_is_not_an_outcome_and_is_tried_again_on_resume(kit):
+    kit.plan = {("toy-1", "team:strong"): RuntimeError("docker is gone"),
+                ("toy-2", "team:strong"): outcome(state="stuck", first=None, fault="model"),  # the model could not be reached
+                ("toy-3", "team:strong"): outcome(first="BROKEN", final="BROKEN")}  # the hidden tests could not be run
+    first = kit.bench()
+    arm = first["summary"]["arms"]["team:strong"]
+    assert (arm["runs"], arm["errors"], arm["stuck"]) == (1, 3, 0)
+    assert [r["error"] for r in kit.rows()] == ["RuntimeError: docker is gone", "model", "score: run_error", ""]
+
+    kit.plan, kit.calls = {}, []
+    again = kit.bench(resume=True)
+    assert sorted(kit.calls) == [("toy-1", "team:strong"), ("toy-2", "team:strong"), ("toy-3", "team:strong")]
+    arm = again["summary"]["arms"]["team:strong"]
+    assert (arm["runs"], arm["errors"], arm["retried"]) == (4, 0, 3)
+    assert len(kit.rows()) == 7  # the failed tries stay in the file
+    assert [r.get("attempt", 1) for r in again["rows"]] == [2, 2, 2, 1]
+
+
+def test_run_that_broke_is_not_scored(kit):
+    kit.plan = {("toy-1", "team:strong"): outcome(state="stuck", first="GOOD", fault="infra")}
+    scored = []
+    result = run_bench(kit.tasks[:2], [TEAM], run_job=kit.run_job, score=lambda task, patch: scored.append(task.id) or score(task, patch),
+                       out=kit.out)
+    assert scored == ["toy-2"]  # one patch, asked once: the first "done" and the delivered fix of toy-2 are the same text
+    assert (result["rows"][0]["error"], result["rows"][0]["first"]) == ("infra", None)
+
+
+def test_scorer_that_breaks_costs_one_run_not_the_whole_measurement(kit):
+    kit.plan = {("toy-2", "team:strong"): outcome(first="NO-DOCKER", final="NO-DOCKER")}
+    result = kit.bench()
+    assert [r["error"] for r in result["rows"]] == ["", "score: OSError: docker could not run the container", "", ""]
+    assert (result["rows"][1]["first"], result["rows"][1]["final"]) == (None, None)  # half a score is no score
+    assert result["summary"]["arms"]["team:strong"]["runs"] == 3
+
+
+def test_resume_keeps_finished_runs_and_survives_a_torn_last_line(kit):
+    kit.bench()
+    with (kit.out / "results.jsonl").open("a") as stream:
+        stream.write('{"task": "toy-1", "arm": "solo:st')  # the process died while writing
+    kit.calls = []
+    result = kit.bench(arms=(TEAM, SOLO), resume=True)
+    assert sorted(kit.calls) == [(t.id, "solo:strong") for t in kit.tasks]
+    assert len(result["rows"]) == 8
+    assert all(json.loads(line) for line in (kit.out / "results.jsonl").read_text().splitlines()[5:])
+    kit.calls = []
+    kit.bench(arms=(TEAM, SOLO), resume=True)
+    assert kit.calls == []  # the torn line did not swallow the row written after it
+
+
+def test_without_resume_an_old_result_file_is_not_silently_mixed_in(kit):
+    kit.bench()
+    with pytest.raises(FileExistsError, match="--resume"):
+        kit.bench()
+
+
+def test_rows_are_reported_as_they_finish_and_work_can_be_shared(kit):
+    seen = []
+    kit.bench(arms=(TEAM, SOLO), workers=3, on_row=seen.append)
+    assert len(seen) == 8 and {r["task"] for r in seen} == {t.id for t in kit.tasks}
+
+
+def test_caller_is_told_how_much_work_is_ahead_before_it_starts(kit):
+    kit.plan = {("toy-3", "team:strong"): RuntimeError("docker is gone")}
+    plans = []
+    kit.bench(on_plan=lambda to_run, kept: plans.append((to_run, kept, len(kit.calls))))
+    kit.bench(resume=True, on_plan=lambda to_run, kept: plans.append((to_run, kept, len(kit.calls))))
+    assert plans == [(4, 0, 0), (1, 3, 4)]  # told before the first job; the broken run is run again, three results are kept
+
+
+def test_summary_of_rows_alone_matches_the_run(kit):
+    result = kit.bench(arms=(TEAM, SOLO))
+    assert summarize(result["rows"]) == result["summary"]
+
+
+def test_markdown_report_has_one_row_per_arm(kit):
+    kit.plan = {("toy-2", "team:strong"): outcome(first="BAD", final="GOOD"), ("toy-3", "team:strong"): outcome(state="stuck", first="BAD")}
+    text = render_markdown(kit.bench(arms=(TEAM, SOLO)))
+    assert "4 görev" in text
+    assert "| `team:strong` | 4 | 2/4 (%50) | 3/3 (%100) | 1 | 3 | 0 |" in text
+    assert "| `solo:strong` | 4 | 4/4 (%100) | — | 0 | 4 | 0 |" in text
+    assert "Kapının durdurduğu yanlış \"bitti\": 2" in text and "kaybettirdiği doğru \"bitti\": 0" in text

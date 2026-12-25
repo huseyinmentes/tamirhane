@@ -106,7 +106,7 @@ def kit(toy, tmp_path):
 def test_job_passes_every_station_in_order(kit):
     out = kit.run(script())
     assert kit.states() == ["queued", "planning", "reproducing", "fixing", "gating", "reviewing", "awaiting_approval"]
-    assert (out.state, out.gate["verdict"]) == ("awaiting_approval", "pass")
+    assert (out.state, out.gate["verdict"], out.fault) == ("awaiting_approval", "pass", "")
     assert "+test_greeting greeting hello" in out.test_patch and "app/settings.txt" not in out.test_patch
     assert "+greeting=hello" in out.fix_patch and "checks/" not in out.fix_patch
     assert out.first_fix_patch == out.fix_patch
@@ -205,6 +205,7 @@ def test_base_suite_that_cannot_run_is_not_the_test_authors_fault(kit):
     kit.runner.run_status["baseline"] = ["timeout"]
     out = kit.run(script())
     assert out.state == "stuck" and "taban" in out.detail.lower() and len(kit.prompts("test_author")) == 1
+    assert out.fault == "infra"
 
 
 # ---------------------------------------------------------------- the coder's station and the gate
@@ -308,6 +309,9 @@ def test_role_that_does_not_hand_in_leaves_the_job_stuck(kit, role, steps, words
     for word in words:
         assert word in out.detail
     assert kit.closed == kit.opened
+    # A model that could not be reached is a broken run, not a job the team failed at; the measurement tells them apart.
+    assert out.fault == ("model" if "endpoint said 500" in words else "")
+    assert kit.events("outcome")[-1].data["fault"] == out.fault
 
 
 def test_job_goes_on_without_a_plan_when_the_planner_gives_up(kit):
@@ -390,6 +394,7 @@ def test_broken_infrastructure_leaves_the_job_stuck_with_the_reason(kit, monkeyp
     monkeypatch.setattr(Tree, "create", no_tree)
     out = kit.run(script())
     assert out.state == "stuck" and "cannot clone: network is down" in out.detail and kit.state()[0] == "stuck"
+    assert out.fault == "infra"
 
 
 def test_bug_in_tamirhane_itself_is_not_swallowed_but_the_job_is_marked(kit):

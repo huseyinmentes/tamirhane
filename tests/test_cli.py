@@ -99,3 +99,10 @@ def test_broken_model_file_is_a_clean_error(own_models, capsys):
     own_models.write_text("[x]\nlabel = 'X'\n", encoding="utf-8")
     assert main(["models"]) == 2
     assert "runner" in capsys.readouterr().err
+
+
+def test_bench_refuses_an_arm_it_cannot_read(own_models, tmp_path, capsys):
+    assert main(["bench", "--arms", "everyone:dead-end", "--name", "x", "--data", str(tmp_path)]) == 2
+    assert "team:MODEL" in capsys.readouterr().err
+    assert main(["bench", "--arms", "team:no-such-model", "--name", "x", "--data", str(tmp_path)]) == 2
+    assert "no-such-model" in capsys.readouterr().err

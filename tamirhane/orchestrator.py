@@ -51,10 +51,15 @@ class Outcome:
     gate: dict | None  # the last full gate report
     usage: dict[str, Usage]
     seconds: float
+    fault: str = ""  # "model" or "infra" when the run broke for a reason outside the team's work; such a run is no result
 
 
 class Stuck(Exception):
     """The job cannot go on; the message is the reason shown on the board."""
+
+    def __init__(self, detail: str, fault: str = ""):
+        super().__init__(detail)
+        self.fault = fault
 
 
 @dataclass
@@ -104,6 +109,7 @@ class Orchestrator:
             raise KeyError(job_id)
         started = time.monotonic()
         run: _Run | None = None
+        fault = ""
         try:
             recipe = self.rt.recipe(job.recipe)
             tree = Tree.create(self.rt.cache, recipe, job.base_commit, self.rt.settings.home / "jobs" / job.id / "tree")
@@ -111,9 +117,9 @@ class Orchestrator:
             flow(run)
             state, detail = "awaiting_approval", run.detail
         except Stuck as stop:
-            state, detail = "stuck", str(stop)
+            state, detail, fault = "stuck", str(stop), stop.fault
         except (GitError, SandboxError, EnvError, RecipeError, OSError) as exc:
-            state, detail = "stuck", f"Altyapı hatası: {type(exc).__name__}: {exc}"
+            state, detail, fault = "stuck", f"Altyapı hatası: {type(exc).__name__}: {exc}", "infra"
         except BaseException:
             self.store.set_state(job_id, "stuck", "Tamirhane'nin kendi hatası; ayrıntı sunucu kaydında.")
             raise
@@ -123,7 +129,7 @@ class Orchestrator:
         detail = detail[:DETAIL_CHARS]
         outcome = Outcome(state, detail, run.first_fix_patch if run else None, run.test_patch if run else None,
                           run.fix_patch if run else None, run.gate if run else None, run.usage if run else {},
-                          round(time.monotonic() - started, 2))
+                          round(time.monotonic() - started, 2), fault)
         self.store.add(job_id, "system", "outcome", {**asdict(outcome)})
         self.store.set_state(job_id, state, detail)
         return outcome
@@ -157,7 +163,7 @@ class Orchestrator:
         """Like _ask, but a role that does not hand in ends the job. Returns the arguments of the hand-in."""
         result = self._ask(run, role_id, message)
         if result.stop != "submitted":
-            raise Stuck(self._why(role_id, result))
+            raise Stuck(self._why(role_id, result), "model" if result.stop == "error" else "")
         return result.submission["args"]
 
     @staticmethod
@@ -197,7 +203,7 @@ class Orchestrator:
         if result.stop == "submitted":
             run.plan = str(result.submission["args"].get("plan", ""))
         elif result.stop == "error":
-            raise Stuck(self._why("planner", result))  # the model cannot be reached: the next role would fare no better
+            raise Stuck(self._why("planner", result), "model")  # the model cannot be reached: the next role would fare no better
         else:
             # A plan is advice, not evidence. The job goes on without one.
             self.store.add(run.job.id, "system", "note", {"code": "no_plan", "stop": result.stop})
@@ -220,7 +226,7 @@ class Orchestrator:
                 self.store.add(run.job.id, "gate", "gate", {"stage": "repro", "check": asdict(check), "repro_tests": repro})
                 reason, details = check.reason, check.details
                 if reason.startswith("baseline_"):
-                    raise Stuck(f"Taban koşusu tamamlanamadı ({reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.")
+                    raise Stuck(f"Taban koşusu tamamlanamadı ({reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.", "infra")
                 if check.status == "pass" and (removed := self._removed_tests(run, test_patch)):
                     reason, details = "removed_tests", {"removed": removed}
                 elif check.status == "pass":
