@@ -2,11 +2,24 @@
     "content": [
         {
             "type": "text",
-            "text": "{\"recipes\":[{\"name\":\"loguru\",\"language\":\"python\",\"repository\":\"https://github.com/Delgan/loguru\",\"source_paths\":[\"loguru/**\"],\"test_paths\":[\"tests/**\"]},{\"name\":\"marked\",\"language\":\"javascript\",\"repository\":\"https://github.com/markedjs/marked\",\"source_paths\":[\"src/**\"],\"test_paths\":[\"test/**\"]}]}"
+            "text": "{\"recipes\":[{\"name\":\"chi\",\"language\":\"go\",\"repository\":\"https://github.com/go-chi/chi\",\"source_paths\":[\"*.go\",\"middleware/**/*.go\"],\"test_paths\":[\"**/*_test.go\",\"testdata/**\"]},{\"name\":\"loguru\",\"language\":\"python\",\"repository\":\"https://github.com/Delgan/loguru\",\"source_paths\":[\"loguru/**\"],\"test_paths\":[\"tests/**\"]},{\"name\":\"marked\",\"language\":\"javascript\",\"repository\":\"https://github.com/markedjs/marked\",\"source_paths\":[\"src/**\"],\"test_paths\":[\"test/**\"]}]}"
         }
     ],
     "structuredContent": {
         "recipes": [
+            {
+                "name": "chi",
+                "language": "go",
+                "repository": "https://github.com/go-chi/chi",
+                "source_paths": [
+                    "*.go",
+                    "middleware/**/*.go"
+                ],
+                "test_paths": [
+                    "**/*_test.go",
+                    "testdata/**"
+                ]
+            },
             {
                 "name": "loguru",
                 "language": "python",

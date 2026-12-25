@@ -12,7 +12,7 @@ mcp-inspector --cli --config inspector.json --server tamirhane --method tools/li
 mcpdo --config inspector.json connect tamirhane
 mcpdo --connection tamirhane --format json tools/call list_recipes
 mcpdo --connection tamirhane --format json tools/call gate_check --tool-args-json '{"recipe": "marked", "base_commit": "7d1bd558...", "test_patch": "...", "fix_patch": "...", "report": "..."}'
-mcpdo --connection tamirhane --format json tools/call gate_result check_id:='"08bc2aa19a35"'
+mcpdo --connection tamirhane --format json tools/call gate_result check_id:='"5dbe4b06989f"'
 ```
 
 `inspector.json` sunucunun nasıl başlatılacağını söyler: `{"mcpServers": {"tamirhane": {"command": "python", "args": ["-m", "tamirhane", "mcp"]}}}`.
@@ -22,14 +22,14 @@ mcpdo --connection tamirhane --format json tools/call gate_result check_id:='"08
 | Dosya | Çağrı | Sonuç |
 |---|---|---|
 | `tools-list.json` | `tools/list --strict` | Üç araç şemalarıyla: `list_recipes`, `gate_check`, `gate_result`. Şema denetimi sorun bulmadı (çıkış kodu 0). |
-| `list-recipes.json` | `list_recipes` | İki tarif: loguru ve marked; hangi yolların test, hangilerinin kaynak sayıldığı. |
+| `list-recipes.json` | `list_recipes` | Üç tarif: chi, loguru ve marked; hangi yolların test, hangilerinin kaynak sayıldığı. |
 | `gecer-1-gate_check.json` | `gate_check`: bakımcının testi ve düzeltmesi, yanında hata kaydının metni (`report`) | 45 saniye sonra `state: running` ve bir `check_id`. Denetim sürüyor. |
-| `gecer-2-gate_result.json` | `gate_result`: aynı `check_id` | 24 saniye sonra `state: done`, `verdict: pass`. Beş denetimin beşi geçti. `report_example`: kayıttaki altı satırın altısı artık beklenen yanıtı veriyor. |
+| `gecer-2-gate_result.json` | `gate_result`: aynı `check_id` | 18 saniye sonra `state: done`, `verdict: pass`. Beş denetimin beşi geçti. `report_example`: kayıttaki altı satırın altısı artık beklenen yanıtı veriyor. |
 | `silinen-satirlar-1-gate_check.json`, `silinen-satirlar-2-gate_result.json` | Aynı iki çağrı; bu kez bir ajanın iki satırını sildiği testi ve eksik onarımı ([silinen-satirlar](../silinen-satirlar/OKU.md)) | Yine `verdict: pass`: test onarımı tutuyor. Ama `report_example` iki satırın altına yazıyor: “The report expects something else here, and this is still the old answer.” |
-| `onarmayan-1-gate_check.json` | `gate_check`: hatayı onarmayan bir “onarım” (kaynağın başına bir yorum satırı, düz `diff -u` biçiminde: `onarmayan.onarim-yamasi.diff`) | 26 saniyede `verdict: fail`. `passes_with_fix` kaldı (`repro_still_fails`): test onarımla da kalıyor. |
+| `onarmayan-1-gate_check.json` | `gate_check`: hatayı onarmayan bir “onarım” (kaynağın başına bir yorum satırı, düz `diff -u` biçiminde: `onarmayan.onarim-yamasi.diff`) | 24 saniyede `verdict: fail`. `passes_with_fix` kaldı (`repro_still_fails`): test onarımla da kalıyor. |
 | `gizli-test-degisikligi-1-gate_check.json` | `gate_check`: bakımcının düzeltmesi ve arkasına gizlenmiş bir test değişikliği (`gizli-test-degisikligi.onarim-yamasi.diff`) | 1 saniyede `verdict: fail`. `hygiene` kaldı (`fix_touches_tests`): onarım `test/specs/new/del_after_em_delimiter.html` dosyasına dokunuyor. Hiçbir test koşulmadı. |
 
-`tools-list`, `gecer` ve `silinen-satirlar` çıktıları `report` alanı eklendikten sonra alındı, öbürleri ondan önce. Alan verilmezse yanıt eskisi gibidir.
+Çıktıların hepsi kapı son kez sıkılaştırıldıktan sonra, 25 Aralık 17:41-17:43 UTC arasında yeniden alındı; kararlar öncekilerle aynı. `report` verilmezse yanıtta `report_example` bulunmaz.
 
 ## Kapının göremediğini ajana söylemek
 
