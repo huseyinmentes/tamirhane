@@ -34,7 +34,15 @@ Gereken tek şey Docker: Docker Desktop 4.29 ya da yenisi, Linux'ta Docker Engin
 docker compose up
 ```
 
-Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; indirme hızınıza göre birkaç dakikadan yarım saate kadar sürer, sonrakiler saniyeler alır.
+Sonra tarayıcıda <http://localhost:8321>. İlk açılış yaklaşık 650 MB indirir ve imajı derler; bağlantı hızınıza göre birkaç dakikadan yarım saate kadar sürer, sonrakiler saniyeler alır.
+
+**Yalnız bakmak için** Docker da gerekmez. [uv](https://docs.astral.sh/uv/) kuruluysa aynı klasörde şu komut yeter. Yaklaşık 30 MB indirir (Python 3.13 kurulu değilse onu da):
+
+```bash
+uvx --python 3.13 --from . tamirhane serve
+```
+
+Aynı arayüz açılır: kayıtlı işler, kanıt sayfaları, perde arkası ve Karne. İş çalıştırmak ve aşağıdaki sınav ile örnek komutları Docker ister. Linux'ta denendi; Windows'ta Docker yolunu kullanın.
 
 **Anahtar olmadan** şunlar çalışır:
 
