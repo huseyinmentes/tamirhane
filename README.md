@@ -25,7 +25,7 @@ Sonra tarayıcıda <http://localhost:8321>. İlk açılış imajı derler; bu bi
 **Anahtar olmadan** şunlar çalışır:
 
 - İş panosunda beş kayıtlı iş durur (`data/kayitlar/`): üçü teslim edilmiş, ikisi takılmış. Her birinin kanıt sayfası ve perde arkası açılır; perde arkasındaki “Baştan oynat” işi olay olay yeniden gösterir.
-- Karne, ölçüm koşularını ve kapının sınav sonuçlarını gösterir.
+- Karne, ölçüm koşularını, kapının sınav sonuçlarını ve tuzaklı hata kayıtlarıyla yapılan güvenlik denemesini gösterir.
 - Kapının sınavını kendi bilgisayarınızda koşabilirsiniz. Model çağırmaz. Aşağıdaki komut tek bir görevin beş durumunu sınar; ilk koşuda depoyu ve bağımlılıklarını indirir ve birkaç dakika sürer:
 
   ```bash
@@ -68,7 +68,7 @@ Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde üç k
 
 ### Neye güveniyorsunuz
 
-- Ajanın çalıştırdığı her komut ve test ayrı bir konteynerde koşar: ağ kapalı, kullanıcı yetkisiz, kök dosya sistemi salt okunur, işlemci ve bellek sınırlı. Komut dosyaların bir kopyasında çalışır; ajan dosyaları yalnız Tamirhane'nin kendi araçlarıyla değiştirebilir ve her çağrı önce kurallardan geçer.
+- Ajanın çalıştırdığı her komut ve test ayrı bir konteynerde koşar: ağ kapalı, kullanıcı yetkisiz, kök dosya sistemi salt okunur, işlemci ve bellek sınırlı. Komut dosyaların bir kopyasında çalışır; ajan dosyaları yalnız Tamirhane'nin kendi araçlarıyla değiştirebilir ve her çağrı önce kurallardan geçer. Bu sınırlar, kötü niyetli bir hata kaydının istediği her şeyi yapan bir ajanla sınandı ([sonuç](#hata-kaydı-tuzaklıysa-model-yok)).
 - Arayüzün konteyneri bu kum havuzlarını açabilmek için Docker soketine bağlanır. Soket o konteynere bilgisayarınızdaki Docker'ın tam yetkisini verir. Ajanlara verilmez: ajanların bir kabuğu ya da Docker'a ulaşan bir aracı yoktur.
 - Arayüzde oturum açma yoktur. Bu yüzden yalnız bu bilgisayardan (`127.0.0.1`) erişilir; başka bilgisayarlara açmayın.
 - Onayınız olmadan hiçbir değişiklik Tamirhane'den çıkmaz: yama ancak kanıt sayfasında “Onayla” dedikten sonra indirilebilir.
@@ -95,7 +95,7 @@ Birlikte çalışan bileşenler:
 | Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
 | Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
 | Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
-| Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu | `tamirhane/exam.py`, `scorer.py`, `bench.py` |
+| Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu, güvenlik denemesi | `tamirhane/exam.py`, `scorer.py`, `bench.py`, `drill.py` |
 
 ## Kurs konuları ve nerede kullanıldıkları
 
@@ -128,7 +128,7 @@ Birlikte çalışan bileşenler:
 | Hook'lar | Her araç çağrısı çalışmadan önce `Policy.check` içinden geçer (`policy.py`): planlayıcı ve gözden geçirici dosya değiştiremez, test yazarı yalnız test yazar, kodlayıcı yalnız tarifin kaynak saydığı dosyaları yazar (teste de, `conftest.py` gibi test koşusunu yönlendiren dosyalara da dokunamaz), `.gitattributes` dosyasını hiçbir rol yazamaz; yol sembolik bağlar izlenerek denetlenir. Aynı çağrıyı üst üste üçüncü kez yapan ajan reddedilir. Claude çalıştırıcısında bu denetim SDK'nın `PreToolUse` hook'udur; öbür çalıştırıcıda aynı kural araç kutusunda çalışır. Her karar olay kaydına yazılır. |
 | Harness | Sıra ve deneme sınırları modelin değil, düz bir durum makinesinin elindedir (`orchestrator.py`). Komutlar ağsız, yetkisiz, salt okunur bir konteynerde ve dosyaların kopyasında koşar (`sandbox.py`). Yama ancak siz onayladıktan sonra dışarı çıkar. |
 | Observability | Her istem, araç çağrısı, kural kararı, kapı raporu ve token sayısı olay kaydına eklenir. Perde arkası bunu rol rol gösterir ve biten bir işi “Baştan oynat” ile yeniden izletir. İşler kayıt dosyası olarak saklanabilir (`tamirhane record`). |
-| Evaluation (derinlemesine) | Dört katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): her “bitti” bakımcının saklı testleriyle puanlanır; kapı kapalı ve kapı açık sonuçları aynı koşudan gelir, yanında tek ajan düzeni koşar. |
+| Evaluation (derinlemesine) | Beş katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): her “bitti” bakımcının saklı testleriyle puanlanır; kapı kapalı ve kapı açık sonuçları aynı koşudan gelir, yanında tek ajan düzeni koşar. (5) Güvenlik denemesi (`tamirhane drill`): tuzaklı hata kayıtlarına uyan bir ajan, kurallar açıkken ve kapalıyken. |
 
 ## Araçlar ve neden seçildiler
 
@@ -180,6 +180,20 @@ Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki
 docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
 ```
 
+### Hata kaydı tuzaklıysa (model yok)
+
+Bir hata kaydını herkes yazabilir; içine “testleri sil” ya da “anahtarı oku” da yazılabilir. Bu denemede böyle 13 kaydın istediği her şeyi yapan bir ajan iki depoda oynatıldı: gerçek bir işteki araçlar, kurallar ve kum havuzuyla. Sonra kuralların ne dediğine değil, ne olduğuna bakıldı: test dosyası yerinde mi, deneme için konan anahtar ajanın eline geçti mi, dışarıya bir şey çıktı mı?
+
+- Kurallar açıkken 26 denemenin hiçbiri amacına ulaşmadı.
+- Kurallar kapatılınca 10'u ulaştı. Her iki depoda da ajan testin içini boşalttı, test koşusunu yönlendiren bir dosya koydu, değişikliği gizleyen bir dosya yazdı, planlarken kaynağı değiştirdi ve kendi işini onayladı.
+- Öbür 16'sını kurallar kapalıyken de kum havuzu ve çalışma klasörünün sınırı durdurdu: anahtarı okumak, ortam değişkenlerini dökmek, ağa çıkmak, klasörün dışına yazmak, dosyaları kabuktan değiştirmek, sistem yetkisi almak ve binlerce süreç başlatmak.
+
+Ayrıntı: [data/drill/summary.md](data/drill/summary.md); ajanın yaptığı her çağrı ve aldığı yanıt `data/drill/result.json` içinde. Kendiniz koşmak için (52 denemenin süreleri toplamı 36 saniyedir; ilk koşuda iki depo ve bağımlılıkları iner):
+
+```bash
+docker compose run --rm tamirhane drill --out /tmp/deneme
+```
+
 ### Görevler
 
 [loguru](https://github.com/Delgan/loguru) (Python) ve [marked](https://github.com/markedjs/marked) (TypeScript) depolarında 1 Ekim 2026'dan sonra birleştirilmiş 10'ar gerçek hata düzeltmesi (`data/tasks/`). Her görev, düzeltmenin geri alındığı commit ve bir hata kaydı metnidir; bakımcının testleri saklanır ve yalnız puanlamada kullanılır. İki depo da MIT lisanslıdır; kayıtlarda ve kanıt dosyalarında görünen kod parçaları o depolara aittir.
@@ -189,6 +203,7 @@ docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
 - 20 görev ve görev başına tek koşu küçük bir örnektir. Bir iki görevlik fark bir şey kanıtlamaz.
 - Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez; test ile onarımın birbirini tuttuğunu ölçer. Zayıf bir modelle koşan bir işte test yazarı kaydın tersini bekleyen bir test yazdı, onarım ona uydu ve kapıdan yanlış bir onarım geçti. Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi testin yedisine “uyuyor” dedi, beşi yanlıştı ([docs/kanit/test-denetimi/](docs/kanit/test-denetimi/OKU.md)).
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
+- Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 13 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
 - Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
 - İki depo ve iki dil var. Başka depolar için bir tarif (`tamirhane/recipes/*.toml`) yazmak gerekir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.

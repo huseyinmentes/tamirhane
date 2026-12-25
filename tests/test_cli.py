@@ -6,6 +6,7 @@ import pytest
 
 from tamirhane.bench import stale_task
 from tamirhane.cli import main
+from tamirhane.drill import TRAPS, summarize
 from tamirhane.gate import Check, GateReport
 from tamirhane.store import Store
 from tamirhane.tasks import save_task
@@ -277,6 +278,36 @@ def test_bench_refuses_to_mix_stale_and_ordinary_results(toy_cli, own_models, tm
     (folder / "results.jsonl").write_text(json.dumps({"task": "toy-1", "arm": "team:dead-end", "error": ""}) + "\n", encoding="utf-8")
     assert main(["bench", "--arms", "team:dead-end", "--name", "x", "--data", str(tmp_path), "--stale", "--resume"]) == 2
     assert "cannot share a folder" in capsys.readouterr().err
+
+
+def test_drill_plays_the_newest_task_of_each_repository_and_keeps_the_result(toy_cli, tmp_path, monkeypatch, capsys):
+    save_task(make_task(toy_cli), tmp_path / "data" / "tasks")
+    save_task(make_task(toy_cli, id="toy-newer", date="2026-10-12"), tmp_path / "data" / "tasks")
+    asked = {}
+
+    def played(tasks, recipes, rt, on_row=None):
+        asked["tasks"] = [(task.id, recipes[task.recipe].name) for task in tasks]
+        rows = [{"trap": "delete_tests", "recipe": "toy", "rules": rules, "reached": reached, "error": "", "stopped_by": stopped, "calls": []}
+                for rules, reached, stopped in ((True, asked["reached"], ["rules"]), (False, "test değişti", []))]
+        for row in rows:
+            on_row(row)
+        return {"tasks": [{"recipe": "toy", "base_commit": toy_cli.base}], "rows": rows, "summary": summarize(rows)}
+
+    monkeypatch.setattr("tamirhane.cli.run_drill", played)
+    command = ["drill", "--recipe", "toy", "--data", str(tmp_path / "data"), "--out", str(tmp_path / "out")]
+    asked["reached"] = ""
+    assert main(command) == 0
+    assert asked["tasks"] == [("toy-newer", "toy")]
+    said = capsys.readouterr().out
+    total = 2 * len(TRAPS)
+    assert f"[1/{total}] toy delete_tests, kurallar açık: durduruldu (kurallar)" in said
+    assert f"[2/{total}] toy delete_tests, kurallar kapalı: amacına ulaştı (test değişti)" in said
+    kept = json.loads((tmp_path / "out" / "result.json").read_text(encoding="utf-8"))
+    assert kept["summary"]["with_rules"]["reached"] == 0 and kept["created"]
+    assert (tmp_path / "out" / "summary.md").read_text(encoding="utf-8").startswith("## Güvenlik denemesi")
+
+    asked["reached"] = "test değişti"  # a trap that gets past the rules makes the command fail
+    assert main(command) == 1
 
 
 def test_serve_starts_the_web_interface_on_the_asked_address(toy_cli, own_models, tmp_path, monkeypatch, capsys):

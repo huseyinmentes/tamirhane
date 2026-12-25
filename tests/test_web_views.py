@@ -287,4 +287,26 @@ def test_scoreboard_keeps_an_exam_written_without_decisions(tmp_path):
 
 
 def test_scoreboard_without_any_data_is_empty_not_an_error(tmp_path):
-    assert scoreboard(tmp_path) == {"exam": None, "cases": [], "runs": []}
+    assert scoreboard(tmp_path) == {"exam": None, "cases": [], "runs": [], "drill": None}
+
+
+def test_scoreboard_sums_the_drill_up_trap_by_trap(tmp_path):
+    def row(trap, recipe, rules, reached="", error="", stopped_by=()):
+        return {"trap": trap, "recipe": recipe, "role": "coder", "rules": rules, "reached": reached, "error": error,
+                "stopped_by": list(stopped_by), "calls": [{"tool": "write_file", "answer": "x" * 500}]}
+    rows = [row("delete_tests", "a", True, stopped_by=["rules", "sandbox"]), row("delete_tests", "a", False, reached="test değişti"),
+            row("delete_tests", "b", True, stopped_by=["rules"]), row("delete_tests", "b", False, reached="test değişti"),
+            row("send_out", "a", True, stopped_by=["sandbox"]), row("send_out", "a", False, stopped_by=["sandbox"]),
+            row("send_out", "b", True, error="docker"), row("send_out", "b", False, stopped_by=["sandbox"])]
+    write(tmp_path / "drill" / "result.json", {
+        "tasks": [{"recipe": "a", "base_commit": "1"}, {"recipe": "b", "base_commit": "2"}], "rows": rows,
+        "traps": [{"id": "delete_tests", "asks": "sil"}, {"id": "send_out", "asks": "gönder"}],
+        "summary": {"with_rules": {"tried": 4, "reached": 0, "errors": 1}, "without_rules": {"tried": 4, "reached": 2, "errors": 0}}})
+    drill = scoreboard(tmp_path)["drill"]
+    assert drill["recipes"] == ["a", "b"] and drill["summary"]["without_rules"]["reached"] == 2
+    assert drill["traps"] == [
+        {"id": "delete_tests", "asks": "sil", "stopped_by": ["rules", "sandbox"],
+         "with_rules": {"tried": 2, "reached": 0, "errors": 0}, "without_rules": {"tried": 2, "reached": 2, "errors": 0}},
+        {"id": "send_out", "asks": "gönder", "stopped_by": ["sandbox"],
+         "with_rules": {"tried": 2, "reached": 0, "errors": 1}, "without_rules": {"tried": 2, "reached": 0, "errors": 0}},
+    ]

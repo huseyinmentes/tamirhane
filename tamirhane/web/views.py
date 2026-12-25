@@ -10,6 +10,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from tamirhane.drill import summarize
 from tamirhane.store import Event, Job
 
 # The stations a job passes, in order. "stuck" and "approved" are not stations: a job gets stuck AT one, and is approved after the last.
@@ -152,11 +153,23 @@ def _result_rows(path: Path) -> list[dict]:
     return list(chosen.values())
 
 
+def _drill(result: dict | None) -> dict | None:
+    """The safety drill trap by trap: how often each reached its aim with the rules and without them, and who stopped it."""
+    if result is None:
+        return None
+    rows = result.get("rows", [])
+    traps = []
+    for trap in result.get("traps", []):
+        mine = [row for row in rows if row["trap"] == trap["id"]]
+        traps.append({**trap, "stopped_by": sorted({layer for row in mine if row["rules"] for layer in row["stopped_by"]}), **summarize(mine)})
+    return {"recipes": [task["recipe"] for task in result.get("tasks", [])], "summary": result.get("summary"), "traps": traps}
+
+
 _CASE_KEYS = ("task", "recipe", "kind", "outcome", "expected_check", "failed_check", "reason")
 
 
 def scoreboard(data: Path) -> dict:
-    """The measured results kept under the data folder: the gate's own exam and every measurement run that has a summary.
+    """The measured results kept under the data folder: the gate's own exam, the safety drill and every measurement run that has a summary.
 
     `cases` are the exam's decisions one by one, without their logs: enough to draw every decision as one mark.
     """
@@ -167,4 +180,4 @@ def scoreboard(data: Path) -> dict:
         if summary is not None:
             runs.append({"name": folder.name, "summary": summary, "rows": _result_rows(folder / "results.jsonl")})
     cases = [{key: decision.get(key) for key in _CASE_KEYS} for decision in (exam or {}).get("decisions", [])]
-    return {"exam": exam.get("summary") if exam else None, "cases": cases, "runs": runs}
+    return {"exam": exam.get("summary") if exam else None, "cases": cases, "runs": runs, "drill": _drill(_json(data / "drill" / "result.json"))}

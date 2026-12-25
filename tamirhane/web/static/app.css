@@ -351,6 +351,9 @@ details[open] summary { margin-bottom: 8px; }
 .karne table.arms.confusion { max-width: 640px; }
 .arms.confusion td { width: 34%; }
 .arms.confusion td.bad .big { color: var(--fail); }
+.arms.drill th, .arms.drill td { text-align: left; }
+.arms.drill tbody th { font-stretch: 100%; font-weight: 400; line-height: 1.4; }
+.arms.drill .claim i { margin-right: 6px; }
 .karne .run { margin-top: 26px; }
 .karne .run h3 { font-size: var(--step-1); font-stretch: 84%; }
 .karne .run .notice { margin-top: 12px; }

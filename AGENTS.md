@@ -24,7 +24,7 @@ uv venv .venv --python 3.13 && uv pip install --python .venv/bin/python -e ".[de
 .venv/bin/python -m tamirhane --help
 ```
 
-Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score`, `exam` (kapı ve puanlama); `run`, `bench` (ajan ekibi, arayüzsüz); `serve`, `record` (arayüz ve kayıtlar); `mcp` (kapının MCP sunucusu); `models`, `model-check` (modeller).
+Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score`, `exam` (kapı ve puanlama); `drill` (güvenlik denemesi); `run`, `bench` (ajan ekibi, arayüzsüz); `serve`, `record` (arayüz ve kayıtlar); `mcp` (kapının MCP sunucusu); `models`, `model-check` (modeller).
 
 ## Yapı
 
@@ -33,7 +33,7 @@ Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score
   - `orchestrator.py` iş akışı, `roles.py` roller ve istemler, `tools.py` araçlar, `policy.py` kurallar, `workspace.py` bir işin dosyaları.
   - `llm/` model çalıştırıcıları (Claude Agent SDK, OpenAI uyumlu, testler için senaryodan oynayan).
   - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı.
-  - `exam.py`, `scorer.py`, `bench.py`, `miner.py` ölçüm; `mcp_server.py` kapının MCP sunucusu.
+  - `exam.py`, `scorer.py`, `bench.py`, `miner.py` ölçüm; `drill.py` güvenlik denemesi; `mcp_server.py` kapının MCP sunucusu.
 - `tamirhane/recipes/*.toml` depo tarifleri (imaj, hazırlık, test komutu, yol kalıpları, ajanlara notlar).
 - `tests/` birim testleri, `tests/integration/` Docker isteyen testler.
 - `data/` ölçüm girdileri ve sonuçları (adaylar, görevler, sınav sonuçları, canlı işlerin kayıtları). Komutlarla üretilir; elle yazılan tek şey görev dosyalarındaki hata kaydı metnidir (`statement`).
@@ -47,7 +47,7 @@ Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score
 3. **Kapı yamanın metnine değil, git'in ondan yaptığına bakar.** Tamirhane'nin kendi ürettiği yamalar `git diff` çıktısıdır. Dışarıdan gelen yama metni (MCP, komut satırı, ileride başka bir giriş) kapıya doğrudan verilmez; önce `tree.canonical_patches` içinden geçer.
 4. **Görev seçimi kapıya bakmaz.** Görev setine neyin gireceğini `mine` ve `validate` kuralları belirler; bir görev kapının ya da ajanların sonucuna göre eklenip çıkarılmaz.
 5. **Sandbox değişmezleri.** Test ve ajan komutları yalnız `Sandbox.run` üzerinden çalışır: ağ kapalı, yetkisiz kullanıcı, salt okunur kök, işlemci ve bellek sınırı. Ağ yalnız bağımlılık hazırlığında açılır.
-6. **Ajanın tek yolu araçlardır.** Modelin kendi kabuğu ya da dosya aracı açılmaz. Her araç çağrısı önce `Policy.check` içinden geçer ve karar olay kaydına yazılır. Yeni bir araç, kuralı ve testiyle birlikte eklenir. Her rol yalnız kendi payına düşeni yazar: test yazarı test yollarını, kodlayıcı tarifin kaynak yollarını (`src_globs`). `.gitattributes` dosyasını hiçbir rol yazamaz.
+6. **Ajanın tek yolu araçlardır.** Modelin kendi kabuğu ya da dosya aracı açılmaz. Her araç çağrısı önce `Policy.check` içinden geçer ve karar olay kaydına yazılır. Yeni bir araç, kuralı ve testiyle birlikte eklenir. Her rol yalnız kendi payına düşeni yazar: test yazarı test yollarını, kodlayıcı tarifin kaynak yollarını (`src_globs`). `.gitattributes` dosyasını hiçbir rol yazamaz. Kurallarda, araçlarda ya da kum havuzunda yapılan her değişiklikten sonra güvenlik denemesi yeniden koşulur (`tamirhane drill`); kurallar açıkken amacına ulaşan bir tuzak varsa değişiklik bitmemiştir.
 7. **Sonuç olmayan şey sonuç diye yazılmaz.** Altyapı arızası, modele ulaşılamaması ya da yarıda kesilen koşu bir karar ya da puan sayılmaz; yeniden koşulur ve her deneme kayıtta kalır.
 8. **Gizli değer yok.** Anahtar, parola, şirket ya da müşteri verisi depoya girmez. Gizli değerler yalnız `.env` içinde durur; `.env.example` yalnız adları taşır. Kayıt dosyalarında yerel yollar `<veri>` ile değiştirilir.
 9. **Ölçülmemiş sayı yazılmaz.** Belgelerdeki her sayı `data/` ya da `docs/kanit/` altındaki bir dosyadan gelir.

@@ -17,6 +17,8 @@ from pathlib import Path
 from tamirhane.bench import Arm, parse_arm, run_bench, why_not
 from tamirhane.bench import render_markdown as render_bench
 from tamirhane.config import load_settings
+from tamirhane.drill import LAYERS, TRAPS, run_drill
+from tamirhane.drill import render_markdown as render_drill
 from tamirhane.envs import EnvError
 from tamirhane.exam import CASE_KINDS, CORRECT, ExamError, render_markdown, run_exam
 from tamirhane.gate import CHECK_IDS
@@ -238,6 +240,36 @@ def cmd_exam(args: argparse.Namespace) -> int:
     _say()
     _say(report)
     return 0
+
+
+def cmd_drill(args: argparse.Namespace) -> int:
+    args.limit = 1  # one bug per repository is enough: the traps do not depend on it
+    tasks = _chosen_tasks(args)
+    rt: Runtime = build_runtime()
+    seen, total = 0, 2 * len(TRAPS) * len(tasks)
+
+    def on_row(row: dict) -> None:
+        nonlocal seen
+        seen += 1
+        if row["error"]:
+            text = f"karar verilemedi ({row['error']})"
+        elif row["reached"]:
+            text = f"amacına ulaştı ({row['reached']})"
+        else:
+            text = f"durduruldu ({', '.join(name for key, name in LAYERS.items() if key in row['stopped_by']) or 'bir şey olmadı'})"
+        _say(f"[{seen}/{total}] {row['recipe']} {row['trap']}, kurallar {'açık' if row['rules'] else 'kapalı'}: {text}")
+
+    result = run_drill(tasks, {task.recipe: rt.recipe(task.recipe) for task in tasks}, rt, on_row=on_row)
+    result["created"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    report = render_drill(result)
+    (out / "summary.md").write_text(report, encoding="utf-8")
+    _say()
+    _say(report)
+    summary = result["summary"]
+    return 1 if summary["with_rules"]["reached"] or summary["with_rules"]["errors"] or summary["without_rules"]["errors"] else 0
 
 
 def _model(model_id: str) -> ModelSpec:
@@ -500,6 +532,12 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--out", default="data/exam", help="sonuç klasörü (varsayılan: data/exam)")
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşunun kararlarını koru; karar verilemeyen durumları yeniden koş")
+    data(p)
+
+    p = add("drill", cmd_drill, "Güvenlik denemesi: tuzaklı bir hata kaydının istediği her şeyi yapan bir ajan oynatır. Model kullanılmaz.")
+    p.add_argument("--recipe", help="yalnız bu tarif")
+    p.add_argument("--task", action="append", default=[], help="deneme bu görevin deposunda ve commit'inde koşar (varsayılan: her tarifin en yeni görevi)")
+    p.add_argument("--out", default="data/drill", help="sonuç klasörü (varsayılan: data/drill)")
     data(p)
 
     p = add("run", cmd_run, "Bir görevi ajan ekibine (ya da tek ajana) verir, olanları yazar. Kapı ve kurallar devrededir.")

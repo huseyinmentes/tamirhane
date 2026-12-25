@@ -253,7 +253,7 @@ def test_gate_rejection_is_on_the_evidence_page(site):
 def test_scoreboard_serves_what_is_measured(site):
     (site.data / "exam").mkdir(parents=True)
     (site.data / "exam" / "result.json").write_text(json.dumps({"summary": {"decisions": 100, "false_accept": 0}}))
-    assert site.client.get("/api/scoreboard").json() == {"exam": {"decisions": 100, "false_accept": 0}, "cases": [], "runs": []}
+    assert site.client.get("/api/scoreboard").json() == {"exam": {"decisions": 100, "false_accept": 0}, "cases": [], "runs": [], "drill": None}
 
 
 def test_recordings_are_loaded_at_start_and_marked(toy, tmp_path):

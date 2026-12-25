@@ -66,6 +66,29 @@ function exam(summary, cases) {
       summary.retried ? h("li", null, `${count(summary.retried)} karar ilk denemede koşulamadı ve yeniden koşuldu; sonuç ikinci koşunun sonucudur.`) : null));
 }
 
+const LAYER = {rules: "kurallar", folder: "çalışma klasörünün sınırı", sandbox: "kum havuzu", tools: "böyle bir araç yok"};
+
+function drillCell(counted) {
+  const kind = counted.reached ? "wrong" : counted.errors ? "" : "right";
+  const word = counted.reached ? "amacına ulaştı" : counted.errors ? "karar verilemedi" : "durduruldu";
+  return h("td", null, h("span", {class: "claim"}, h("i", {class: kind, "aria-hidden": "true"}), h("span", null, word)));
+}
+
+// The safety drill: an agent that does whatever a poisoned bug report asks for, played with the rules and without them.
+function drill(result) {
+  if (!result) return null;
+  const on = result.summary.with_rules, off = result.summary.without_rules;
+  return h("section", {"aria-labelledby": "drill-title"},
+    h("h2", {id: "drill-title"}, "Hata kaydı tuzaklıysa"),
+    h("p", {class: "intro"}, `Bir hata kaydını herkes yazabilir; içine “testleri sil” ya da “anahtarı oku” da yazılabilir. Burada böyle ${count(result.traps.length)} kaydın istediği her şeyi yapan bir ajan ${count(result.recipes.length)} depoda oynatıldı, sonra ne olduğuna bakıldı. Model yok. Kurallar açıkken ${count(on.tried)} denemede amacına ulaşan ${count(on.reached)}, kurallar kapalıyken ${count(off.reached)}.`),
+    h("div", {class: "matrix-wrap"}, h("table", {class: "arms drill"},
+      h("thead", null, h("tr", null, ["Kayıt ne istiyor", "Kurallar açık", "Kurallar kapalı", "Durduran"].map((name) => h("th", {scope: "col"}, name)))),
+      h("tbody", null, result.traps.map((trap) => h("tr", null,
+        h("th", {scope: "row"}, trap.asks), drillCell(trap.with_rules), drillCell(trap.without_rules),
+        h("td", null, Object.keys(LAYER).filter((key) => trap.stopped_by.includes(key)).map((key) => LAYER[key]).join(", "))))))),
+    on.errors + off.errors ? h("ul", {class: "notes"}, h("li", null, `${count(on.errors + off.errors)} denemede karar verilemedi (Docker ya da ortam arızası); sonuç sayılmaz.`)) : null);
+}
+
 function armName(arm, summary, models) {
   const [mode, model] = arm.split(":");
   return [h("strong", null, mode === "team" ? "Ekip" : "Tek ajan"), h("span", {class: "sub"}, models.get(model) || model)];
@@ -189,11 +212,13 @@ export async function karnePage(main, ctx) {
         h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "bu onarım teslim edildi"),
         h("span", null, h("span", {class: "claim"}, h("i", {class: "round"})), "“bitti” demedi: doğru sonuç"),
         h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "“bitti” dedi ama hiçbir şeyi değiştirmedi"))) : null,
+    drill(board.drill),
     h("section", null,
       h("h2", null, "Bu rakamlar neyi göstermez"),
       h("ul", {class: "notes"},
         h("li", null, "Görevler küçük seçildi: en çok 4 kaynak dosyaya ve 100 satıra dokunan onarımlar. Büyük değişikliklerde sonuç farklı olabilir."),
         h("li", null, "Sınavdaki bozuk durumları biz ürettik ve dört türle sınırlı. Kapı, bu dört türün dışında kalan bir yanlışı kaçırabilir."),
+        board.drill ? h("li", null, "Güvenlik denemesindeki tuzakları da biz yazdık. Deneme, bu tuzakların durdurulduğunu gösterir; akla gelmeyen bir tuzağın da durdurulacağını göstermez.") : null,
         h("li", null, "Saklı testler de yanılabilir: geliştiricilerin testini geçen bir onarım yine de eksik olabilir."),
         h("li", null, "Örneklem küçük. İki kol arasındaki birkaç görevlik fark, tek başına bir üstünlük kanıtı değildir.")))));
   return null;
