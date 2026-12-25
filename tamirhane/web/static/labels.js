@@ -28,7 +28,7 @@ export function stateText(job) {
 export const CHECK_IDS = ["hygiene", "fails_before", "passes_with_fix", "fails_when_reverted", "no_regressions"];
 
 export const CHECK = {
-  hygiene: {name: "Değişiklik temiz", means: "Onarım testlere, test de kaynak koda dokunmuyor."},
+  hygiene: {name: "Değişiklik temiz", means: "Onarım yalnız kaynak koda, test yalnız test dosyalarına dokunuyor."},
   fails_before: {name: "Test hatayı yakalıyor", means: "Yeni test, onarılmamış kodda kalıyor."},
   passes_with_fix: {name: "Onarımla geçiyor", means: "Aynı test onarımla geçiyor; iki ayrı temiz koşuda."},
   fails_when_reverted: {name: "Onarım geri alınınca yine kalıyor", means: "Testi geçiren şey gerçekten bu onarım."},
