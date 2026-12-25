@@ -21,6 +21,7 @@ mcp = pytest.importorskip("mcp")
 
 from tamirhane.llm.base import reminder  # noqa: E402
 from tamirhane.llm.claude_sdk import PREFIX, SERVER, ClaudeSdkRunner  # noqa: E402
+from tamirhane.llm.probe import probe  # noqa: E402
 from tamirhane.roles import ROLES  # noqa: E402
 from tamirhane.tools import RESULT_CHARS  # noqa: E402
 from tests.test_tools import box  # noqa: E402
@@ -219,6 +220,23 @@ def test_rule_stops_the_call_in_the_hook_before_any_tool_runs(kit):
     assert kit.events("tool_result")[0]["ok"] is False and kit.events("tool_result")[0]["text"].startswith("denied:")
 
 
+def test_rule_check_that_breaks_is_a_fault_of_the_installation_not_a_refusal(kit):
+    # A crash in our own hook blocks every call the role makes. Left at that, the job would end as a model that
+    # could not do the work and a measurement would count it; it is the installation that failed.
+    session = kit.session(FIX)
+
+    def broken(tool, args):
+        raise KeyError("recipe")
+
+    kit.toolbox.policy.check = broken
+    result = session.send("Fix the bug.")
+    assert (result.stop, result.submission) == ("fault", None)
+    assert kit.toolbox.fault == "the rule check failed (KeyError: 'recipe')"
+    assert kit.claude.reached == [] and kit.file("app/settings.txt").read_text() != FIXED
+    assert all(is_error and "fault of this installation" in text for _, is_error, text in kit.claude.tool_results)
+    assert {"status": "hook", "text": "the rule check failed (KeyError: 'recipe')"} in kit.events("error")
+
+
 def test_tools_of_claude_code_itself_are_refused(kit):
     done = kit.session([{"raw_tool": "Bash", "args": {"command": "rm -rf tests"}}, {"raw_tool": "mcp__other__read", "args": {}},
                         {"tool": "give_up", "args": {"reason": "no shell"}}]).send("Fix the bug.")
@@ -406,3 +424,22 @@ def test_role_changes_do_not_leak_between_sessions(kit):
     assert planner.send("Plan.").stop == "submitted"
     assert kit.claude.options.allowed_tools == [PREFIX + name for name in ROLES["planner"].tools]
     assert dataclasses.is_dataclass(kit.claude.options)
+
+
+def test_model_check_runs_through_this_runner_with_its_own_small_tool_box():
+    # The check brings its own tool box. This runner asks a tool box for a rule decision before every call and runs
+    # the call through it, a role's box and the check's alike: on a live Claude model the check found a box that had neither.
+    clients = []
+
+    def factory(options):
+        clients.append(FakeClaude(options, [
+            [{"tool": "lookup_code", "args": {"word": "tamirhane"}}, {"tool": "submit_answer", "args": {"answer": "K7Q2"}}],
+            [{"tool": "lookup_code", "args": {"word": "kanit"}}, {"tool": "submit_answer", "args": {"answer": "M3X9"}}],
+        ]))
+        return clients[-1]
+
+    checked = probe(ClaudeSdkRunner(model="claude-test", name="claude-test", client_factory=factory), codes=("K7Q2", "M3X9"))
+
+    assert clients[0].tool_results[0] == (PREFIX + "lookup_code", False, "The code for 'tamirhane' is K7Q2.")
+    assert clients[0].reached == ["lookup_code", "submit_answer"] * 2
+    assert (checked.ok, checked.stop, checked.answer, checked.error) == (True, "submitted", "M3X9", "")

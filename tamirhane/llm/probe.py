@@ -15,6 +15,7 @@ import time
 from dataclasses import dataclass, field
 
 from tamirhane.llm.base import Usage
+from tamirhane.policy import Decision
 from tamirhane.roles import RoleSpec
 from tamirhane.tools import ToolSpec
 
@@ -47,11 +48,19 @@ class ProbeResult:
     events: list[tuple[str, dict]] = field(default_factory=list)
 
 
+class _ProbeRules:
+    """The check's tools change nothing, so nothing is refused. A runner still asks before every call, as it asks a role's rules."""
+
+    def check(self, tool: str, args: dict) -> Decision:
+        return Decision(True)
+
+
 class _ProbeBox:
-    """The part of a ToolBox that a session uses, with two harmless tools."""
+    """Everything of a ToolBox that a runner's session uses, with two harmless tools."""
 
     def __init__(self, codes: dict[str, str], log):
         self.codes, self.log = codes, log  # word -> its code
+        self.policy = _ProbeRules()
         self.submission: dict | None = None
         self.fault: str | None = None
 
@@ -59,6 +68,9 @@ class _ProbeBox:
         return list(_SPECS)
 
     def call(self, name: str, args: object) -> str:
+        return self.run(name, args)[1]
+
+    def run(self, name: str, args: object) -> tuple[bool, str]:
         self.log("tool_call", {"tool": name, "args": args})
         args = args if isinstance(args, dict) else {}
         if name == "lookup_code":
@@ -69,8 +81,9 @@ class _ProbeBox:
             text = "received"
         else:
             text = f"error: unknown tool {name!r}"
-        self.log("tool_result", {"tool": name, "ok": not text.startswith("error"), "text": text})
-        return text
+        ok = not text.startswith("error")
+        self.log("tool_result", {"tool": name, "ok": ok, "text": text})
+        return ok, text
 
 
 def probe(runner, *, codes: tuple[str, str] | None = None) -> ProbeResult:

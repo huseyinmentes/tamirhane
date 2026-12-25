@@ -39,7 +39,7 @@ from claude_agent_sdk import (
 
 from tamirhane.llm.base import OnEvent, SessionResult, Usage, handed_in, reminder
 from tamirhane.roles import RoleSpec
-from tamirhane.tools import RESULT_CHARS, ToolBox, ToolSpec
+from tamirhane.tools import BROKEN, RESULT_CHARS, ToolBox, ToolSpec
 
 SERVER = "tamirhane"
 PREFIX = f"mcp__{SERVER}__"  # how Claude Code names the tools of an MCP server
@@ -188,6 +188,16 @@ class ClaudeSdkSession:
 
     async def _before_tool(self, input_data, tool_use_id, context) -> dict:
         """The PreToolUse hook: the rules decide before Claude Code runs anything."""
+        try:
+            return await self._ruling(input_data)
+        except Exception as exc:
+            # Claude Code blocks the call when a hook breaks, and the role would look like one that could not do
+            # its work. It is this installation that failed: the turn ends as a fault and the run is no result.
+            self.toolbox.fault = f"the rule check failed ({type(exc).__name__}: {exc})"
+            self.on_event("error", {"status": "hook", "text": self.toolbox.fault})
+            return _decision("deny", BROKEN)
+
+    async def _ruling(self, input_data) -> dict:
         name, args = str(input_data.get("tool_name", "")), input_data.get("tool_input")
         self._heard = time.monotonic()
         if not name.startswith(PREFIX):
