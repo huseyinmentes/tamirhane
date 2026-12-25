@@ -63,8 +63,18 @@ def test_bind_mounts(tmp_path):
 def test_volume_mode_mounts_subpaths_of_the_data_volume(tmp_path):
     sandbox = Sandbox(settings(tmp_path, TAMIRHANE_VOLUME="th_data"))
     args = args_for(sandbox, mounts=[Mount(tmp_path / "runs" / "a" / "tree", "/work"), Mount(tmp_path / "envs" / "x", "/env", True)])
-    assert ("--mount", "type=volume,src=th_data,dst=/work,volume-subpath=runs/a/tree") in pairs(args)
-    assert ("--mount", "type=volume,src=th_data,dst=/env,volume-subpath=envs/x,readonly") in pairs(args)
+    assert ("--mount", "type=volume,src=th_data,dst=/work,volume-subpath=runs/a/tree,volume-nocopy") in pairs(args)
+    assert ("--mount", "type=volume,src=th_data,dst=/env,volume-subpath=envs/x,volume-nocopy,readonly") in pairs(args)
+
+
+def test_volume_mounts_never_take_files_or_owners_from_the_image(tmp_path):
+    """Docker fills an empty volume folder from the image path it is mounted on, owner included. Mounted on the
+    working directory, which Docker creates as root, an empty folder would stop being writable for the sandbox user."""
+    sandbox = Sandbox(settings(tmp_path, TAMIRHANE_VOLUME="th_data", TAMIRHANE_CA_BUNDLE="/ca.crt"))
+    args = args_for(sandbox, mounts=[Mount(tmp_path / "envs" / "x", "/env")], workdir="/env", network=True)
+    mounts = [spec for flag, spec in pairs(args) if flag == "--mount"]
+    assert len(mounts) == 2  # the environment and the certificates
+    assert all("volume-nocopy" in spec.split(",") for spec in mounts)
 
 
 def test_volume_mode_refuses_paths_outside_the_data_folder(tmp_path):

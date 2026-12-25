@@ -61,7 +61,9 @@ class Sandbox:
         except ValueError:
             raise SandboxError(f"{mount.source} is outside the data folder {self.settings.home}") from None
         subpath = f",volume-subpath={relative.as_posix()}" if relative.parts else ""
-        return ["--mount", f"type=volume,src={self.settings.volume},dst={mount.target}{subpath}{suffix}"]
+        # volume-nocopy: Docker would otherwise fill an empty folder from the image path it is mounted on and
+        # copy that path's owner too, and a folder mounted on the working directory would end up owned by root.
+        return ["--mount", f"type=volume,src={self.settings.volume},dst={mount.target}{subpath},volume-nocopy{suffix}"]
 
     def _ca_dir(self) -> Path:
         """Copy the configured CA bundle under the data folder so that it can be mounted in every mode."""
