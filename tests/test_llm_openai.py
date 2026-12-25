@@ -225,3 +225,19 @@ def test_runner_names_itself_and_no_key_means_no_header(kit):
     runner.open(ROLES["planner"], box(kit.ws, kit.log, "planner"), lambda kind, data: None).send("Plan.")
     assert (runner.name, runner.model) == ("local", "m")
     assert "authorization" not in endpoint.requests[0].headers
+
+
+def test_a_sandbox_fault_ends_the_turn_without_asking_the_model_again(kit):
+    from tamirhane.envs import EnvError
+
+    def no_sandbox(*args, **kwargs):
+        raise EnvError("prepare for toy failed: no network")
+
+    kit.ws.rt.runner.run = no_sandbox
+    endpoint = Endpoint(reply("Running the tests.", [call("c1", "run_tests", {}), call("c2", "read_file", {"path": "app/settings.txt"})]),
+                        reply(None, [call("c3", "give_up", {"reason": "the tools are broken"})]))
+    result = kit.session(endpoint, "coder").send("Fix it.")
+    assert (result.stop, result.submission) == ("fault", None)
+    assert len(endpoint.requests) == 1  # the second answer was never asked for
+    results = kit.events("tool_result")
+    assert [r["tool"] for r in results] == ["run_tests", "read_file"] and not any(r["ok"] for r in results)

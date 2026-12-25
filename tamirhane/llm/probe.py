@@ -48,6 +48,7 @@ class _ProbeBox:
     def __init__(self, code: str, log):
         self.code, self.log = code, log
         self.submission: dict | None = None
+        self.fault: str | None = None
 
     def specs(self) -> list[ToolSpec]:
         return list(_SPECS)

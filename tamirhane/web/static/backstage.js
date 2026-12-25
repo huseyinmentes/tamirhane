@@ -138,6 +138,7 @@ class Stream {
       if (data.stop === "submitted") this.put(row(event, this.start, ["turn-end"], `Teslim etti.${used}`));
       else if (data.stop === "gave_up") this.put(row(event, this.start, ["turn-end", "trouble"], `İşi bıraktığını söyledi.${used}`));
       else if (data.stop === "disputed") this.put(row(event, this.start, ["turn-end"], `Teste itiraz etti. Testi kendisi değiştiremez; test yazarı yeniden bakacak.${used}`));
+      else if (data.stop === "fault") this.put(row(event, this.start, ["turn-end", "trouble"], `Durduruldu: kum havuzu çalışmadı. Bu, ajanın değil kurulumun arızasıdır; iş sonuç sayılmaz.${used}`, data.error ? ` ${clip(data.error, 300)}` : ""));
       else this.put(row(event, this.start, ["turn-end", "trouble"], `Teslim etmeden durdu: ${STOP[data.stop] || data.stop}.${used}`, data.error ? ` ${clip(data.error, 200)}` : ""));
     } else if (kind === "gate" && data.stage === "repro") {
       const ok = data.check.status === "pass";

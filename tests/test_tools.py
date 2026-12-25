@@ -1,5 +1,6 @@
 import pytest
 
+from tamirhane.envs import EnvError
 from tamirhane.policy import Policy
 from tamirhane.roles import ROLES
 from tamirhane.tools import TOOLS, ToolBox
@@ -131,3 +132,36 @@ def test_handing_in_again_is_never_taken_for_a_loop(ws, log):
     tools = box(ws, log)
     for _ in range(4):
         assert tools.call("submit_fix", {"summary": "done"}) == "received; your turn ends here"
+
+
+def broken_sandbox(ws, error):
+    def run(*args, **kwargs):
+        raise error
+
+    ws.rt.runner.run = run
+
+
+def test_a_sandbox_that_cannot_run_is_a_fault_of_the_job_not_news_for_the_model_to_work_around(ws, log):
+    broken_sandbox(ws, EnvError("prepare for toy failed (exit code 1): Permission denied: '/env/include'"))
+    tools = box(ws, log)
+    result = tools.call("run_tests", {})
+    assert tools.fault == "EnvError: prepare for toy failed (exit code 1): Permission denied: '/env/include'"
+    assert result.startswith("error: ") and "not a fault of your work" in result
+    assert log[-1][1]["ok"] is False
+
+
+def test_after_a_fault_nothing_else_is_run(ws, log):
+    broken_sandbox(ws, EnvError("no network"))
+    tools = box(ws, log)
+    tools.call("run_tests", {})
+    before = len(log)
+    result = tools.call("write_file", {"path": "app/settings.txt", "content": "greeting=hello\n"})
+    assert result.startswith("denied: ") and "greeting=helo" in (ws.tree.path / "app/settings.txt").read_text()
+    assert [kind for kind, _ in log[before:]] == ["tool_call", "hook", "tool_result"]
+    assert log[before + 1][1]["allowed"] is False
+
+
+def test_an_ordinary_tool_error_is_no_fault(ws, log):
+    tools = box(ws, log)
+    assert tools.call("read_file", {"path": "no/such/file.txt"}).startswith("error: ")
+    assert tools.fault is None

@@ -335,3 +335,16 @@ def test_data_volume_needs_an_engine_that_can_mount_a_part_of_it(version, volume
     assert verdict["ok"] is ok and verdict["version"] == version
     if not ok:
         assert "26" in verdict["error"] and version in verdict["error"]
+
+
+def test_every_way_a_role_can_stop_has_words_in_the_interface():
+    """labels.js names the stops the control room shows; a stop without words would appear as a bare code."""
+    import re
+
+    from tamirhane.llm.base import STOPS
+    from tamirhane.web.app import STATIC
+
+    labels = (STATIC / "labels.js").read_text(encoding="utf-8")
+    block = re.search(r"export const STOP = \{(.*?)\};", labels, re.S).group(1)
+    named = set(re.findall(r"(\w+):", block))
+    assert set(STOPS) - {"submitted"} <= named

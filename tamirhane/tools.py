@@ -13,7 +13,9 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from tamirhane.envs import EnvError
 from tamirhane.policy import Decision
+from tamirhane.sandbox import SandboxError
 from tamirhane.workspace import Workspace, WorkspaceError, clip
 
 LOGGED_CHARS = 4_000  # most text kept per argument or result in the event log
@@ -133,6 +135,10 @@ def _for_log(value: object) -> object:
     return value
 
 
+BROKEN = ("the sandbox could not do its work. That is a fault of this installation and not a fault of your work, "
+          "and you cannot repair it from here. Nothing more is run in this job; end your turn.")
+
+
 class ToolBox:
     """One role's tools on one workspace."""
 
@@ -141,6 +147,7 @@ class ToolBox:
         self.policy = policy
         self.log = log
         self.submission: dict | None = None  # the terminal tool the role called, with its arguments
+        self.fault: str | None = None  # set when the sandbox itself failed under a call: the job stops, the run is no result
         self._last_call: tuple[str, int] = ("", 0)  # the latest call and how many times in a row it has come
 
     def specs(self) -> list[ToolSpec]:
@@ -173,6 +180,8 @@ class ToolBox:
         decision = self.policy.check(name, args if isinstance(args, dict) else {})
         if decision.allowed and not spec.terminal and (stuck := self._in_a_loop(name, args)):
             decision = Decision(False, stuck)
+        if decision.allowed and not spec.terminal and self.fault:
+            decision = Decision(False, BROKEN)
         self.log("hook", {"tool": name, "allowed": decision.allowed, "reason": decision.reason})
         if not decision.allowed:
             return False, f"denied: {decision.reason}"
@@ -184,5 +193,8 @@ class ToolBox:
             return True, getattr(self.workspace, name)(**cleaned)
         except WorkspaceError as exc:
             return False, f"error: {exc}"
+        except (SandboxError, EnvError) as exc:  # Docker or the prepared environment failed: no model can work around that
+            self.fault = f"{type(exc).__name__}: {exc}"
+            return False, f"error: {BROKEN}"
         except Exception as exc:  # a tool must never take the job down with it
             return False, f"error: the tool failed ({type(exc).__name__}: {exc})"

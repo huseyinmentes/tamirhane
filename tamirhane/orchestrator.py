@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from tamirhane.envs import EnvError
 from tamirhane.llm.base import Runner, Session, SessionResult, Usage
@@ -71,6 +71,7 @@ class _Run:
     tree: Tree
     workspace: Workspace
     sessions: dict[str, Session] = field(default_factory=dict)
+    toolboxes: dict[str, ToolBox] = field(default_factory=dict)
     usage: dict[str, Usage] = field(default_factory=dict)
     plan: str = ""
     test_patch: str | None = None
@@ -153,11 +154,16 @@ class Orchestrator:
                 self.store.add(run.job.id, role_id, kind, data)
 
             policy = Policy(run.workspace, role, protected=run.test_files if role_id == "coder" else ())
-            run.sessions[role_id] = self.runner_for(role_id).open(role, ToolBox(run.workspace, policy, log), log)
+            run.toolboxes[role_id] = ToolBox(run.workspace, policy, log)
+            run.sessions[role_id] = self.runner_for(role_id).open(role, run.toolboxes[role_id], log)
         result = run.sessions[role_id].send(message)
+        if fault := run.toolboxes[role_id].fault:  # whatever the role went on to say or hand in after that
+            result = replace(result, stop="fault", submission=None, error=fault)
         run.usage.setdefault(role_id, Usage()).add(result.usage)
         self.store.add(run.job.id, role_id, "result", {"stop": result.stop, "submission": result.submission, "error": result.error,
                                                        "usage": asdict(result.usage)})
+        if result.stop == "fault":
+            raise Stuck(f"Altyapı hatası: {result.error}", "infra")
         return result
 
     def _send(self, run: _Run, role_id: str, message: str) -> dict:

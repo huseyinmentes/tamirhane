@@ -15,7 +15,7 @@ from typing import Protocol
 from tamirhane.roles import RoleSpec
 from tamirhane.tools import ToolBox
 
-STOPS = ("submitted", "gave_up", "disputed", "max_turns", "no_tool", "error")
+STOPS = ("submitted", "gave_up", "disputed", "max_turns", "no_tool", "error", "fault")
 
 OnEvent = Callable[[str, dict], None]
 
@@ -58,7 +58,10 @@ class Runner(Protocol):
 
 
 def handed_in(role: RoleSpec, toolbox: ToolBox) -> str | None:
-    """"submitted", "disputed" or "gave_up" once the role has called a terminal tool, else None."""
+    """Why the role's turn is over, once it is: "submitted", "disputed" or "gave_up" after a terminal tool,
+    "fault" when the sandbox failed under one of its calls. None while the role may go on."""
+    if toolbox.fault:
+        return "fault"
     if toolbox.submission is None:
         return None
     tool = toolbox.submission["tool"]

@@ -69,3 +69,9 @@ def test_objection_to_a_test_is_told_in_two_lines():
         "[Sistem] itiraz üzerine test yazarı testi değiştirdi: Right, corrected."
     assert line("system", "dispute", {"objection": "x", "verdict": "kept", "answer": "The report says hallo."}) == \
         "[Sistem] itiraz üzerine test yazarı testi olduğu gibi bıraktı: The report says hallo."
+
+
+def test_a_sandbox_fault_is_named_as_one():
+    fault = "EnvError: prepare for loguru failed (exit code 1): Permission denied: '/env/include'"
+    assert line("test_author", "result", {"stop": "fault", "submission": None, "error": fault, "usage": {}}) == \
+        f"[Test yazarı] durduruldu, kum havuzu çalışmadı: {fault}"

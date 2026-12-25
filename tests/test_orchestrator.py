@@ -481,6 +481,38 @@ def test_broken_infrastructure_leaves_the_job_stuck_with_the_reason(kit, monkeyp
     assert out.fault == "infra"
 
 
+RUN_TESTS = {"tool": "run_tests", "args": {}}
+
+
+def sandbox_breaks_under_the_agents(kit, error):
+    """The gate's own runs go on working: only what an agent runs through its tools fails."""
+    real = kit.runner.run
+
+    def run(recipe, tree, base_commit, *, label="run", **kwargs):
+        if label == "agent-tests":
+            raise error
+        return real(recipe, tree, base_commit, label=label, **kwargs)
+
+    kit.runner.run = run
+
+
+@pytest.mark.parametrize("role, steps", [
+    ("test_author", [NEW_TEST, RUN_TESTS, GIVE_UP]),  # what a model does when its tools stop working
+    ("test_author", [NEW_TEST, RUN_TESTS, SUBMIT_TEST]),
+    ("coder", [FIX, RUN_TESTS, SUBMIT_FIX]),
+])
+def test_sandbox_that_breaks_under_an_agent_is_a_fault_and_no_result(kit, role, steps):
+    from tamirhane.envs import EnvError
+
+    sandbox_breaks_under_the_agents(kit, EnvError("prepare for toy failed (exit code 1): Permission denied: '/env/include'"))
+    out = kit.run(script(**{role: steps}))
+    assert (out.state, out.fault) == ("stuck", "infra")
+    assert out.detail.startswith("Altyapı hatası: EnvError: prepare for toy failed")
+    assert kit.events("result", role)[-1].data["stop"] == "fault"
+    last_call = kit.events("tool_call", role)[-1].data
+    assert last_call["tool"] == "run_tests"  # the role's turn ended there: nothing after the fault was run
+
+
 def test_bug_in_tamirhane_itself_is_not_swallowed_but_the_job_is_marked(kit):
     job = kit.store.create_job(title="t", recipe="toy", base_commit=kit.toy.base, statement=STATEMENT)
 
