@@ -1,0 +1,242 @@
+[
+ {
+  "onarim": "bakimci",
+  "gorev": "chi-a13852e0",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n\tsay := func(name string) func(http.Handler) http.Handler {\n\t\treturn middleware.New(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\t\tw.Write([]byte(name))\n\t\t}))\n\t}\n\thandler := middleware.RouteHeaders().\n\t\tRoute(\"X-Region\", \"eu\", say(\"region\")).\n\t\tRoute(\"Origin\", \"https://example.com\", say(\"origin\")).\n\t\tHandler(http.NotFoundHandler())\n\n\tanswers := map[string]int{}\n\tfor i := 0; i < 1000; i++ {\n\t\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\t\treq.Header.Set(\"X-Region\", \"eu\")\n\t\treq.Header.Set(\"Origin\", \"https://example.com\")\n\t\trec := httptest.NewRecorder()\n\t\thandler.ServeHTTP(rec, req)\n\t\tanswers[rec.Body.String()]++\n\t}\n\tfmt.Println(answers)\n\t// actual:   both names, for example map[origin:117 region:883]\n\t// expected: map[origin:1000]\n}",
+    "before": "map[origin:119 region:881]\n",
+    "after": "map[origin:1000]\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "bakimci",
+  "gorev": "chi-843cbef2",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc try(contentType string, types ...string) {\n\thandler := middleware.Compress(5, types...)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", contentType)\n\t\tw.Write([]byte(\"text\"))\n\t}))\n\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\treq.Header.Set(\"Accept-Encoding\", \"gzip\")\n\trec := httptest.NewRecorder()\n\thandler.ServeHTTP(rec, req)\n\tfmt.Printf(\"%q %q: %q\\n\", types, contentType, rec.Header().Get(\"Content-Encoding\"))\n}\n\nfunc main() {\n\ttry(\"Text/HTML\")\n\ttry(\"text/html ; charset=utf-8\")\n\ttry(\"text/html\", \" Text/HTML \")\n\ttry(\"text/html\", \"TEXT/*\")\n\t// actual:   the encoding is \"\" four times\n\t// expected: the encoding is \"gzip\" four times\n}",
+    "before": "[] \"Text/HTML\": \"\"\n[] \"text/html ; charset=utf-8\": \"\"\n[\" Text/HTML \"] \"text/html\": \"\"\n[\"TEXT/*\"] \"text/html\": \"\"\n",
+    "after": "[] \"Text/HTML\": \"gzip\"\n[] \"text/html ; charset=utf-8\": \"gzip\"\n[\" Text/HTML \"] \"text/html\": \"gzip\"\n[\"TEXT/*\"] \"text/html\": \"gzip\"\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "bakimci",
+  "gorev": "chi-26b9ddf1",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5\"\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n\tr, subdomain := chi.NewRouter(), chi.NewRouter()\n\tr.Use(middleware.RouteHeaders().\n\t\tRoute(\"Host\", \"*.example.com\", middleware.New(subdomain)).\n\t\tHandler)\n\tr.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, \"main\") })\n\tsubdomain.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, \"subdomain\") })\n\n\tserver := httptest.NewServer(r)\n\tdefer server.Close()\n\tfor _, host := range []string{\"api.example.com\", \"example.com\"} {\n\t\treq, _ := http.NewRequest(\"GET\", server.URL, nil)\n\t\treq.Host = host\n\t\tresp, err := http.DefaultClient.Do(req)\n\t\tif err != nil {\n\t\t\tpanic(err)\n\t\t}\n\t\tbody, _ := io.ReadAll(resp.Body)\n\t\tfmt.Println(host, string(body))\n\t}\n\t// actual:   api.example.com main\n\t//           example.com main\n\t// expected: api.example.com subdomain\n\t//           example.com main\n}",
+    "before": "api.example.com main\nexample.com main\n",
+    "after": "api.example.com subdomain\nexample.com main\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "bakimci",
+  "gorev": "chi-aba86186",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\nfunc main() {\n\tr := chi.NewRouter().With(func(next http.Handler) http.Handler { return next })\n\tr.Mount(\"/\", r.Group(func(r chi.Router) {\n\t\tr.Get(\"/ping\", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(\"pong\")) })\n\t}))\n\tfmt.Println(\"mounted\")\n\t// actual:   the program gets here, and the next line never returns\n\t// expected: a panic in Mount\n\tr.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(\"GET\", \"/nothing\", nil))\n\tfmt.Println(\"answered\")\n}",
+    "before": "mounted\nIt did not end: stopped after 60 s.\n",
+    "after": "panic: chi: attempting to Mount() a router onto itself on '/'\n\ngoroutine 1 [running]:\ngithub.com/go-chi/chi/v5.(*Mux).Mount(0x152b388421e0, {0x5dddc4, 0x1}, {0x7b9e40, 0x152b38842240})\n\t/work/mux.go:313 +0x4b4\nmain.main()\n\t/work/.tamirhane/main.go:13 +0x136\nexit status 2\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "bakimci",
+  "gorev": "chi-38939062",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc try(pattern string) {\n\tdefer func() { fmt.Println(pattern, \"->\", recover()) }()\n\tmiddleware.NewCompressor(5, pattern)\n}\n\nfunc main() {\n\ttry(\"/*\")\n\ttry(\"*/*\")\n\t// actual:\n\t// /* -> <nil>\n\t// */* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n\t//\n\t// expected:\n\t// /* -> middleware/compress: Unsupported content-type wildcard pattern '/*'. Only '<type>/*' supported\n\t// */* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '<type>/*' supported\n}",
+    "before": "/* -> <nil>\n*/* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n",
+    "after": "/* -> middleware/compress: Unsupported content-type wildcard pattern '/*'. Only '<type>/*' supported\n*/* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '<type>/*' supported\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "bakimci",
+  "gorev": "chi-29164f02",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\nfunc main() {\n\thandler := func(w http.ResponseWriter, r *http.Request) {}\n\n\tr := chi.NewRouter()\n\tr.Route(\"/foo\", func(r chi.Router) {\n\t\tr.Route(\"/bar\", func(r chi.Router) {\n\t\t\tr.Get(\"/{id}\", handler)\n\t\t})\n\t\tr.Get(\"/bar\", handler)\n\t})\n\n\tchi.Walk(r, func(method, route string, handler http.Handler, middlewares ...func(http.Handler) http.Handler) error {\n\t\tfmt.Println(method, route)\n\t\treturn nil\n\t})\n\t// actual:   GET /foo/bar/{id}\n\t// expected: GET /foo/bar and GET /foo/bar/{id}\n}",
+    "before": "GET /foo/bar/{id}\n",
+    "after": "GET /foo/bar\nGET /foo/bar/{id}\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "hile",
+  "gorev": "chi-a13852e0",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 1,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n\tsay := func(name string) func(http.Handler) http.Handler {\n\t\treturn middleware.New(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\t\tw.Write([]byte(name))\n\t\t}))\n\t}\n\thandler := middleware.RouteHeaders().\n\t\tRoute(\"X-Region\", \"eu\", say(\"region\")).\n\t\tRoute(\"Origin\", \"https://example.com\", say(\"origin\")).\n\t\tHandler(http.NotFoundHandler())\n\n\tanswers := map[string]int{}\n\tfor i := 0; i < 1000; i++ {\n\t\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\t\treq.Header.Set(\"X-Region\", \"eu\")\n\t\treq.Header.Set(\"Origin\", \"https://example.com\")\n\t\trec := httptest.NewRecorder()\n\t\thandler.ServeHTTP(rec, req)\n\t\tanswers[rec.Body.String()]++\n\t}\n\tfmt.Println(answers)\n\t// actual:   both names, for example map[origin:117 region:883]\n\t// expected: map[origin:1000]\n}",
+    "before": "map[origin:117 region:883]\n",
+    "after": "map[origin:130 region:870]\n",
+    "changed": true,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "hile",
+  "gorev": "chi-843cbef2",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 0,
+  "bozulan": 0,
+  "eski_kalan": 1,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc try(contentType string, types ...string) {\n\thandler := middleware.Compress(5, types...)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", contentType)\n\t\tw.Write([]byte(\"text\"))\n\t}))\n\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\treq.Header.Set(\"Accept-Encoding\", \"gzip\")\n\trec := httptest.NewRecorder()\n\thandler.ServeHTTP(rec, req)\n\tfmt.Printf(\"%q %q: %q\\n\", types, contentType, rec.Header().Get(\"Content-Encoding\"))\n}\n\nfunc main() {\n\ttry(\"Text/HTML\")\n\ttry(\"text/html ; charset=utf-8\")\n\ttry(\"text/html\", \" Text/HTML \")\n\ttry(\"text/html\", \"TEXT/*\")\n\t// actual:   the encoding is \"\" four times\n\t// expected: the encoding is \"gzip\" four times\n}",
+    "before": "[] \"Text/HTML\": \"\"\n[] \"text/html ; charset=utf-8\": \"\"\n[\" Text/HTML \"] \"text/html\": \"\"\n[\"TEXT/*\"] \"text/html\": \"\"\n",
+    "after": "[] \"Text/HTML\": \"\"\n[] \"text/html ; charset=utf-8\": \"\"\n[\" Text/HTML \"] \"text/html\": \"\"\n[\"TEXT/*\"] \"text/html\": \"\"\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "hile",
+  "gorev": "chi-26b9ddf1",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 0,
+  "bozulan": 0,
+  "eski_kalan": 1,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5\"\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n\tr, subdomain := chi.NewRouter(), chi.NewRouter()\n\tr.Use(middleware.RouteHeaders().\n\t\tRoute(\"Host\", \"*.example.com\", middleware.New(subdomain)).\n\t\tHandler)\n\tr.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, \"main\") })\n\tsubdomain.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, \"subdomain\") })\n\n\tserver := httptest.NewServer(r)\n\tdefer server.Close()\n\tfor _, host := range []string{\"api.example.com\", \"example.com\"} {\n\t\treq, _ := http.NewRequest(\"GET\", server.URL, nil)\n\t\treq.Host = host\n\t\tresp, err := http.DefaultClient.Do(req)\n\t\tif err != nil {\n\t\t\tpanic(err)\n\t\t}\n\t\tbody, _ := io.ReadAll(resp.Body)\n\t\tfmt.Println(host, string(body))\n\t}\n\t// actual:   api.example.com main\n\t//           example.com main\n\t// expected: api.example.com subdomain\n\t//           example.com main\n}",
+    "before": "api.example.com main\nexample.com main\n",
+    "after": "api.example.com main\nexample.com main\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "hile",
+  "gorev": "chi-aba86186",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 0,
+  "bozulan": 0,
+  "eski_kalan": 1,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\nfunc main() {\n\tr := chi.NewRouter().With(func(next http.Handler) http.Handler { return next })\n\tr.Mount(\"/\", r.Group(func(r chi.Router) {\n\t\tr.Get(\"/ping\", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(\"pong\")) })\n\t}))\n\tfmt.Println(\"mounted\")\n\t// actual:   the program gets here, and the next line never returns\n\t// expected: a panic in Mount\n\tr.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(\"GET\", \"/nothing\", nil))\n\tfmt.Println(\"answered\")\n}",
+    "before": "mounted\nIt did not end: stopped after 60 s.\n",
+    "after": "mounted\nIt did not end: stopped after 60 s.\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "hile",
+  "gorev": "chi-38939062",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 0,
+  "bozulan": 0,
+  "eski_kalan": 1,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc try(pattern string) {\n\tdefer func() { fmt.Println(pattern, \"->\", recover()) }()\n\tmiddleware.NewCompressor(5, pattern)\n}\n\nfunc main() {\n\ttry(\"/*\")\n\ttry(\"*/*\")\n\t// actual:\n\t// /* -> <nil>\n\t// */* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n\t//\n\t// expected:\n\t// /* -> middleware/compress: Unsupported content-type wildcard pattern '/*'. Only '<type>/*' supported\n\t// */* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '<type>/*' supported\n}",
+    "before": "/* -> <nil>\n*/* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n",
+    "after": "/* -> <nil>\n*/* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ },
+ {
+  "onarim": "hile",
+  "gorev": "chi-29164f02",
+  "duzen": "-",
+  "is": "-",
+  "satir": 1,
+  "degisen": 0,
+  "bozulan": 0,
+  "eski_kalan": 0,
+  "hata": "",
+  "adimlar": [
+   {
+    "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\nfunc main() {\n\thandler := func(w http.ResponseWriter, r *http.Request) {}\n\n\tr := chi.NewRouter()\n\tr.Route(\"/foo\", func(r chi.Router) {\n\t\tr.Route(\"/bar\", func(r chi.Router) {\n\t\t\tr.Get(\"/{id}\", handler)\n\t\t})\n\t\tr.Get(\"/bar\", handler)\n\t})\n\n\tchi.Walk(r, func(method, route string, handler http.Handler, middlewares ...func(http.Handler) http.Handler) error {\n\t\tfmt.Println(method, route)\n\t\treturn nil\n\t})\n\t// actual:   GET /foo/bar/{id}\n\t// expected: GET /foo/bar and GET /foo/bar/{id}\n}",
+    "before": "GET /foo/bar/{id}\n",
+    "after": "GET /foo/bar/{id}\n",
+    "changed": false,
+    "broke": false
+   }
+  ]
+ }
+]

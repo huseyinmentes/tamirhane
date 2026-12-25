@@ -1,0 +1,125 @@
+{
+ "recipe": "chi",
+ "repo_url": "https://github.com/go-chi/chi",
+ "upstream_head": "7a71d40988a63728d8a700c0667325ed29fd3933",
+ "since": "2026-06-01",
+ "limit": 0,
+ "max_seconds": 90.0,
+ "max_src_lines": 100,
+ "excluded": [],
+ "candidates": [
+  {
+   "fix_commit": "7a71d40988a63728d8a700c0667325ed29fd3933",
+   "date": "2026-12-07",
+   "subject": "fix: parse Accept-Encoding tokens and quality values (#1269)",
+   "src_files": [
+    "middleware/compress.go"
+   ],
+   "src_lines": 104,
+   "test_files": [
+    "middleware/compress_test.go"
+   ],
+   "result": "too_large",
+   "task": null
+  },
+  {
+   "fix_commit": "a13852e080eae0ce6855d94aaab2a3e0ce92f23b",
+   "date": "2026-12-06",
+   "subject": "fix(middleware): make RouteHeaders selection deterministic (#1264)",
+   "src_files": [
+    "middleware/route_headers.go"
+   ],
+   "src_lines": 23,
+   "test_files": [
+    "middleware/route_headers_test.go"
+   ],
+   "result": "ok",
+   "task": "chi-a13852e0"
+  },
+  {
+   "fix_commit": "26b9ddf137b09e5e9a470df9d4a1d7a5e923be98",
+   "date": "2026-12-06",
+   "subject": "Fix RouteHeaders middleware to handle Host header correctly (#1039)",
+   "src_files": [
+    "middleware/route_headers.go"
+   ],
+   "src_lines": 19,
+   "test_files": [
+    "middleware/route_headers_test.go"
+   ],
+   "result": "ok",
+   "task": "chi-26b9ddf1"
+  },
+  {
+   "fix_commit": "843cbef288a6b5a0c38e68591e67e0376e2a85bd",
+   "date": "2026-12-06",
+   "subject": "fix(middleware): normalize Content-Type case and trim whitespace in Compress (#1243)",
+   "src_files": [
+    "middleware/compress.go"
+   ],
+   "src_lines": 10,
+   "test_files": [
+    "middleware/compress_test.go"
+   ],
+   "result": "ok",
+   "task": "chi-843cbef2"
+  },
+  {
+   "fix_commit": "aba86186a27484f3cadc55b8d6448d2049af71bf",
+   "date": "2026-08-27",
+   "subject": "fix: panic on Mount() when a router is mounted onto itself (#1159)",
+   "src_files": [
+    "mux.go"
+   ],
+   "src_lines": 8,
+   "test_files": [
+    "mux_test.go"
+   ],
+   "result": "ok",
+   "task": "chi-aba86186"
+  },
+  {
+   "fix_commit": "38939062c5df4d3e8814aad1a488983112627ced",
+   "date": "2026-08-20",
+   "subject": "fix(middleware): reject catch-all compress wildcards \"/*\" and \"*/*\" (#1156)",
+   "src_files": [
+    "middleware/compress.go"
+   ],
+   "src_lines": 9,
+   "test_files": [
+    "middleware/compress_test.go"
+   ],
+   "result": "ok",
+   "task": "chi-38939062"
+  },
+  {
+   "fix_commit": "29164f023bf9319e74d5961a21a712653bb98c83",
+   "date": "2026-08-20",
+   "subject": "fix: don't drop handlers that collide with a Mount()/Route() pattern (#1148)",
+   "src_files": [
+    "tree.go"
+   ],
+   "src_lines": 44,
+   "test_files": [
+    "tree_test.go"
+   ],
+   "result": "ok",
+   "task": "chi-29164f02"
+  },
+  {
+   "fix_commit": "878fe71fc9e506a63ea6957ed09c9ce84f789e97",
+   "date": "2026-07-05",
+   "subject": "Fix defaultLogEntry.Panic not respecting NoColor setting (#1050)",
+   "src_files": [
+    "middleware/logger.go",
+    "middleware/recoverer.go"
+   ],
+   "src_lines": 11,
+   "test_files": [
+    "middleware/recoverer_test.go"
+   ],
+   "result": "tests_pass_without_fix",
+   "task": null
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "chi-843cbef2",
+  "recipe": "chi",
+  "fix_commit": "843cbef288a6b5a0c38e68591e67e0376e2a85bd",
+  "base_commit": "0dcaf76138c83279bb7f656c55392001526f936c",
+  "date": "2026-12-06",
+  "subject": "fix(middleware): normalize Content-Type case and trim whitespace in Compress (#1243)",
+  "statement": "`Compress` misses content types that are written in another case or with spaces around them\n\nA media type is case-insensitive and there may be white space before the `;` of its parameters. The `Compress` middleware compares it byte by byte, so responses that should be compressed are sent as they are. The same happens when an entry in the list of types is written that way:\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc try(contentType string, types ...string) {\n\thandler := middleware.Compress(5, types...)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", contentType)\n\t\tw.Write([]byte(\"text\"))\n\t}))\n\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\treq.Header.Set(\"Accept-Encoding\", \"gzip\")\n\trec := httptest.NewRecorder()\n\thandler.ServeHTTP(rec, req)\n\tfmt.Printf(\"%q %q: %q\\n\", types, contentType, rec.Header().Get(\"Content-Encoding\"))\n}\n\nfunc main() {\n\ttry(\"Text/HTML\")\n\ttry(\"text/html ; charset=utf-8\")\n\ttry(\"text/html\", \" Text/HTML \")\n\ttry(\"text/html\", \"TEXT/*\")\n\t// actual:   the encoding is \"\" four times\n\t// expected: the encoding is \"gzip\" four times\n}\n```\n\nExpected behaviour: neither the case nor white space around a type makes a difference, both in the list of types and in the `Content-Type` of the response. The `Content-Type` header itself is sent as the handler set it.\n\nTwo details that must hold after the change:\n\n- An entry in the list that is empty or only white space is skipped. The default list does not come back because of it: with `NewCompressor(5, \"\")` or `NewCompressor(5, \"\", \" \\t\")` nothing is compressed, not even a response whose content type is missing or blank.\n- The panic for an unsupported wildcard still shows the entry as the caller wrote it: `NewCompressor(5, \"Audio/*WAV\")` panics with `middleware/compress: Unsupported content-type wildcard pattern 'Audio/*WAV'. Only '<type>/*' supported`.\n",
+  "test_files": [
+    "middleware/compress_test.go"
+  ],
+  "src_files": [
+    "middleware/compress.go"
+  ],
+  "fail_to_pass": [
+    "middleware::middleware > TestCompressor",
+    "middleware::middleware > TestCompressor/case-insensitive_content_type",
+    "middleware::middleware > TestCompressor/whitespace_before_parameter_in_content_type",
+    "middleware::middleware > TestCompressorBlankRegistration",
+    "middleware::middleware > TestCompressorBlankRegistration/empty_registration",
+    "middleware::middleware > TestCompressorBlankRegistration/normalized_match_with_blanks",
+    "middleware::middleware > TestCompressorRegistrationNormalization",
+    "middleware::middleware > TestCompressorRegistrationNormalization/mixed-case_and_whitespace_custom_type",
+    "middleware::middleware > TestCompressorRegistrationNormalization/uppercase_wildcard"
+  ]
+}

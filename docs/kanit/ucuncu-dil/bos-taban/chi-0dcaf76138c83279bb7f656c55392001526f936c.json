@@ -1,0 +1,11 @@
+{
+ "status": "completed",
+ "results": {
+  ".::... > TestMain": "fail",
+  ".::v5 > TestMain": "fail"
+ },
+ "exit_code": 1,
+ "duration_s": 3.88,
+ "log_tail": "FAIL .\nFAIL ./...\n\n=== Failed\n=== FAIL: ./...  (0.00s)\nFAIL\t./... [setup failed]\n\n=== FAIL: .  (0.00s)\nFAIL\tgithub.com/go-chi/chi/v5 [setup failed]\n\n=== Errors\nopen /env/cache/f9/f98b1ccd30542077751d9196bb96f277fb35414a8c817fd0f86fc5310544a882-d: read-only file system\n\npattern ./...: open /env/cache/20/209dbef591c16cc52989d852f1ca546edfb416b01736bf225005bf2b9633bab4-d: read-only file system\n\n\nDONE 0 tests, 2 failures, 2 errors in 0.000s\n",
+ "run_dir": "<veri>/runs/20261225-152812-baseline-7ea745cf"
+}

@@ -32,14 +32,14 @@ Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score
 - `tamirhane/` ürün kodu. Her modül tek iş yapar; modülün başındaki açıklama ne yaptığını söyler.
   - `gate.py` kanıt kapısı, `patches.py` yama okuma, `tree.py` depo kopyaları, `sandbox.py` ve `testrun.py` kum havuzu.
   - `orchestrator.py` iş akışı, `roles.py` roller ve istemler, `tools.py` araçlar, `policy.py` kurallar, `workspace.py` bir işin dosyaları.
-  - `example.py` hata kaydının kendi örneği; `players/` onu kum havuzunda satır satır koşan iki küçük program (Python ve JavaScript). Karar vermez, kapının parçası değildir.
+  - `example.py` hata kaydının kendi örneği; `players/` onu kum havuzunda satır satır koşan iki küçük program (Python ve JavaScript). Öbür dillerde kayıttaki program, tarifin `[example]` bölümündeki komutla bütün olarak koşar. Karar vermez, kapının parçası değildir.
   - `llm/` model çalıştırıcıları (Claude Agent SDK, OpenAI uyumlu, testler için senaryodan oynayan).
   - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı, `records.py` işlerin dosyaya yazılan kayıtları.
   - `exam.py`, `scorer.py`, `bench.py`, `miner.py` ölçüm; `drill.py` güvenlik denemesi; `mcp_server.py` kapının MCP sunucusu.
-- `tamirhane/recipes/*.toml` depo tarifleri (imaj, hazırlık, test komutu, yol kalıpları, ajanlara notlar).
+- `tamirhane/recipes/*.toml` depo tarifleri (imaj, hazırlık, test komutu, yol kalıpları, ajanlara notlar). Kullanıcının kendi tarifleri `data/tarifler/`, özel depolarının kopyaları `data/depolar/` içinde durur; ikisi de commit edilmez.
 - `tests/` birim testleri, `tests/integration/` Docker isteyen testler.
 - `data/` ölçüm girdileri ve sonuçları (adaylar, görevler, sınav sonuçları, canlı işlerin kayıtları). Komutlarla üretilir; elle yazılan tek şey görev dosyalarındaki hata kaydı metnidir (`statement`).
-- `docs/` tasarım, planlar (`docs/planlar/`) ve kararların dayandığı ham kanıtlar (`docs/kanit/`).
+- `docs/` tasarım, planlar (`docs/planlar/`), kararların dayandığı ham kanıtlar (`docs/kanit/`) ve README'deki ekran görüntüleri (`docs/ekran/`). `docs/kanit/ucuncu-dil/` kendi başına bir veri klasörüdür (Go görevleri); ölçümdeki 20 göreve karışmaz.
 - `var/` yerel veri (klonlar, ortamlar, koşu çıktıları). Commit edilmez.
 
 ## Kurallar

@@ -1,0 +1,18 @@
+{
+  "id": "chi-29164f02",
+  "recipe": "chi",
+  "fix_commit": "29164f023bf9319e74d5961a21a712653bb98c83",
+  "base_commit": "bc02284e9db220c644912320fe1db6bc9b4a087c",
+  "date": "2026-08-20",
+  "subject": "fix: don't drop handlers that collide with a Mount()/Route() pattern (#1148)",
+  "statement": "`Walk` and `Routes` leave out a handler whose pattern is also the pattern of a `Route` or `Mount`\n\nA handler may be registered on the same pattern as a sub-router. Requests reach it, but `chi.Walk` and `Routes()` do not report it, so a list of routes made with them is incomplete:\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\nfunc main() {\n\thandler := func(w http.ResponseWriter, r *http.Request) {}\n\n\tr := chi.NewRouter()\n\tr.Route(\"/foo\", func(r chi.Router) {\n\t\tr.Route(\"/bar\", func(r chi.Router) {\n\t\t\tr.Get(\"/{id}\", handler)\n\t\t})\n\t\tr.Get(\"/bar\", handler)\n\t})\n\n\tchi.Walk(r, func(method, route string, handler http.Handler, middlewares ...func(http.Handler) http.Handler) error {\n\t\tfmt.Println(method, route)\n\t\treturn nil\n\t})\n\t// actual:   GET /foo/bar/{id}\n\t// expected: GET /foo/bar and GET /foo/bar/{id}\n}\n```\n\nExpected behaviour: a handler that was registered is always reported, whatever else sits on its pattern.\n\nWhat `Route` and `Mount` put on the pattern for their own use must stay hidden, as it is today:\n\n- `r.Route(\"/api\", ...)` with nothing else on `/api` gives exactly one entry in `r.Routes()`: the pattern `/api/*` with its `SubRoutes`.\n- With `r.Route(\"/bar\", ...)` and `r.Get(\"/bar\", handler)` on the same router, the entry for `/bar` in `r.Routes()` has no `SubRoutes` and exactly one handler, `GET`. There is no `*` handler next to it.\n- `Walk` keeps reporting the middlewares of `Use`, `With` and `Group` for the routes inside a mounted router.\n",
+  "test_files": [
+    "tree_test.go"
+  ],
+  "src_files": [
+    "tree.go"
+  ],
+  "fail_to_pass": [
+    "v5::v5 > TestWalkRouteWithHandlerAndSubrouter"
+  ]
+}

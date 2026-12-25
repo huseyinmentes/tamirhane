@@ -1,0 +1,20 @@
+{
+  "id": "chi-aba86186",
+  "recipe": "chi",
+  "fix_commit": "aba86186a27484f3cadc55b8d6448d2049af71bf",
+  "base_commit": "735ae2b87f8c733d616e809ae86e0985c1bc3350",
+  "date": "2026-08-27",
+  "subject": "fix: panic on Mount() when a router is mounted onto itself (#1159)",
+  "statement": "A router that is mounted onto itself never answers a request for an unknown path\n\nMounting a router onto itself is a mistake, but chi accepts it without a word. From then on a request for a path that has no route is not answered with 404: the router calls itself through the mount again and again. `With` and `Group` make this easy to do by accident, because the router they return shares its routes with the one they were called on:\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\nfunc main() {\n\tr := chi.NewRouter().With(func(next http.Handler) http.Handler { return next })\n\tr.Mount(\"/\", r.Group(func(r chi.Router) {\n\t\tr.Get(\"/ping\", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(\"pong\")) })\n\t}))\n\tfmt.Println(\"mounted\")\n\t// actual:   the program gets here, and the next line never returns\n\t// expected: a panic in Mount\n\tr.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(\"GET\", \"/nothing\", nil))\n\tfmt.Println(\"answered\")\n}\n```\n\nExpected behaviour: `Mount` panics at once, as it does for its other wrong uses, with a message that says that the router is mounted onto itself and names the pattern. This holds for `r.Mount(\"/\", r)` as well as for a router that `With()` or `Group()` returned for the same router. Mounting another router keeps working.\n",
+  "test_files": [
+    "mux_test.go"
+  ],
+  "src_files": [
+    "mux.go"
+  ],
+  "fail_to_pass": [
+    "v5::v5 > TestMountingSelf",
+    "v5::v5 > TestMountingSelf/direct_self-mount",
+    "v5::v5 > TestMountingSelf/mount_of_inline_mux_sharing_the_same_tree"
+  ]
+}

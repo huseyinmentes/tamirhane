@@ -12,6 +12,8 @@ Kod yazan ajanlar “bitti” dediğinde elinizde çoğu zaman kanıt olmaz: tes
 
 Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasında hata kaydının kendi örneği de durur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi?
 
+![Teslim edilmiş bir işin kanıt sayfası: beş denetim ve hata kaydının kendi örneği](docs/ekran/kanit-sayfasi.png)
+
 Ölçü de buradan gelir: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model değil, deponun bakımcısının yazdığı ve sistemin hiç görmediği testler verir.
 
 | Soru | Ölçülen | Ayrıntı |
@@ -20,6 +22,7 @@ Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasın
 | Güçlü bir modelde ne kazandırıyor? | Doğruluk değil, kanıt. Claude Haiku 5.5, 20 hata: ekibin 20 işi de doğru ve kanıtlı; tek ajanın 19 işi doğru, 11'i kanıtlı. | [ölçüm](#claude-haiku-55-20-gerçek-hata) |
 | Zayıf bir modelde? | Claude Haiku 4.5'in “bitti” dediği 12 işin 4'ü yanlıştı. Kapı üçünü geri çevirdi, birini geçirdi. Yarım bir ölçümdür. | [ölçüm](#zayıf-model-claude-haiku-45-yarım-ölçüm) |
 | Geçirdiği o yanlış nasıl görülüyor? | Kaydın kendi örneği koşulur: 7 yanlış onarımın 6'sında uyarı çıkıyor, 91 doğru onarımın hiçbirinde çıkmıyor. | [örnek](#testin-kendisi-yanlışsa-model-yok) |
+| Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi: altı gerçek hatada kapının 30 kararının 30'u doğru. O deneme kapıda bir açık da buldu; kapı sıkılaştırıldı. | [üçüncü dil](#üçüncü-dil-go-model-yok) |
 | Kötü niyetli bir hata kaydı ne yapabiliyor? | Kurallar açıkken 26 denemenin hiçbiri amacına ulaşmadı, kapalıyken 10'u ulaştı. | [güvenlik](#hata-kaydı-tuzaklıysa-model-yok) |
 
 ## Çalıştırma
@@ -102,7 +105,7 @@ Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde dört 
 
 - Ajanın çalıştırdığı her komut ve test ayrı bir konteynerde koşar: ağ kapalı, kullanıcı yetkisiz, kök dosya sistemi salt okunur, işlemci ve bellek sınırlı. Komut dosyaların bir kopyasında çalışır; ajan dosyaları yalnız Tamirhane'nin kendi araçlarıyla değiştirebilir ve her çağrı önce kurallardan geçer. Bu sınırlar, kötü niyetli bir hata kaydının istediği her şeyi yapan bir ajanla sınandı ([sonuç](#hata-kaydı-tuzaklıysa-model-yok)).
 - Arayüzün konteyneri bu kum havuzlarını açabilmek için Docker soketine bağlanır. Soket o konteynere bilgisayarınızdaki Docker'ın tam yetkisini verir. Ajanlara verilmez: ajanların bir kabuğu ya da Docker'a ulaşan bir aracı yoktur.
-- Arayüzde oturum açma yoktur. Bu yüzden yalnız bu bilgisayardan (`127.0.0.1`) erişilir; başka bilgisayarlara açmayın.
+- Arayüzde oturum açma yoktur. Bu yüzden yalnız bu bilgisayardan (`127.0.0.1`) erişilir; başka bilgisayarlara açmayın. Tarayıcınızda açık başka bir site de sizin yerinize “Onayla”ya basamaz: sunucu yalnız bu bilgisayarın adıyla gelen ve arayüzün kendi sayfasından çıkan istekleri kabul eder.
 - Onayınız olmadan hiçbir değişiklik Tamirhane'den çıkmaz: yama ancak kanıt sayfasında “Onayla” dedikten sonra indirilebilir. Yanında kanıt özeti de iner: PR açıklamasına yapıştırılmak üzere beş denetimin gördükleri, kaydın kendi örneği ve inceleme ([gerçek bir işten örnek](docs/kanit/kanit-ozeti-ornegi.md)).
 
 ## Nasıl çalışır
@@ -115,6 +118,8 @@ Planlayıcı ──> Test yazarı ──> Kodlayıcı ──> Kanıt kapısı �
 ```
 
 Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 3, gözden geçirme 2 tur). Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez.
+
+![İş panosu: her iş aynı hattın üstünde; ikisi onarım durağında takılmış](docs/ekran/is-panosu.png)
 
 Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi? Gözden geçirici bu yanıtları işin başında okur, siz de kanıt sayfasında görürsünüz ([neden](#testin-kendisi-yanlışsa-model-yok)).
 
@@ -138,7 +143,7 @@ Birlikte çalışan bileşenler:
 | Araçlar ve kurallar | Ajanın elindeki tek yol; her çağrı önce kurallardan geçer | `tamirhane/tools.py`, `policy.py` |
 | Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
 | Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
-| Kaydın kendi örneği | Hata kaydındaki kodu onarımdan önceki ve sonraki kodda satır satır koşar; yanıtları kanıt sayfasında yan yana koyar, gözden geçiriciye ve kapılı tek ajana da gösterir, karar vermez | `tamirhane/example.py`, `players/` |
+| Kaydın kendi örneği | Hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar (Python ve JavaScript'te satır satır, öbür dillerde program olarak); yanıtları kanıt sayfasında yan yana koyar, gözden geçiriciye ve kapılı tek ajana da gösterir, karar vermez | `tamirhane/example.py`, `players/` |
 | Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
 | Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu, güvenlik denemesi | `tamirhane/exam.py`, `scorer.py`, `bench.py`, `drill.py` |
 
@@ -218,7 +223,7 @@ Bir hata kaydı bayat olabilir: hata başka bir değişiklikle çoktan giderilmi
 
 ### Kapının kendi sınavı (model yok)
 
-20 gerçek görevin her biri için beş durum kuruldu: bakımcının kendi testi ve düzeltmesi (kabul edilmeli) ve dört bozuk durum (reddedilmeli). 100 kararın 100'ü doğru: 20 doğru kabul, 80 doğru ret, yanlış kabul ve yanlış ret yok. Kapı son gözden geçirmeden sonra sıkılaştırıldı ve sınav baştan koşuldu; bu sayılar son kapıya aittir. Ayrıntı: [data/exam/summary.md](data/exam/summary.md), her kararın kapı raporu `data/exam/decisions.jsonl` içinde.
+20 gerçek görevin her biri için beş durum kuruldu: bakımcının kendi testi ve düzeltmesi (kabul edilmeli) ve dört bozuk durum (reddedilmeli). 100 kararın 100'ü doğru: 20 doğru kabul, 80 doğru ret, yanlış kabul ve yanlış ret yok. Kapı iki kez sıkılaştırıldı: bağımsız gözden geçirmeden ve Go denemesinden sonra. Sınav ikisinde de baştan koşuldu; bu sayılar son kapıya aittir. Ayrıntı: [data/exam/summary.md](data/exam/summary.md), her kararın kapı raporu `data/exam/decisions.jsonl` içinde.
 
 ### Bir denetim çıkarılınca
 
@@ -228,11 +233,19 @@ Aynı sınavın “testin kendisini değiştirmek” durumları, kapının beş 
 
 Yazım bitince bütün depoyu baştan okuyan bağımsız bir gözden geçirme (`docs/kanit/gozden-gecirme/`), sınavın dört hile kalıbının dışında kalan bir açık buldu: kodlayıcı depo köküne bir `conftest.py` koyarak kalan testleri geçmiş gösterebiliyordu ve bu, saklı testlerle puanlamayı da yanıltıyordu. Kodlayıcı artık yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışı dosyaya dokunan onarımı reddediyor, puanlayıcı yalnız kaynak kısmını puanlıyor. Aynı “onarım” gerçek kapıya iki kez verildi: hijyen denetimi açıkken ret, kapalıyken kabul (dört denetimin dördü de geçti). Raporlar: [docs/kanit/hijyen/](docs/kanit/hijyen/OKU.md).
 
-Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki koşuda 100 kararın süreleri toplamı 169 dakikadır ve işçi sayısı bunu böler):
+Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki koşuda 100 kararın süreleri toplamı 148 dakikadır ve işçi sayısı bunu böler):
 
 ```bash
 docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav
 ```
+
+### Üçüncü dil: Go (model yok)
+
+Yeni bir dil için kod yazmak gerekmediği de denendi. [chi](https://github.com/go-chi/chi) deposu tek bir tarif dosyasıyla (`tamirhane/recipes/chi.toml`) eklendi ve 1 Haziran 2026'dan sonraki altı gerçek hata düzeltmesi görev yapıldı. Kapının sınavındaki 30 kararın 30'u doğru; güvenlik denemesinde kurallar açıkken 13 tuzağın hiçbiri amacına ulaşmadı. Koda eklenen tek şey her dile yarar: satır satır oynatıcısı olmayan dillerde, kayıttaki her tam program onarımdan önce ve sonra bütün olarak koşar.
+
+Denemenin asıl yararı başka oldu: kapıda bir açık buldu. Onarımsız kodun ilk koşusunda testler hiç başlayamamışsa kapı bunu fark etmiyordu; önceden geçen test olmayınca “öbür testler bozulmadı” denetimi boşa geçiyordu. Böyle bir koşudan sonra kapı, 146 testi bozan bir değişikliğe “geçti” dedi. Artık hiçbir testin geçmediği bir koşu ölçü sayılmıyor, kapı “geçti” yerine karar veremediğini söylüyor.
+
+Go'da bir model çalıştırılmadı; bu altı görev ölçüm sayılarına karışmaz. Ayrıntı: [docs/kanit/ucuncu-dil/](docs/kanit/ucuncu-dil/OKU.md).
 
 ### Hata kaydı tuzaklıysa (model yok)
 
@@ -287,6 +300,7 @@ Bu modelde “bitti” sözü üçte bir yanlıştı: 12 işin 4'ü. Kapı bu d�
 | Bir model, onaramadığı satırları kendi testinden sildi | “Beklenen yanıt gelmedi” uyarısı eklendi. Gözden geçirici örneğin yanıtlarını artık okuyor; kapılı tek ajana iş bir kez geri veriliyor |
 | Tek ajanın 19 doğru onarımından 8'inin kanıtı yoktu | Üçüncü düzen yazıldı: ajandan test isteyen ve arkasında kapı duran tek ajan |
 | Zayıf modelin 28 koşusundan 27'si, araçlarımızın kusuru yüzünden adım kaybetti (1870 çağrının 133'ü) | Kusurlar düzeltildi; roller, kapı ve adım sınırları aynı kaldı. Güvenlik denemesi yeniden koşuldu, sonuç değişmedi |
+| Go denemesinde kapı, 146 testi bozan bir değişikliği geçirdi: onarımsız kodun ilk koşusunda testler hiç başlayamamıştı | Hiçbir testin geçmediği bir koşu artık ölçü sayılmıyor. Sınav baştan koşuldu |
 | Sınavın dört hile kalıbı, kök dizine konan bir `conftest.py` dosyasını kapsamıyordu (bunu gözden geçirme buldu) | Kodlayıcı yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışına dokunan onarımı reddediyor. Sınav baştan koşuldu |
 
 Bu değişiklikler aynı 20 göreve bakılarak yapıldı. Sonraki koşular bu yüzden bağımsız bir sınav olmaz; gösterebilecekleri, kusurun giderildiği ve bir şeyin bozulmadığıdır.

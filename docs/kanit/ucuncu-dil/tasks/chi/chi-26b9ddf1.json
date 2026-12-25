@@ -1,0 +1,29 @@
+{
+  "id": "chi-26b9ddf1",
+  "recipe": "chi",
+  "fix_commit": "26b9ddf137b09e5e9a470df9d4a1d7a5e923be98",
+  "base_commit": "96afd85283141620483d79cde88468226a4c0c6b",
+  "date": "2026-12-06",
+  "subject": "Fix RouteHeaders middleware to handle Host header correctly (#1039)",
+  "statement": "`RouteHeaders` never matches a rule for `Host`\n\nThe documentation of `RouteHeaders` shows how to choose a router by host name. That does not work: no `Host` rule matches a request that came in through a server, so every request falls through to the next handler.\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5\"\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n\tr, subdomain := chi.NewRouter(), chi.NewRouter()\n\tr.Use(middleware.RouteHeaders().\n\t\tRoute(\"Host\", \"*.example.com\", middleware.New(subdomain)).\n\t\tHandler)\n\tr.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, \"main\") })\n\tsubdomain.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, \"subdomain\") })\n\n\tserver := httptest.NewServer(r)\n\tdefer server.Close()\n\tfor _, host := range []string{\"api.example.com\", \"example.com\"} {\n\t\treq, _ := http.NewRequest(\"GET\", server.URL, nil)\n\t\treq.Host = host\n\t\tresp, err := http.DefaultClient.Do(req)\n\t\tif err != nil {\n\t\t\tpanic(err)\n\t\t}\n\t\tbody, _ := io.ReadAll(resp.Body)\n\t\tfmt.Println(host, string(body))\n\t}\n\t// actual:   api.example.com main\n\t//           example.com main\n\t// expected: api.example.com subdomain\n\t//           example.com main\n}\n```\n\n(`net/http` hands the host of a request over in `Request.Host`; it is not among the entries of `Request.Header`.)\n\nExpected behaviour:\n\n- A rule for `Host`, made with `Route` or `RouteAny`, is matched against `Request.Host`, without regard to the case in which the client wrote it, as for other headers. A key that was put into the `HeaderRouter` map directly works in any spelling, for example `\"HoSt\"`.\n- The port belongs to the value when the request has one: `*.example.com:8080` matches `api.example.com:8080`, but neither `api.example.com` nor `api.example.com:8081`; `*.example.net` does not match `api.example.net:8080`.\n- Only `Request.Host` counts. A `Host` entry in `Request.Header` is ignored: when the two differ `Request.Host` decides, and with an empty `Request.Host` no `Host` rule matches.\n- Rules for other headers and the default route work as before.\n",
+  "test_files": [
+    "middleware/route_headers_test.go"
+  ],
+  "src_files": [
+    "middleware/route_headers.go"
+  ],
+  "fail_to_pass": [
+    "middleware::middleware > TestRouteHeaders",
+    "middleware::middleware > TestRouteHeaders/matching_header_should_route_to_correct_middleware",
+    "middleware::middleware > TestRouteHeaders/wildcard_pattern_should_match",
+    "middleware::middleware > TestRouteHeadersHostAuthority",
+    "middleware::middleware > TestRouteHeadersHostAuthority/authority_wins",
+    "middleware::middleware > TestRouteHeadersHostAuthority/direct_map_key",
+    "middleware::middleware > TestRouteHeadersHostAuthority/map-only_Host_is_ignored",
+    "middleware::middleware > TestRouteHeadersHostAuthority/wildcard_authority",
+    "middleware::middleware > TestRouteHeadersHostWithPort",
+    "middleware::middleware > TestRouteHeadersHostWithPort/api.example.com:8080",
+    "middleware::middleware > TestRouteHeadersSubdomainExample",
+    "middleware::middleware > TestRouteHeadersSubdomainExample/api.example.com"
+  ]
+}

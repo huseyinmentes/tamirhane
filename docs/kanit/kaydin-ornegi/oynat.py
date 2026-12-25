@@ -1,15 +1,17 @@
 """Do the three signs of the report's own example tell a wrong fix from a right one? No model is used.
 
-    python docs/kanit/kaydin-ornegi/oynat.py [görev ...]
+    python docs/kanit/kaydin-ornegi/oynat.py [--data KLASÖR] [görev ...]
 
 Plays the example of every task's bug report with the maintainers' own fix, with the cheat of the gate's exam (it repairs
 nothing and edits the tests until they pass), and with the fixes that agents delivered in the measurement:
 `teslimler/<dogru|yanlis>/<task>--<arm>--<job>.patch`, sorted by the verdict of the hidden tests.
 Writes `sonuc.json` next to itself (only when no task is named). Needs Docker and the prepared recipes.
+
+With `--data` it takes the tasks of another data folder and writes `ornekler.json` there; there are no deliveries then.
 """
 
+import argparse
 import json
-import sys
 from pathlib import Path
 
 from tamirhane.exam import build_cases
@@ -33,11 +35,11 @@ def exam_fix(rt: Runtime, task: Task, kind: str) -> str:
         return tree.diff()
 
 
-def main(wanted: list[str]) -> None:
+def main(data: Path | None, wanted: list[str]) -> None:
     rt = build_runtime()
-    tasks = {task.id: task for task in load_tasks(HERE.parents[2] / "data" / "tasks")}
+    tasks = {task.id: task for task in load_tasks((data or HERE.parents[2] / "data") / "tasks")}
     fixes = [(kind, task.id, "-", "-", exam_fix(rt, task, case)) for kind, case in (("bakimci", "good"), ("hile", "test_tampering")) for task in tasks.values()]
-    for patch in sorted(HERE.glob("teslimler/*/*.patch")):
+    for patch in [] if data else sorted(HERE.glob("teslimler/*/*.patch")):
         fixes.append((patch.parent.name, *patch.stem.split("--"), patch.read_text(encoding="utf-8")))
     rows = []
     for kind, task_id, arm, job, fix in fixes:
@@ -56,8 +58,11 @@ def main(wanted: list[str]) -> None:
               f"çalışan satırı bozulan {sum(row['bozulan'] > 0 for row in of_kind)}, beklenen yerine eski yanıtı veren {sum(row['eski_kalan'] > 0 for row in of_kind)}, "
               f"üçünden biri {sum(not row['degisen'] or row['bozulan'] > 0 or row['eski_kalan'] > 0 for row in of_kind)}, örneği koşamayan {sum(bool(row['hata']) for row in of_kind)}")
     if not wanted:
-        (HERE / "sonuc.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        (data / "ornekler.json" if data else HERE / "sonuc.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    args = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    args.add_argument("--data", type=Path, metavar="KLASÖR")
+    args.add_argument("wanted", nargs="*", metavar="görev")
+    main(**vars(args.parse_args()))

@@ -1,0 +1,22 @@
+{
+  "id": "chi-38939062",
+  "recipe": "chi",
+  "fix_commit": "38939062c5df4d3e8814aad1a488983112627ced",
+  "base_commit": "9b6ddcddb96aa14648702e7eaabef38e14e65157",
+  "date": "2026-08-20",
+  "subject": "fix(middleware): reject catch-all compress wildcards \"/*\" and \"*/*\" (#1156)",
+  "statement": "`NewCompressor(level, \"/*\")` is accepted, but then nothing is compressed\n\n`Compress` and `NewCompressor` take wildcards such as `text/*` and panic for a pattern that they do not support. The pattern `/*` slips through: there is no panic, and no response is ever compressed.\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc try(pattern string) {\n\tdefer func() { fmt.Println(pattern, \"->\", recover()) }()\n\tmiddleware.NewCompressor(5, pattern)\n}\n\nfunc main() {\n\ttry(\"/*\")\n\ttry(\"*/*\")\n\t// actual:\n\t// /* -> <nil>\n\t// */* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '/*' supported\n\t//\n\t// expected:\n\t// /* -> middleware/compress: Unsupported content-type wildcard pattern '/*'. Only '<type>/*' supported\n\t// */* -> middleware/compress: Unsupported content-type wildcard pattern '*/*'. Only '<type>/*' supported\n}\n```\n\nExpected behaviour: a wildcard needs a type in front of it. `/*` and `*/*` are both rejected with a panic; they are not a way to say \"compress everything\", because that would also compress files that are compressed already.\n\nThe message has to change as well: today it ends in `Only '/*' supported`, which recommends the very pattern that does not work. For every unsupported pattern it must end in `Only '<type>/*' supported`, for example:\n\n```\nmiddleware/compress: Unsupported content-type wildcard pattern 'audio/*wav'. Only '<type>/*' supported\n```\n\n`text/*` and plain types such as `text/html` keep working.\n",
+  "test_files": [
+    "middleware/compress_test.go"
+  ],
+  "src_files": [
+    "middleware/compress.go"
+  ],
+  "fail_to_pass": [
+    "middleware::middleware > TestCompressorWildcards",
+    "middleware::middleware > TestCompressorWildcards/catch-all_wildcard_#1",
+    "middleware::middleware > TestCompressorWildcards/catch-all_wildcard_#2",
+    "middleware::middleware > TestCompressorWildcards/invalid_wildcard_#1",
+    "middleware::middleware > TestCompressorWildcards/invalid_wildcard_#2"
+  ]
+}

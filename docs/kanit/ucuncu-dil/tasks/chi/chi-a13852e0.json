@@ -1,0 +1,24 @@
+{
+  "id": "chi-a13852e0",
+  "recipe": "chi",
+  "fix_commit": "a13852e080eae0ce6855d94aaab2a3e0ce92f23b",
+  "base_commit": "c40cd392708d42e39e998c6e0f8272e4bd605bbc",
+  "date": "2026-12-06",
+  "subject": "fix(middleware): make RouteHeaders selection deterministic (#1264)",
+  "statement": "`RouteHeaders` picks a different route from request to request when two headers match\n\nWhen there are rules for more than one header and a request matches rules of two of them, the middleware that answers changes from request to request:\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\n\t\"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n\tsay := func(name string) func(http.Handler) http.Handler {\n\t\treturn middleware.New(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\t\tw.Write([]byte(name))\n\t\t}))\n\t}\n\thandler := middleware.RouteHeaders().\n\t\tRoute(\"X-Region\", \"eu\", say(\"region\")).\n\t\tRoute(\"Origin\", \"https://example.com\", say(\"origin\")).\n\t\tHandler(http.NotFoundHandler())\n\n\tanswers := map[string]int{}\n\tfor i := 0; i < 1000; i++ {\n\t\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\t\treq.Header.Set(\"X-Region\", \"eu\")\n\t\treq.Header.Set(\"Origin\", \"https://example.com\")\n\t\trec := httptest.NewRecorder()\n\t\thandler.ServeHTTP(rec, req)\n\t\tanswers[rec.Body.String()]++\n\t}\n\tfmt.Println(answers)\n\t// actual:   both names, for example map[origin:117 region:883]\n\t// expected: map[origin:1000]\n}\n```\n\nExpected behaviour: the choice is the same for every request and does not depend on the order in which the rules were added.\n\n- Among the header keys that have a matching rule, the lexicographically smallest key wins. Keys are compared as they are stored in the `HeaderRouter` map: `Route` and `RouteAny` store them in lower case; a key that was put into the map directly keeps its spelling, so `X-Region` comes before `origin`, and an empty key comes before both.\n- Within the rules of that key the first one that matches wins, as before. A key without a matching rule is passed over and the next key gets its turn. `Host` takes part in this like any other key.\n- For one request only the middleware of the chosen rule is called, and only once. Calling `Handler` itself calls none.\n- `Handler` keeps following the map: rules that are added, changed or removed after `Handler(next)` was called count from the next request on, and so does the default route.\n",
+  "test_files": [
+    "middleware/route_headers_test.go"
+  ],
+  "src_files": [
+    "middleware/route_headers.go"
+  ],
+  "fail_to_pass": [
+    "middleware::middleware > TestRouteHeadersChangesAfterHandlerBinding",
+    "middleware::middleware > TestRouteHeadersDeterministicPrecedence",
+    "middleware::middleware > TestRouteHeadersDeterministicPrecedence/Host_and_ordinary_header",
+    "middleware::middleware > TestRouteHeadersDeterministicPrecedence/direct_empty_key",
+    "middleware::middleware > TestRouteHeadersDeterministicPrecedence/direct_mixed-case_keys",
+    "middleware::middleware > TestRouteHeadersDeterministicPrecedence/earlier_key_and_first_matching_rule",
+    "middleware::middleware > TestRouteHeadersDeterministicPrecedence/reverse_key_registration"
+  ]
+}
