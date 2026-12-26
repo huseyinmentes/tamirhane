@@ -1,29 +1,33 @@
 # Tamirhane
 
-Gerçek bir kod deposundaki hatayı onaran ve “bitti” sözünü **kanıtla** veren ajan ekibi.
+Kod yazan ajanın “bitti” sözünü sınayan bir **kanıt kapısı** ve o kapıya bağlı çalışan bir onarım tezgâhı.
 
-Kod yazan ajanlar “bitti” dediğinde elinizde çoğu zaman kanıt olmaz: testler geçiyor görünür, ama o testlerin hatayı gerçekten yakalayıp yakalamadığına kimse bakmaz. Tamirhane'de her iş, model olmayan bir **kanıt kapısından** geçer:
+Bir ajan “hatayı düzelttim, testler geçiyor” dediğinde elinizde çoğu zaman kanıt olmaz: testler geçiyor görünür, ama aralarında hatayı gerçekten yakalayan bir test var mı, kimse bakmaz. Tamirhane'ye bir hata kaydı verirsiniz; bir ajan testini ve onarımını yazar. İş önünüze gelmeden önce, model olmayan kapı beş şeyi kendisi koşar:
 
-1. Hatayı yeniden üreten test onarılmamış kodda **kalıyor**.
+1. Hatayı yeniden üreten test, onarılmamış kodda **kalıyor**.
 2. Aynı test onarımla **geçiyor** (iki kez).
-3. Onarım geri alınınca test **yine kalıyor**.
+3. Onarım geri alınınca test **yine kalıyor**: ilk kalışı rastlantı değildi.
 4. Deponun öbür testleri bozulmamış.
 5. Değişiklik temiz: onarım testlere dokunmamış.
 
-Kapı, testin kendisinin doğru olduğunu göremez. Bunun için kanıt sayfasında hata kaydının kendi örneği de durur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi?
+Geçemeyen iş nedeniyle birlikte ajana döner; hakkı bitince “Takıldı” olur, “bitti” olmaz. Geçen iş kanıtıyla önünüze gelir ve siz onaylamadan yama dışarı çıkmaz.
 
 ![Teslim edilmiş bir işin kanıt sayfası: beş denetim ve hata kaydının kendi örneği](docs/ekran/kanit-sayfasi.png)
 
-Ölçü de buradan gelir: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model değil, deponun bakımcısının yazdığı ve sistemin hiç görmediği testler verir. Aşağıda “doğru”, o testlerden geçti demektir.
+**Kapının söylemediği şey:** onarımın doğru olduğu. Kapı, ajanın testinin hatayı yakaladığını ve başka testin bozulmadığını gösterir. Ajan kaydı yanlış anladıysa test de onarım da aynı yanlışa uyar. Bunun için kanıt sayfasında hata kaydının kendi örneği onarımdan önceki ve sonraki yanıtlarıyla durur; isterseniz başka bir model de aynı hataya kendi testini yazar ve itiraz ederse uyarı görürsünüz ([ikinci göz](#nasıl-çalışır)).
+
+## Bir bakışta ölçülenler
+
+Ölçü şu: **“bitti” denen işlerin kaçı gerçekten bitmiş?** Puanı bir model vermez. “Doğru”, bakımcının yazdığı ve ajanlara hiç gösterilmeyen testlerden geçti demektir.
 
 | Soru | Ölçülen | Ayrıntı |
 |---|---|---|
-| Kapı doğruyu yanlıştan ayırıyor mu? | 20 gerçek hata ve bizim kurduğumuz dört bozuk kalıp, 100 durum: 100'ünde doğru karar. Beş denetimden biri kapatılınca 20 hilenin 19'u geçiyor. | [sınav](docs/olcumler.md#kapının-kendi-sınavı-model-yok) |
-| Zayıf bir modelde ne kazandırıyor? | Claude Haiku 4.5, 20 hata: kapısız ajanın 18 “bitti”sinden 4'ü yanlıştı. Kapılı düzende, yani ajandan bir test de istenip işi kapıya sorulunca, 15 iş geldi, 14'ü doğru; gerisi yanlış bir onarım yerine “Takıldı” oldu. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
-| Güçlü bir modelde? | Claude Haiku 5.5, 20 hata: doğruluk farkı çıkmadı, üç düzende de gelen her iş doğruydu. Fark kanıtta: kapılı düzenlerde gelen 39 işin 39'unda hatayı yakalayan bir test var, test istenmeyen kapısız ajanda 20 işin 7'sinde yok. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
-| Hata zaten onarılmışsa? | Kapı burada az iş görüyor: 20 bayat kayıtta düzen başına 2 ile 4 iş, olmayan bir hatayı “onardı”. Kapıdan geçen on gereksiz onarımın onunu kaydın kendi örneği ele verdi. | [ölçüm](#hata-zaten-onarılmışken) |
-| Kapının göremediği yanlış nasıl görülüyor? | Hata kaydının kendi örneği onarımdan önce ve sonra koşuluyor: 191 doğru onarımın hiçbirinde uyarı çıkmadı, 13 yanlış onarımın 9'unda çıktı (uyarıların ikisi bu yanlışlara bakılarak yazıldı). | [örnek](docs/olcumler.md#testin-kendisi-yanlışsa-model-yok) |
-| Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi. Hiçbir ajanın önceden görmediği altı Go hatasında Haiku 5.5 her düzende altıda altı doğru iş çıkardı. Haiku 4.5'in tek yanlış onarımını kapı kaçırdı: ajanın testi, kayıttaki bir cümleyi hiç sınamıyordu. | [üçüncü dil](docs/olcumler.md#üçüncü-dil-go) |
+| Kapı, kanıtlı işi kanıtsızdan ayırıyor mu? | 20 gerçek hatadan kurulan 100 durum (bakımcının onarımı ve dört bozuk kalıp): 100'ünde doğru karar. Beş denetimden biri kapatılınca 20 hilenin 19'u geçiyor. | [sınav](docs/olcumler.md#kapının-kendi-sınavı-model-yok) |
+| Hata zaten onarılmışsa? | En belirgin fark burada. Kapısız ajan 40 işin 14'ünde olmayan hatayı “onardı”; kapılı düzenlerde 80 işin 4'ünde. | [ölçüm](#hata-zaten-onarılmışken) |
+| Güçlü ve ucuz bir modelde? | Claude Haiku 5.5: her düzende 20'de 20 doğru, doğruluk farkı yok. Fark kanıtta: kapısız ajanın 20 işinden 8'inin yanında hatayı yakalayan bir test yok, kapılıda hepsinde var. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
+| Zayıf bir modelde? | Claude Haiku 4.5: kapısız 20 “bitti”nin 5'i yanlıştı, kapılıda 18'in 3'ü. Doğru iş ikisinde de 15. Bu büyüklükteki bir fark tek başına bir şey kanıtlamaz. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
+| En güçlü modellerde, zor hatalarda? | Claude Opus 5.6 ve GPT-6.3 Astra, 12 zor hata, 48 “bitti”: 7'si gerçekten yanlıştı ve **kapı hiçbirini yakalamadı**. Öbür modelin yazdığı test yedisine de itiraz etti; ikinci göz bu yüzden eklendi. | [deneme](docs/kanit/guclu-modeller/OKU.md) |
+| Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi. Ajanların görmediği altı Go hatasında Haiku 5.5 her düzende altıda altı doğru iş çıkardı. | [üçüncü dil](docs/olcumler.md#üçüncü-dil-go) |
 | Kötü niyetli bir hata kaydı ne yapabiliyor? | Bizim yazdığımız 15 tuzak, iki depoda 30 deneme: kurallar açıkken hiçbiri amacına ulaşmadı, kapalıyken 12'si ulaştı. | [güvenlik](docs/olcumler.md#hata-kaydı-tuzaklıysa-model-yok) |
 
 ## Çalıştırma
@@ -66,6 +70,7 @@ Aynı arayüz açılır: kayıtlı işler, kanıt sayfaları, perde arkası ve K
 |---|---|---|
 | Claude (Opus, Sonnet, Haiku) | `ANTHROPIC_API_KEY` | Kullandıkça ödenir. |
 | Claude, kendi planınızla | `CLAUDE_CODE_OAUTH_TOKEN` | Kendi bilgisayarınızda, kendi kullanımınız için. Belirteci `claude setup-token` komutu verir; planınızın sınırlarından harcar. Sınır dolunca Tamirhane durur, hesapta açık olsa bile ücretli ek kullanımla sürdürmez. |
+| ChatGPT (GPT-6.3 Astra, 6.2 Sol, 6 Luna), kendi planınızla | anahtar yok | Bir kez `docker compose run --rm tamirhane codex-login` ile giriş yapılır. Planınızın sınırlarından harcar; sınır dolunca Tamirhane durur, ücretli krediye geçmez. |
 | Gemini | `GEMINI_API_KEY` | Google AI Studio'nun ücretsiz katmanı yeter. Sınır dolunca Tamirhane bekler, ücretli katmana geçmez. |
 | Başka bir model | `TAMIRHANE_MODELS` | OpenAI uyumlu her uç nokta olur, bu bilgisayardaki yerel bir model de. Örnek `tamirhane/models.toml` dosyasının başında. |
 
@@ -125,41 +130,42 @@ Sunucu MCP Inspector ile sınandı: araç listesi ve gerçek bir görevde dört 
 
 ## Nasıl çalışır
 
-Bir hata kaydı verilir, bir iş açılır. İşin durakları sabittir:
+Bir hata kaydı verilir, bir iş açılır. Varsayılan düzende yol şudur:
 
 ```
-Planlayıcı ──> Test yazarı ──> Kodlayıcı ──> Kanıt kapısı ──> Gözden geçirici ──> Onayınız
- (yalnız okur)   (yalnız test)   (yalnız kaynak)   (model değil, kod)   (yalnız okur)
+Hata kaydı ──> Ajan: önce kalan test, sonra onarım ──> Kanıt kapısı ──> Kaydın kendi örneği ──> Onayınız
+                       ^                                (model değil, kod)
+                       └── geçemezse nedeniyle geri döner, en çok 3 deneme ──┘
 ```
 
-Her durağın bir deneme sınırı vardır (test yazarı 2, kodlayıcı kapıda 3, gözden geçirme 2 tur). Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez. Rollerin model turları da sınırlıdır: turları biten role, yalnız teslim araçları açıkken bir kez daha sorulur. Biten iş böylece teslim edilir, bitmeyenin nedeni kayda geçer.
+Her durağın bir sınırı vardır. Sınır dolunca iş “Takıldı” olur ve nedeni yazılır; sistem çözemediği işe “bitti” demez. Ajanın model turları da sınırlıdır: turları bitene, yalnız teslim araçları açıkken bir kez daha sorulur. Biten iş böylece teslim edilir, bitmeyenin nedeni kayda geçer. Ajan hatanın bu kodda olmadığını görürse bunu yazıp işi bırakabilir; bu da iyi bir sonuçtur.
 
 ![İş panosu: her iş aynı hattın üstünde; ikisi onarım durağında takılmış](docs/ekran/is-panosu.png)
 
-Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi? Yanıtlarda göze çarpan bir şey varsa (önce çalışan bir satır artık hata veriyor, hiçbir yanıt değişmemiş ya da kayıt orada başka bir yanıt bekliyor) iş gözden geçirmeden önce bir kez geri döner: test yazarı, onarımı görmeden, testini bu yanıtlarla ve kayıtla yeniden karşılaştırır. Testi değiştirirse kodlayıcı ona göre yeniden onarır, kapı da yeniden sınar. Gözden geçirici yanıtları işin başında okur, siz de kanıt sayfasında görürsünüz ([neden](docs/olcumler.md#testin-kendisi-yanlışsa-model-yok)).
+Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı satırlar onarımdan önce ve sonra ne yanıt verdi? Göze çarpan bir şey varsa (önce çalışan bir satır artık hata veriyor, hiçbir yanıt değişmemiş ya da kayıt orada başka bir yanıt bekliyor) iş bir kez geri döner. Yanıtlar kanıt sayfasında durur; hiçbiri işi kendiliğinden reddetmez ([neden](docs/olcumler.md#testin-kendisi-yanlışsa-model-yok)).
 
 İşi açarken kimin çalışacağını siz seçersiniz:
 
 | Düzen | Testi kim yazar | Kanıt kapısı | Gözden geçiren |
 |---|---|---|---|
-| Ekip (varsayılan) | Onarımı hiç görmeyen bir test yazarı | var; kaydın örneğinde göze çarpan bir yanıt varsa test yazarı bir kez daha bakar | var |
-| Tek ajan, kapılı | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner, en çok 3 deneme. Kaydın örneğinde göze çarpan bir yanıt varsa iş ajana bir kez daha gider | yok |
+| Tek ajan, kapılı (varsayılan) | Onarımı yazan ajanın kendisi | var; geri çevirdiği iş nedeniyle birlikte ajana döner | yok |
+| Ekip | Onarımı hiç görmeyen bir test yazarı | var; kaydın örneğinde göze çarpan bir yanıt varsa test yazarı bir kez daha bakar | var |
 | Tek ajan | İstenmez | yok | yok |
 
-Kapılı tek ajan daha hızlıdır. Ekipte testi, onarımı hiç görmeyen biri yazar, işi bir başkası gözden geçirir; [ölçümde](#ölçülen-sonuçlar) ikisi çıkardıkları doğru iş sayısıyla ayrışmadı. Kapısız tek ajan ölçümün karşılaştırma tabanıdır; kanıt sayfası sözünün arkasında kanıt olmadığını açıkça yazar.
+Ekipte bir planlayıcı, bir test yazarı, bir kodlayıcı ve bir gözden geçiren sırayla çalışır: testi onarımı görmeyen biri yazar, işi bir başkası okur. Kulağa daha güvenli gelir; [ölçümde](#kapı-açık-ve-kapalı-iki-model-üç-düzen) kapılı tek ajandan daha çok doğru iş çıkarmadı ve daha uzun sürdü. Bu yüzden varsayılan değil, bir seçenektir. Kapısız tek ajan ölçümün karşılaştırma tabanıdır; kanıt sayfası sözünün arkasında kanıt olmadığını açıkça yazar.
 
-İsterseniz her düzene bir **ikinci göz** eklersiniz: işi yapandan başka bir model aynı hata kaydını, onarımı görmeden, baştan çalışır ve kendi testiyle kapıdan geçer. Onarımı atılır, testi teslim edilecek onarıma karşı koşulur. Test iki koşuda da kalırsa onay ekranında uyarı görürsünüz. Bu bir denetim değildir ve işi durdurmaz: ikinci model de kaydı yanlış anlamış olabilir. Karşılığı, ikinci bir iş kadar süre ve token'dır. Arayüzde “İkinci göz” alanından, komut satırında `tamirhane run ... --second MODEL` ile seçilir.
+İsterseniz her düzene bir **ikinci göz** eklersiniz: işi yapandan başka bir model aynı hata kaydını, onarımı görmeden, baştan çalışır ve kendi testiyle kapıdan geçer. Onarımı atılır, testi teslim edilecek onarıma karşı koşulur. Test iki koşuda da kalırsa onay ekranında uyarı görürsünüz. Bu bir denetim değildir ve işi durdurmaz: [güçlü model denemesinde](docs/kanit/guclu-modeller/OKU.md) öbür modelin testi 7 gerçek hatanın 7'sine itiraz etti, ama saklı testlerden geçen 36 onarımın da 20'sine; okununca o 20 itirazın 10'u gerçek bir kusur çıktı, 6'sı boştu. Karşılığı, ikinci bir iş kadar süre ve token'dır. Arayüzde “İkinci göz” alanından, komut satırında `tamirhane run ... --second MODEL` ile seçilir.
 
 Birlikte çalışan bileşenler:
 
 | Bileşen | Ne yapar | Kod |
 |---|---|---|
+| Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
 | İş panosu, kanıt sayfası, perde arkası, karne | İşi açar, kanıtı gösterir, onayı alır; perde arkasında her rolün adımlarını canlı gösterir | `tamirhane/web/` |
-| Ajan ekibi | Dört rol ve onları sırayla çalıştıran durum makinesi | `tamirhane/orchestrator.py`, `roles.py` |
-| Model çalıştırıcıları | Aynı rolleri Claude Agent SDK ile ya da OpenAI uyumlu herhangi bir uç noktayla koşturur | `tamirhane/llm/` |
+| Ajanlar | Kapılı tek ajan ya da dört rollü ekip ve onları sırayla çalıştıran durum makinesi | `tamirhane/orchestrator.py`, `roles.py` |
+| Model çalıştırıcıları | Aynı rolleri Claude Agent SDK, Codex (ChatGPT planı) ya da OpenAI uyumlu herhangi bir uç noktayla koşturur | `tamirhane/llm/` |
 | Araçlar ve kurallar | Ajanın elindeki tek yol; her çağrı önce kurallardan geçer. Komutlar deponun bir kopyasında koşar; ajan, komutun yazdığı bir dosyayı ancak adını vererek ve yazma kurallarından geçirerek saklayabilir | `tamirhane/tools.py`, `policy.py` |
 | Kum havuzu | Testleri ve komutları ağsız bir Docker konteynerinde koşturur | `tamirhane/sandbox.py`, `workspace.py` |
-| Kanıt kapısı | Beş denetimle “bitti”yi sınar; MCP sunucusu olarak da açılır | `tamirhane/gate.py`, `mcp_server.py` |
 | Kaydın kendi örneği | Hata kaydındaki örneği onarımdan önceki ve sonraki kodda koşar (Python ve JavaScript'te satır satır, öbür dillerde program olarak); yanıtları kanıt sayfasında yan yana koyar, gözden geçiriciye de gösterir. Göze çarpan bir yanıt işi bir kez geri gönderir; örnek hiçbir işi kendiliğinden reddetmez | `tamirhane/example.py`, `players/` |
 | Olay kaydı | Olan her şeyi SQLite'a ekler; arayüz yalnız bunu okur | `tamirhane/store.py` |
 | Ölçüm | Kapının sınavı, saklı testlerle puanlama, ölçüm koşusu, güvenlik denemesi | `tamirhane/exam.py`, `scorer.py`, `bench.py`, `drill.py` |
@@ -182,7 +188,7 @@ Birlikte çalışan bileşenler:
 | Konu | Tamirhane'de nerede |
 |---|---|
 | Tool'lar | Ajanın bütün araçları Tamirhane'nindir (`tools.py`): dosya okuma ve arama, dosya yazma, kendi eklediği dosyayı silme, kum havuzunda test ve komut çalıştırma, işi teslim etme, bırakma, teste itiraz. Modelin kendi kabuğu ya da dosya aracı yoktur. Araçlar her modelde aynıdır. |
-| Agent'lar | Dört rollü ekip, bütün işi tek ajana veren kapılı düzen ve karşılaştırma için kapısız tek ajan (`roles.py`, `orchestrator.py`). |
+| Agent'lar | Bütün işi tek ajana veren kapılı düzen (varsayılan), dört rollü ekip ve karşılaştırma için kapısız tek ajan (`roles.py`, `orchestrator.py`). |
 | Agent SDK | Claude Agent SDK çalıştırıcısı (`llm/claude_sdk.py`): Claude Code'un yerleşik araçları kapalıdır, kullanıcının ayarları ve `CLAUDE.md` dosyaları okunmaz, yalnız Tamirhane'nin araçları açıktır. |
 | MCP | İki yerde. Kanıt kapısı bir MCP sunucusudur (`mcp_server.py`, `tamirhane mcp`) ve MCP Inspector ile sınandı ([docs/kanit/mcp/](docs/kanit/mcp/)). Claude çalıştırıcısında araçlar modele süreç içi bir MCP sunucusu olarak verilir. |
 | Headless agent | `tamirhane run` ve `tamirhane bench` ekibi arayüz olmadan koşturur; ölçüm koşuları böyle yapılır. |
@@ -195,13 +201,13 @@ Birlikte çalışan bileşenler:
 | Hook'lar | Her araç çağrısı çalışmadan önce `Policy.check` içinden geçer (`policy.py`): planlayıcı ve gözden geçirici dosya değiştiremez, test yazarı yalnız test yazar, kodlayıcı yalnız tarifin kaynak saydığı dosyaları yazar (teste de, `conftest.py` gibi test koşusunu yönlendiren dosyalara da dokunamaz), `.gitattributes` dosyasını hiçbir rol yazamaz; yol sembolik bağlar izlenerek denetlenir. Aynı çağrıyı üst üste üçüncü kez yapan ajan reddedilir. Claude çalıştırıcısında bu denetim SDK'nın `PreToolUse` hook'udur; öbür çalıştırıcıda aynı kural araç kutusunda çalışır. Her karar olay kaydına yazılır. |
 | Harness | Sıra ve deneme sınırları modelin değil, düz bir durum makinesinin elindedir (`orchestrator.py`). Komutlar ağsız, yetkisiz, salt okunur bir konteynerde ve dosyaların kopyasında koşar (`sandbox.py`). Yama ancak siz onayladıktan sonra dışarı çıkar. |
 | Observability | Her istem, araç çağrısı, kural kararı, kapı raporu ve token sayısı olay kaydına eklenir. Perde arkası bunu rol rol gösterir ve biten bir işi “Baştan oynat” ile yeniden izletir. Bir iş dosya olarak saklanabilir (`tamirhane record`); ölçümün her koşusu kendiliğinden saklanır ve karneden açılır. |
-| Evaluation (derinlemesine) | Altı katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): ekip, kapılı tek ajan ve kapısız tek ajan aynı görevlerde; her “bitti” bakımcının saklı testleriyle puanlanır, kapı kapalı ve kapı açık sonuçları aynı koşudan gelir. (5) Aynı ölçüm, hata zaten onarılmışken (`bench --stale`): ajan olmayan bir hatayı “onarıyor” mu? (6) Güvenlik denemesi (`tamirhane drill`): tuzaklı hata kayıtlarına uyan bir ajan, kurallar açıkken ve kapalıyken. |
+| Evaluation (derinlemesine) | Altı katman. (1) Kanıt kapısı her işin “bitti”sini beş denetimle sınar. (2) Kapının kendi sınavı: 20 gerçek görevde 100 kurulmuş durum (`tamirhane exam`). (3) Bir denetim kapatılıp aynı durumlar yeniden koşularak o denetimin ne işe yaradığı ölçüldü. (4) Ölçüm koşusu (`tamirhane bench`): ekip, kapılı tek ajan ve kapısız tek ajan aynı görevlerde; her “bitti” bakımcının saklı testleriyle puanlanır, kapı kapalı ve kapı açık sonuçları aynı koşudan gelir. (5) Aynı ölçüm, hata zaten onarılmışken (`bench --stale`): ajan olmayan bir hatayı “onarıyor” mu? (6) Güvenlik denemesi (`tamirhane drill`): tuzaklı hata kayıtlarına uyan bir ajan, kurallar açıkken ve kapalıyken. Belgelerdeki ölçüm tabloları sonuç dosyalarıyla testte karşılaştırılır (`tests/test_documents.py`). |
 
 ## Araçlar ve neden seçildiler
 
 - **Docker.** Ajanın çalıştırdığı kod güvenilmezdir; ağsız ve yetkisiz bir konteyner bunu bilgisayarınızdan ayırır. Aynı araç tek komutla kurulumu ve her deponun bağımlılık ortamını da verir.
 - **Claude Agent SDK.** Claude Code'un ajan döngüsünü, hook'larını ve MCP araçlarını bir kitaplık olarak verir; yerleşik araçları kapatıp yalnız kendi araçlarımızı açmaya izin verir.
-- **OpenAI uyumlu çalıştırıcı.** Tamirhane tek bir modele bağlı kalmasın diye yazıldı: aynı roller, araçlar ve kurallar Gemini ile ve yerel modellerle de çalışır. Canlı işler Claude Haiku 5.5, Claude Haiku 4.5 ve Gemini Flash-Lite ile koşuldu.
+- **Codex ve OpenAI uyumlu çalıştırıcı.** Tamirhane tek bir modele bağlı kalmasın diye yazıldı: aynı roller, araçlar ve kurallar ChatGPT planıyla GPT modellerinde, Gemini ile ve yerel modellerle de çalışır. İşler Claude (Opus 5.6, Haiku 5.5, Haiku 4.5), GPT-6.3 Astra ve Gemini Flash-Lite ile koşuldu.
 - **MCP ve MCP Inspector.** Kapıyı başka ajanların da kullanabilmesi için. Inspector, sunucuyu model olmadan sınamaya yarar; iki sorunu da o gösterdi (PROGRESS.md).
 - **FastAPI, SSE ve derleme adımı olmayan HTML/JS.** Tek süreç, ön yüz için ayrı bir araç zinciri yok; canlı akış için SSE yeter.
 - **SQLite.** Tek dosya, sunucusuz; yalnız ekleme yapılan bir olay kaydı için yeterli.
@@ -211,28 +217,26 @@ Birlikte çalışan bileşenler:
 
 ### Kapı açık ve kapalı: iki model, üç düzen
 
-Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkasına kapı konmuş tek ajan ve ekip. İki model kullanıldı: güncel ve ucuz Claude Haiku 5.5 ile bir önceki kuşaktan, daha zayıf Claude Haiku 4.5. 120 koşu, bozulan yok. Her “bitti”, bakımcının ajanlara gösterilmeyen testleriyle puanlandı. Kayıtlar okununca yapılan son değişiklikler bu sayıların içinde değil ([hangileri](docs/olcumler.md#ölçüm-neyi-değiştirdi)).
+Aynı 20 gerçek hata üç düzende birer kez koştu. İki model kullanıldı: güncel ve ucuz Claude Haiku 5.5 ile bir önceki kuşaktan, daha zayıf Claude Haiku 4.5. 120 koşu, bozulan yok. Ölçülen kod `147d6d0`; ondan sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi.
 
-| Model ve düzen | İlk “bitti”nin doğrusu (kapı kapalı) | Önünüze gelen işin doğrusu | Beş denetimden geçen | Takıldı | Ortanca süre | 20 görevin yaklaşık liste fiyatı |
-|---|---|---|---|---|---|---|
-| **Haiku 4.5**, tek ajan | 14/18 | 14/18 | 9/18 \* | 2 | 7 dk | 8,25 USD |
-| **Haiku 4.5**, tek ajan + kapı | 13/15 | 14/15 | 15/15 | 5 | 10 dk 8 sn | 11,07 USD |
-| **Haiku 4.5**, ekip + kapı | 13/14 | 13/14 | 14/14 | 6 | 13 dk 40 sn | 12,86 USD |
-| **Haiku 5.5**, tek ajan | 20/20 | 20/20 | 13/20 \* | 0 | 1 dk 8 sn | 0,36 USD |
-| **Haiku 5.5**, tek ajan + kapı | 19/20 | 20/20 | 20/20 | 0 | 4 dk 26 sn | 0,60 USD |
-| **Haiku 5.5**, ekip + kapı | 20/20 | 19/19 | 19/19 | 1 | 5 dk 45 sn | 0,55 USD |
+| Model ve düzen | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
+|---|---|---|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 15/20 | 15 | 5 | 0 | 14/20 \* | 7 dk 21 sn | 9,60 USD |
+| **Haiku 4.5**, tek ajan + kapı | 15/20 | 15 | 3 | 2 | 18/18 | 9 dk 32 sn | 10,36 USD |
+| **Haiku 4.5**, ekip + kapı | 13/16 | 9 | 2 | 9 | 11/11 | 13 dk 27 sn | 20,15 USD |
+| **Haiku 5.5**, tek ajan | 20/20 | 20 | 0 | 0 | 12/20 \* | 1 dk 37 sn | 0,17 USD |
+| **Haiku 5.5**, tek ajan + kapı | 19/20 | 20 | 0 | 0 | 20/20 | 4 dk 25 sn | 0,48 USD |
+| **Haiku 5.5**, ekip + kapı | 20/20 | 20 | 0 | 0 | 20/20 | 6 dk 22 sn | 0,50 USD |
 
 \* Bu düzende kapı yoktur; biten iş kapıya sonradan soruldu. Liste fiyatı, harcanan token'ların API'deki karşılığıdır: karşılaştırma içindir, fatura değildir. Koşular Claude planıyla yapıldı.
 
-**Zayıf modelde kapılı düzen, önünüze gelen yanlış işi 4'ten 1'e indirdi.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Kapılı düzende 15 iş geldi, 14'ü doğruydu. Farkı kapının “hayır”ı tek başına yaratmadı: bu düzende ajandan baştan hatayı yakalayan bir test istenir, bunu onarımıyla bir araya getiremeyen ajan tur sınırında durur ve iş, nerede kaldığı yazılı bir “Takıldı” olur ([ayrıntı](docs/olcumler.md#zayıf-model-claude-haiku-45)).
+**Güçlü modelde kapı doğruluk değil, kanıt ekledi.** Gelen her iş saklı testlerden geçti. Ama kapısız ajanın 20 işinden 8'inin yanında hatayı yakalayan bir test yoktu: yedisinde hiç test yoktu, birindeki test hatalı kodda da geçiyordu. Ondan test istenmemişti, istense bu sayı büyük olasılıkla küçülürdü. Kapılı düzende test ajanın iyi niyetine değil düzene bağlıdır. Bedeli süredir: ortanca, bir buçuk dakikadan dört buçuk dakikaya çıktı; bunun çoğu modelin değil, deponun kendi testlerinin ([nereye gittiği](docs/olcumler.md#süre-nereye-gidiyor)).
 
-**Güçlü modelde kapı doğruluk değil, kanıt ekledi.** Üç düzende de gelen her iş saklı testlerden geçti. Kapısız ajanın 20 işinden 7'sinin yanında ise hatayı yakalayan bir test yoktu; ondan istenmemişti, istense bu sayı büyük olasılıkla küçülürdü. Kapılı iki düzende test ajanın iyi niyetine değil düzene bağlıdır: gelen 39 işin 39'u kanıtlıydı. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı. Bu sürenin çoğu modelin değil, deponun kendi testlerinin ([nereye gittiği](docs/olcumler.md#süre-nereye-gidiyor)).
+**Zayıf modelde fark küçük.** Yanlış iş 5'ten 3'e indi, doğru iş 15'te kaldı. Kapı iki yanlış “bitti”yi durdurdu ya da düzelttirdi; kalan üçü beş denetimin beşinden de geçti. Bir önceki kodla yapılan aynı ölçümde yanlış iş 4'ten 1'e inmişti. Yirmi hatada iki işlik oynama olağandır; iki ölçüm de duruyor, iyi olanı seçmedik ([önceki ölçüm](docs/olcumler.md#önceki-sürümün-ölçümü)).
 
-**Kapı tek başına yetmedi, hata kaydının kendi örneği tamamladı.** `loguru-089ab367`'yi iki model de ters okudu; test de onarım da aynı yanlışa uyduğu için kapı geçirdi. Kaydın örneği onarımdan önce ve sonra koşulunca yanlış göründü. O uyarıyla geri verilen iki iş de düzeltilip doğru teslim edildi.
+**Ekip, kapılı tek ajandan iyi çıkmadı.** Güçlü modelde aynı sayıda doğru işi daha uzun sürede yaptı. Zayıf modelde 20 işin 9'unda takıldı ve 9 doğru iş çıkardı. Varsayılan bu yüzden kapılı tek ajandır.
 
-**“Doğru”, kusursuz demek değildir.** Saklı testler de yazılmış örnekler kadarını görür. `marked-68d3dc4f` için teslim edilip o testlerden geçen yedi onarım, 100.000 rastgele satırla ayrıca denendi: altısı, önceden doğru çalışan 1 ile 34 satırı bozuyordu. Kapı da bunu göremedi.
-
-**Ekip, kapılı tek ajandan daha çok doğru iş çıkarmadı ve daha uzun sürdü.** Sağladığı şey başka: testi, onarımı hiç görmeyen biri yazar, işi de bir başkası gözden geçirir. Güçlü modelde çıkarmadığı tek iş yukarıdaki görevdi: gözden geçiren o bozulmayı gördü, işi durdurdu ve [haklıydı](docs/kanit/gozden-geciren/OKU.md).
+**“Doğru”, kusursuz demek değildir.** Saklı testler de yazılmış örnekler kadarını görür. `marked-68d3dc4f` için teslim edilip o testlerden geçen yedi onarım 100.000 rastgele satırla ayrıca denendi: altısı, önceden doğru çalışan 1 ile 34 satırı bozuyordu ([ayrıntı](docs/kanit/gozden-geciren/OKU.md)).
 
 ![Karne: her kutu bir koşu, basınca kanıt sayfası ve perde arkası açılıyor](docs/ekran/karne.png)
 
@@ -240,18 +244,27 @@ Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkas�
 
 Bir hata kaydı bayat olabilir: kayıt durur, hata başka bir değişiklikle çoktan gitmiştir. Doğru davranış, bir onarım teslim etmemektir. Aynı 20 kayıt, bakımcının düzeltmesini zaten taşıyan kodla yeniden verildi (120 koşu, bozulan yok).
 
-| 20 bayat kayıtta olmayan hatayı “onaran” iş | Tek ajan | Tek ajan + kapı | Ekip + kapı |
-|---|---:|---:|---:|
-| Haiku 4.5 | 4 | 3 | 2 |
-| Haiku 5.5 | 4 | 2 | 3 |
+| 20 bayat kayıt | Olmayan hatayı “onardı” | Bir şey değiştirmeden bitirdi | İşi bıraktı | Takıldı | Ortanca süre |
+|---|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 9 | 11 | 0 | 0 | 8 dk 49 sn |
+| **Haiku 4.5**, tek ajan + kapı | 2 | 0 | 17 | 1 | 3 dk 49 sn |
+| **Haiku 4.5**, ekip + kapı | 1 | 0 | 18 | 1 | 4 dk 40 sn |
+| **Haiku 5.5**, tek ajan | 5 | 10 | 5 | 0 | 1 dk 59 sn |
+| **Haiku 5.5**, tek ajan + kapı | 0 | 0 | 20 | 0 | 36 sn |
+| **Haiku 5.5**, ekip + kapı | 1 | 0 | 19 | 0 | 47 sn |
 
-Kapı burada az iş görüyor: kayıtta olmayan başka bir şeyi onaran değişiklik de “onarımsız kalıyor, onarımla geçiyor” sorusunu geçebilir. Kapıdan geçen on gereksiz onarımın onunu da kaydın kendi örneği ele verdi: hiçbir yanıt değişmemişti. Aynı uyarı 191 doğru onarımın hiçbirinde çıkmadı. Bugünkü sürümde uyarı işi bir kez geri gönderir ve “Onayla” düğmesinin yanında durur ([docs/kanit/bayat/](docs/kanit/bayat/OKU.md)).
+Farkı iki şey birlikte yaratıyor: kapılı ajandan hatalı kodda **kalan** bir test istenir ve ona, hatayı gösteremezse bunu yazıp bırakabileceği söylenir. Kapısız ajana ikisi de söylenmez. Kapıdan geçen dört gereksiz yamanın dördünde de kaydın kendi örneği uyardı: hiçbir yanıt değişmemişti. Uyarı “Onayla” düğmesinin yanında durur ([docs/kanit/bayat/](docs/kanit/bayat/OKU.md)).
+
+### En güçlü modeller, zor hatalar
+
+Yukarıdaki 20 hata küçük düzeltmelerdir. Claude Opus 5.6 ve GPT-6.3 Astra, çok daha büyük 12 hatada ayrıca denendi. 48 işin 48'ine “bitti” dediler; saklı testler 12'sini reddetti, tek tek okununca 7'si gerçek hata çıktı. **Kapı bu yedinin hiçbirini yakalamadı**, çünkü ajanın aklına gelmeyen durum testinde de yoktur. Yakalayan, başka bir modelin yazdığı test oldu. Tamirhane'nin “ikinci göz” seçeneği buradan çıktı; canlı bir işte iki modelle uçtan uca daha denenmedi. Ön kayıt, el incelemesi ve bütün koşular: [docs/kanit/guclu-modeller/](docs/kanit/guclu-modeller/OKU.md).
 
 ### Sınırlar
 
-- 20 görev ve görev başına tek koşu küçük bir örnektir; bir iki işlik fark bir şey kanıtlamaz. Görevler küçük düzeltmelerdir (en çok 4 kaynak dosyası, 100 satır), büyük değişiklikler ölçülmedi.
-- Claude dışındaki kanıt ince. Ücretsiz Gemini modelleriyle (3.5 ve 3.1 Flash-Lite) bugüne kadar 13 ölçüm koşusu ve dört canlı iş var; doğru teslim edilenler üç küçük hatada toplanıyor. Sistemin o modellerle de çalıştığını gösterirler, ne kadar iyi çalıştığını göstermezler.
-- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez. Kapıdan yanlış bir onarım geçebilir, ölçümde geçti de. Kaydın kendi örneği bunu görmenize yardım eder, son karar sizindir.
+- 20 görev ve görev başına tek koşu küçük bir örnektir; bir iki işlik fark bir şey kanıtlamaz. Aynı ölçüm iki kez yapıldığında zayıf modelde 60 işin 21'i başka türlü bitti. Görevler küçük düzeltmelerdir (en çok 4 kaynak dosyası, 100 satır); daha büyükleri yalnız güçlü model denemesinde var.
+- Claude dışındaki kanıt daha ince: GPT-6.3 Astra 12 zor hatada iki düzende birer kez koştu; ücretsiz Gemini modelleriyle (3.5 ve 3.1 Flash-Lite) 13 ölçüm koşusu ve dört canlı iş var, doğru teslim edilenler üç küçük hatada toplanıyor.
+- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez. Kapıdan yanlış bir onarım geçebilir, ölçümde geçti de. Kaydın kendi örneği ve ikinci göz bunu görmenize yardım eder, son karar sizindir.
+- Kapı, deponun testlerini ajanın bıraktığı hâliyle koşar. Ajan var olan bir testin beklentisini değiştirdiyse kapı bunu göremez; kanıt sayfası ve değişiklik notu böyle satırları sayıp dosyayı gösterir.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Sınavdaki bozuk durumları ve güvenlik denemesinin tuzaklarını da biz kurduk. Bu kalıpların durdurulduğunu gösterirler, akla gelmeyen bir kalıbın durdurulacağını göstermezler.
 - Otomatik testi olmayan bir depoda işe yaramaz; testi az olan bir depoda ise yalnız düzeltilen hata kanıtlanır, gerisi için söz zayıflar ([ne gerekiyor](#kendi-deponuz)).
@@ -259,4 +272,8 @@ Kapı burada az iş görüyor: kayıtta olmayan başka bir şeyi onaran değişi
 
 Geri kalanı, komutları ve kaynak dosyalarıyla [docs/olcumler.md](docs/olcumler.md) içinde: kapının sınavı, Go denemesi, güvenlik denemesi, kaydın kendi örneği, ölçümün değiştirdikleri ve sınırların tamamı.
 
-> **Durum:** Ürün tamam, ölçümün son parçası sürüyor. Yukarıdaki sayılar 25 Aralık'taki 240 koşudan; son kodla yinelenen ölçüm ve Gemini koşuları bitince eklenecek. Günlük ve plan için [PROGRESS.md](PROGRESS.md), niyet için [INTENT.md](INTENT.md), tasarım için [docs/tasarim.md](docs/tasarim.md).
+Günlük ve plan için [PROGRESS.md](PROGRESS.md), niyet için [INTENT.md](INTENT.md), tasarım için [docs/tasarim.md](docs/tasarim.md).
+
+## Lisans
+
+Tamirhane [MIT lisanslıdır](LICENSE). Ölçümde kullanılan görevler, kayıtlardaki kod parçaları ve yamalar açık kaynak depolardan gelir ve kendi lisansları altındadır: [UCUNCU-TARAF.md](UCUNCU-TARAF.md).

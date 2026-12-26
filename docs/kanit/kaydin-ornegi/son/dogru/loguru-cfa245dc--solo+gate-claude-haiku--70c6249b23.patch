@@ -1,0 +1,94 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..9e30653 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -65,22 +65,86 @@ class SyntaxHighlighter:
+     _punctuation = frozenset({"(", ")", "[", "]", "{", "}", ":", ",", ";"})
+ 
+     _strings, _string_middles = _get_string_tokens()
++    _fstring_starts = frozenset(
++        getattr(tokenize, name)
++        for name in ("FSTRING_START", "TSTRING_START")
++        if hasattr(tokenize, name)
++    )
++    _fstring_ends = frozenset(
++        getattr(tokenize, name)
++        for name in ("FSTRING_END", "TSTRING_END")
++        if hasattr(tokenize, name)
++    )
+ 
+     def __init__(self, style=None):
+         self._style = style or dict(self._default_style)
+ 
++    @staticmethod
++    def _get_fstring_middle_end(string, line, start_column, raw):
++        # The "string" of an FSTRING_MIDDLE token is the source text in which each doubled brace
++        # ("{{" or "}}") has been collapsed into a single one, so its length is not the length of
++        # the source. Walk the source alongside the token string to find the real end column.
++        # Braces of a named escape such as "\N{BULLET}" are not doubled and must be kept as is.
++        # Return None if the source cannot be aligned with the token string.
++        source_index = start_column
++        string_index = 0
++
++        while string_index < len(string):
++            if source_index >= len(line):
++                return None
++
++            char = string[string_index]
++
++            if char == "\\" and not raw and string.startswith("N{", string_index + 1):
++                closing = string.find("}", string_index)
++                if closing == -1:
++                    return None
++                escape = string[string_index : closing + 1]
++                if not line.startswith(escape, source_index):
++                    return None
++                source_index += len(escape)
++                string_index += len(escape)
++            elif char == "\\":
++                # Escape sequences, including escaped backslashes, are consumed as pairs.
++                pair = string[string_index : string_index + 2]
++                if not line.startswith(pair, source_index):
++                    return None
++                source_index += len(pair)
++                string_index += len(pair)
++            elif char in "{}" and line.startswith(char * 2, source_index):
++                # A doubled brace is one character in the token string but two in the source.
++                source_index += 2
++                string_index += 1
++            elif line[source_index] == char:
++                source_index += 1
++                string_index += 1
++            else:
++                return None
++
++        return source_index
++
+     def highlight(self, source):
+         style = self._style
+         row, column = 0, 0
+         output = ""
++        raw_fstrings = []
+ 
+         for token in self.tokenize(source):
+             type_, string, (start_row, start_column), (_, end_column), line = token
+ 
++            if type_ in self._fstring_starts:
++                raw_fstrings.append("r" in string.lower())
++            elif type_ in self._fstring_ends and raw_fstrings:
++                raw_fstrings.pop()
++
+             if type_ in self._string_middles:
+-                # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+-                # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                raw = raw_fstrings[-1] if raw_fstrings else False
++                fstring_end = self._get_fstring_middle_end(string, line, start_column, raw)
++                if fstring_end is not None:
++                    end_column = fstring_end
++                else:
++                    # Fallback: each brace of the token string stands for a doubled brace.
++                    end_column += string.count("{") + string.count("}")
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:

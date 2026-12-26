@@ -1,0 +1,13 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..a279b17 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1276,7 +1276,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives
+         // `<em>a<strong>b</strong> c</em>`; scanning on would make emphasis
+         // quadratic.
+-        if (closesMid && delimTotal <= rLength) break;
++        if (closesMid && delimTotal <= rLength) continue;
+ 
+         delimTotal -= rLength;
+         // Closing part of this run also closes the openers inside it

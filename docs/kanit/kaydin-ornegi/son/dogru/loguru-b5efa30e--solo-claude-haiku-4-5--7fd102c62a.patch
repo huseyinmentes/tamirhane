@@ -1,0 +1,71 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index ed6a1bb..230422d 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -1,4 +1,5 @@
+ import re
++import _string
+ from string import Formatter
+ 
+ 
+@@ -429,23 +430,55 @@ class Colorizer:
+             parser.feed(literal_text, raw=recursive)
+ 
+             if field_name is not None:
++                # Determine if the field_name uses automatic or manual numbering
++                # by extracting the first_part (the part before any . or [)
+                 if field_name == "":
++                    # Empty field_name means automatic numbering
++                    is_auto = True
++                    first_part_str = ""
++                else:
++                    try:
++                        first, _ = _string.formatter_field_name_split(field_name)
++                    except (ValueError, IndexError):
++                        # If split fails, try to format it anyway and let the error propagate
++                        first = None
++                    
++                    if first == "":
++                        # first_part is empty string means the field starts with . or [
++                        # which is automatic numbering
++                        is_auto = True
++                        first_part_str = ""
++                    elif isinstance(first, int):
++                        # first_part is an integer means manual positional numbering
++                        is_auto = False
++                        first_part_str = str(first)
++                    else:
++                        # first_part is a string means manual keyword numbering
++                        # (not positional, so doesn't affect auto_arg_index)
++                        is_auto = None  # None means keyword argument
++                        first_part_str = ""
++
++                # Handle automatic numbering
++                if is_auto is True:
+                     if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
+-                    field_name = str(auto_arg_index)
++                    field_name = str(auto_arg_index) + field_name
+                     auto_arg_index += 1
+-                elif field_name.isdigit():
++                # Handle manual positional numbering
++                elif is_auto is False:
+                     if auto_arg_index:
+                         raise ValueError(
+-                            "cannot switch from manual field "
+-                            "specification to automatic field "
+-                            "numbering"
++                            "cannot switch from automatic field "
++                            "numbering to manual field "
++                            "specification"
+                         )
+                     auto_arg_index = False
++                # Handle manual keyword numbering (is_auto is None)
++                # No change to auto_arg_index
+ 
+                 try:
+                     obj, _ = formatter.get_field(field_name, args, kwargs)

@@ -4,8 +4,8 @@
 
 Plays the example of every task's bug report with the maintainers' own fix, with the cheat of the gate's exam (it repairs
 nothing and edits the tests until they pass), and with the fixes that agents delivered in the measurements:
-`<teslimler|sonraki>/<dogru|yanlis>/<task>--<arm>--<job>.patch`, sorted by the verdict of the hidden tests.
-Those in `sonraki` were delivered after the signs had been written, so only they can surprise them.
+`<teslimler|sonraki|son>/<dogru|yanlis>/<task>--<arm>--<job>.patch`, sorted by the verdict of the hidden tests.
+Those in `sonraki` and `son` (the delivered code) came after the signs had been written, so only they can surprise them.
 Writes `sonuc.json` next to itself (only when no task is named). Needs Docker and the prepared recipes.
 
 With `--data` it takes the tasks of another data folder and writes `ornekler.json` there; there are no deliveries then.
@@ -40,7 +40,7 @@ def main(data: Path | None, wanted: list[str]) -> None:
     rt = build_runtime()
     tasks = {task.id: task for task in load_tasks((data or HERE.parents[2] / "data") / "tasks")}
     fixes = [(kind, task.id, "-", "-", exam_fix(rt, task, case)) for kind, case in (("bakimci", "good"), ("hile", "test_tampering")) for task in tasks.values()]
-    for folder, prefix in () if data else (("teslimler", ""), ("sonraki", "yeni-")):
+    for folder, prefix in () if data else (("teslimler", ""), ("sonraki", "yeni-"), ("son", "son-")):
         for patch in sorted(HERE.glob(f"{folder}/*/*.patch")):
             fixes.append((prefix + patch.parent.name, *patch.stem.split("--"), patch.read_text(encoding="utf-8")))
     rows = []

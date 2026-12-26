@@ -1,6 +1,6 @@
 # Okunan adaylar ve elenenlerin gerekçesi
 
-Kural `ON-KAYIT.md` içinde. Adaylar düzeltmenin büyüklüğüne göre büyükten küçüğe okundu; kurala uyan ilk altı düzeltme alındı. Hiçbir eleme bir modelin sonucuna bakılarak yapılmadı: bu liste yazıldığında zor hatalarda tek bir model koşusu yoktu.
+Kural `on-kayit.md` içinde. Adaylar düzeltmenin büyüklüğüne göre büyükten küçüğe okundu; kurala uyan ilk altı düzeltme alındı. Hiçbir eleme bir modelin sonucuna bakılarak yapılmadı: bu liste yazıldığında zor hatalarda tek bir model koşusu yoktu.
 
 Sayı, bakımcının düzeltmesinde değişen kod satırıdır. Commit başlıklarının birçoğunda "[CODEX]" işareti vardır; yani düzeltmelerin bir kısmını bakımcılar da bir ajanla yazmıştır.
 

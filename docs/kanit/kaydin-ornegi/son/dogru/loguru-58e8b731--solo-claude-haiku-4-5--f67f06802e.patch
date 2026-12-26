@@ -1,0 +1,28 @@
+diff --git a/loguru/_string_parsers.py b/loguru/_string_parsers.py
+index ffd96e6..e80dcc4 100644
+--- a/loguru/_string_parsers.py
++++ b/loguru/_string_parsers.py
+@@ -129,6 +129,23 @@ def parse_size(size: str) -> Optional[float]:
+ 
+     s, u, i, b = match.groups()
+ 
++    # Fix the case where 'e' or 'E' at the end of the number is actually the exabyte unit
++    # E.g., "1EB" is parsed as s="1E", u=None, then we correct to s="1", u="e"
++    if s and s[-1].lower() == 'e' and u is None:
++        # Check if this 'e' should be treated as the exabyte unit
++        # It's the exabyte unit if the number part (without the 'e') can be parsed as a float
++        s_without_e = s[:-1]
++        if s_without_e and (s_without_e[-1].isdigit() or s_without_e[-1] == '.'):
++            try:
++                # Try to parse without the 'e' to validate it's a valid number part
++                float(s_without_e)
++                # It's valid, so the 'e' is the unit, not the exponent
++                s = s_without_e
++                u = 'e'
++            except ValueError:
++                # The 'e' is actually part of incomplete scientific notation
++                pass
++
+     try:
+         s = float(s)
+     except ValueError as err:

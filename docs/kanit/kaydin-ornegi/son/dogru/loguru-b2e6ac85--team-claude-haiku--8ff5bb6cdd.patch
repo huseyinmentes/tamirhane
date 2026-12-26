@@ -1,0 +1,21 @@
+diff --git a/loguru/_file_sink.py b/loguru/_file_sink.py
+index 4f0c6c3..5d0ca7b 100644
+--- a/loguru/_file_sink.py
++++ b/loguru/_file_sink.py
+@@ -3,6 +3,7 @@ import decimal
+ import glob
+ import numbers
+ import os
++import re
+ import shutil
+ import string
+ from functools import partial
+@@ -388,6 +389,8 @@ class FileSink:
+             size = string_parsers.parse_size(rotation)
+             if size is not None:
+                 return FileSink._make_rotation_function(size)
++            if re.fullmatch(r"[\d.:]+\s*[ap]m", rotation.strip(), flags=re.I):
++                return FileSink._make_rotation_function(string_parsers.parse_time(rotation))
+             interval = string_parsers.parse_duration(rotation)
+             if interval is not None:
+                 return FileSink._make_rotation_function(interval)

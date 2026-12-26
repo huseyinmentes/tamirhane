@@ -1,0 +1,70 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..b846d4e 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -204,7 +204,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+       if (token = this.tokenizer.space(src)) {
+         src = src.substring(token.raw.length);
+         const lastToken = tokens.at(-1);
+-        if (token.raw.length === 1 && lastToken !== undefined) {
++        if (token.raw === '\n' && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+           // so move it there so that we don't get unnecessary paragraph tags
+           lastToken.raw += '\n';
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..b29393a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,31 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++/**
++ * Check if a token ends with an open paragraph that can accept lazy continuation.
++ * Recursively check nested blockquotes.
++ */
++function tokenEndsWithOpenParagraph(token: Token): boolean {
++  if (token.type === 'text' || token.type === 'paragraph') return true;
++  if (token.type === 'blockquote' && 'tokens' in token && (token as Tokens.Blockquote).tokens.length > 0) {
++    return tokenEndsWithOpenParagraph((token as Tokens.Blockquote).tokens[(token as Tokens.Blockquote).tokens.length - 1]);
++  }
++  return false;
++}
++
++/**
++ * Check if a list ends with an open paragraph that can accept lazy continuation.
++ * A paragraph is open if the list item ends with text/paragraph and not a space token.
++ */
++function listEndsWithOpenParagraph(list: Tokens.List) {
++  if (list.items.length === 0) return false;
++  const lastItem = list.items[list.items.length - 1];
++  if (lastItem.tokens.length === 0) return false;
++  const lastToken = lastItem.tokens[lastItem.tokens.length - 1];
++  // Check recursively if the last token ends with an open paragraph
++  return tokenEndsWithOpenParagraph(lastToken);
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -484,7 +509,19 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
+           if (type === 'blockquote' || type === 'list') {
+-            replay = tokens[index] as Tokens.Blockquote | Tokens.List;
++            const token = tokens[index] as Tokens.Blockquote | Tokens.List;
++            // A list can only accept lazy continuation if it ends with an open paragraph
++            if (type === 'list' && !listEndsWithOpenParagraph(token)) {
++              break;
++            }
++            // A blockquote can only accept lazy continuation if it ends with an open paragraph
++            if (type === 'blockquote' && token.tokens.length > 0) {
++              const lastBlockquoteToken = token.tokens[token.tokens.length - 1];
++              if (lastBlockquoteToken.type === 'list' && !listEndsWithOpenParagraph(lastBlockquoteToken)) {
++                break;
++              }
++            }
++            replay = token;
+             tokens.length = index;
+           }
+         }

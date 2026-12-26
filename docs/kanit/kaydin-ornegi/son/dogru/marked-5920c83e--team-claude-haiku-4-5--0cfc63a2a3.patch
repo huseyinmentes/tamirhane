@@ -1,0 +1,15 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 09acece..6d18774 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1249,8 +1249,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       ? runPrevPunct
+       : prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
+ 
+-    // _ can't be between two alphanumerics. \p{L}\p{N} includes non-english alphabet/numbers as well
+-    if (match[4] && this.rules.other.unicodeAlphaNumeric.test(prevChar)) return;
++    // _ can't be between two non-whitespace, non-punctuation characters (word-internal)
++    if (match[4] && /[^\s\p{P}\p{S}]/u.test(prevChar)) return;
+ 
+     const nextChar = match[1] || match[3] || '';
+ 

@@ -1,0 +1,31 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 1826820..a04ba9e 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -794,6 +794,10 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+               && raw.charCodeAt(raw.length - 2) >= 0xD800 && raw.charCodeAt(raw.length - 2) <= 0xDBFF
+               ? raw.slice(-2)
+               : raw.slice(-1);
++        } else if (src.charCodeAt(0) === 126 /* ~ */) {
++          // If the token ends with _ and next char is tilde (strikethrough delimiter),
++          // update prevChar to _ so it's treated as punctuation for strikethrough
++          prevChar = '_';
+         }
+         keepPrevChar = true;
+         const lastToken = tokens.at(-1);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..c511414 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1455,8 +1455,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     if (!match) return;
+ 
+     const nextChar = match[1] || '';
++    // The delimiter characters (* and _) count as punctuation here
++    const prevPunct = prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    if (!nextChar || !prevChar || prevPunct) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

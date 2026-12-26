@@ -1,0 +1,59 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..5801903 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -206,10 +206,11 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // so move it there so that we don't get unnecessary paragraph tags.
++          // A single space or tab at the end of the input is kept as it is.
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..2ce6f39 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,27 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++/**
++ * Whether the last block of a token is a paragraph that is still open, so that a line
++ * without a blockquote marker continues it.
++ */
++function endsInOpenParagraph(token: Token | undefined): boolean {
++  const lastBlock = (tokens: Token[] | undefined) => tokens?.filter((t) => t.type !== 'space').at(-1);
++  switch (token?.type) {
++    case 'paragraph':
++    case 'text':
++    case 'def':
++      return true;
++    case 'list':
++      return endsInOpenParagraph(lastBlock(token.items.at(-1)?.tokens));
++    case 'blockquote':
++      // A blank quoted line closes the paragraph inside the quote
++      return !/(^|\n)[ \t]*>[ \t>]*$/.test(token.raw) && endsInOpenParagraph(lastBlock(token.tokens));
++    default:
++      return false;
++  }
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -483,6 +504,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           }
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
++          if (type === 'list' && !endsInOpenParagraph(tokens[index])) break;
+           if (type === 'blockquote' || type === 'list') {
+             replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+             tokens.length = index;

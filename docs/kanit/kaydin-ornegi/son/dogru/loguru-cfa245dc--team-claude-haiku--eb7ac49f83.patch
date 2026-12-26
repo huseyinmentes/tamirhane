@@ -1,0 +1,48 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..81c92e2 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -66,6 +66,16 @@ class SyntaxHighlighter:
+ 
+     _strings, _string_middles = _get_string_tokens()
+ 
++    # Named escapes such as "\N{BULLET}" keep their braces in the middle of an f-string token,
++    # unlike "{{" and "}}" which are reported as single braces. Only escapes in non-raw strings count.
++    _named_escape = re.compile(r"(?<!\\)((?:\\\\)*)\\N\{[^}]*\}")
++    _fstring_starts = frozenset(
++        getattr(tokenize, name) for name in ("FSTRING_START", "TSTRING_START") if hasattr(tokenize, name)
++    )
++    _fstring_ends = frozenset(
++        getattr(tokenize, name) for name in ("FSTRING_END", "TSTRING_END") if hasattr(tokenize, name)
++    )
++
+     def __init__(self, style=None):
+         self._style = style or dict(self._default_style)
+ 
+@@ -73,14 +83,25 @@ class SyntaxHighlighter:
+         style = self._style
+         row, column = 0, 0
+         output = ""
++        raw_stack = []
+ 
+         for token in self.tokenize(source):
+             type_, string, (start_row, start_column), (_, end_column), line = token
+ 
++            if type_ in self._fstring_starts:
++                prefix = re.split(r"['\"]", string, maxsplit=1)[0]
++                raw_stack.append("r" in prefix.lower())
++            elif type_ in self._fstring_ends and raw_stack:
++                raw_stack.pop()
++
+             if type_ in self._string_middles:
+                 # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+                 # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                # Braces of named escapes are not doubled, so they must not be counted.
++                text = string
++                if not (raw_stack and raw_stack[-1]):
++                    text = self._named_escape.sub(lambda match: match.group(1), text)
++                end_column += text.count("{") + text.count("}")
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:

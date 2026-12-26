@@ -1,0 +1,100 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..f8ae89b 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -205,10 +205,10 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         src = src.substring(token.raw.length);
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+-          // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
+-          if (lastToken === this.#lastRawToken) {
++          // if there's a single \n or other space character as a spacer, move it to the last token
++          // to preserve source fidelity (spaces/tabs at EOF) or formatting (single newlines)
++          lastToken.raw += token.raw;
++          if (token.raw === '\n' && lastToken === this.#lastRawToken) {
+             this.#lastRawEndsWithNewline = true;
+           }
+         } else {
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..c0b4dfa 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -484,8 +484,44 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
+           if (type === 'blockquote' || type === 'list') {
+-            replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+-            tokens.length = index;
++            // Check if lazy continuation is allowed for lists
++            let allowLazyContinuation = true;
++            if (type === 'list') {
++              const list = tokens[index] as Tokens.List;
++              if (list.items.length > 0) {
++                const lastItem = list.items[list.items.length - 1];
++                const itemText = lastItem.text;
++                // Check if item is empty (no content after the marker)
++                if (!itemText || itemText.trim() === '') {
++                  allowLazyContinuation = false;
++                } else {
++                  // Check the last line of the item text
++                  const lastNewlineIndex = itemText.lastIndexOf('\n');
++                  const lastLine = lastNewlineIndex === -1 ? itemText : itemText.slice(lastNewlineIndex + 1);
++                  // Count trailing spaces/tabs in the last line
++                  let trailingSpaces = 0;
++                  for (let i = lastLine.length - 1; i >= 0; i--) {
++                    if (lastLine[i] === ' ' || lastLine[i] === '\t') {
++                      trailingSpaces++;
++                    } else {
++                      break;
++                    }
++                  }
++                  // If 2+ trailing spaces (hard break) or line is all spaces, no lazy continuation
++                  // Also check for HTML/blockquote endings
++                  if (trailingSpaces >= 2 || lastLine.trim() === '' || lastLine.includes('</') || lastLine.trim() === '>' || lastLine.trim().endsWith('>')) {
++                    allowLazyContinuation = false;
++                  }
++                }
++              }
++            }
++            if (allowLazyContinuation) {
++              replay = tokens[index] as Tokens.Blockquote | Tokens.List;
++              tokens.length = index;
++            } else {
++              // Don't allow lazy continuation - end the blockquote
++              break;
++            }
+           }
+         }
+       } finally {
+@@ -799,13 +835,27 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       // Do not consume newlines at end of final item. Alternatively, make itemRegex *start* with any newlines to simplify/speed up endsWithBlankLine logic
+       const lastItem = list.items.at(-1);
+       if (lastItem) {
+-        lastItem.raw = trimTrailingSpaceTabNewline(lastItem.raw);
++        // Only trim trailing newlines from raw (which preserves spaces/tabs from source),
++        // but trim both newlines and spaces/tabs from text
++        const rawLength = lastItem.raw.length;
++        let rawEnd = rawLength;
++        while (rawEnd > 0 && lastItem.raw.charCodeAt(rawEnd - 1) === 10) { // 10 is \n
++          rawEnd--;
++        }
++        lastItem.raw = lastItem.raw.slice(0, rawEnd);
+         lastItem.text = trimTrailingSpaceTabNewline(lastItem.text);
+       } else {
+         // not a list since there were no items
+         return;
+       }
+-      list.raw = trimTrailingSpaceTabNewline(listSrc.slice(0, listSrc.length - src.length));
++
++      // For list raw, only trim trailing newlines, not spaces/tabs
++      const rawSlice = listSrc.slice(0, listSrc.length - src.length);
++      let rawEnd = rawSlice.length;
++      while (rawEnd > 0 && rawSlice.charCodeAt(rawEnd - 1) === 10) { // 10 is \n
++        rawEnd--;
++      }
++      list.raw = rawSlice.slice(0, rawEnd);
+ 
+       // Item child tokens handled here at end because we needed to have the final item to trim it first
+       // First pass: tokenize items and finalize list.loose from spacers before placing checkboxes

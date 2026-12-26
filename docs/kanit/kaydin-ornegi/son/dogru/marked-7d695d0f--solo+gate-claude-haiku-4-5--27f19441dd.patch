@@ -1,0 +1,108 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..b7c7e2e 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1491,21 +1491,17 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
+-        text = cap[0];
++        // trim trailing punctuation and handle balanced parentheses
++        text = this.trimAutolink(cap[0]);
+         if (cap[1] === 'www.') {
+-          href = 'http://' + cap[0];
++          href = 'http://' + text;
+         } else {
+-          href = cap[0];
++          href = text;
+         }
+       }
+       return {
+         type: 'link',
+-        raw: cap[0],
++        raw: text,
+         text,
+         href,
+         autolink: true,
+@@ -1520,6 +1516,76 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     }
+   }
+ 
++  /**
++   * Trim trailing punctuation from an autolink URL according to the GFM spec.
++   * Handles balanced parentheses and trailing punctuation in a single pass.
++   */
++  private trimAutolink(url: string): string {
++    // Characters that can be trailing punctuation (not including parentheses)
++    // The GFM spec lists: ! # % & * + , - . : ; < = > ? @ _ ~
++    // But the original implementation also removed: ' "
++    const trailingPunct = new Set('!#%&*+,-.;:<=>?@_~\'"');
++    
++    let len = url.length;
++    
++    while (len > 0) {
++      const lastChar = url[len - 1];
++      
++      // Check for closing parenthesis: remove only if more ) than ( in the URL
++      if (lastChar === ')') {
++        let openCount = 0;
++        let closeCount = 0;
++        for (let i = 0; i < len; i++) {
++          if (url[i] === '(') openCount++;
++          else if (url[i] === ')') closeCount++;
++        }
++        // Remove ) only if there are more closes than opens
++        if (closeCount > openCount) {
++          len--;
++          continue;
++        }
++      }
++      
++      // Check for general trailing punctuation
++      if (trailingPunct.has(lastChar)) {
++        // Special case: if it's & or ;, check for entity reference
++        if (lastChar === ';') {
++          // Check if it looks like an entity reference (&...;)
++          let entityStart = url.lastIndexOf('&', len - 1);
++          if (entityStart >= 0 && entityStart < len - 1) {
++            // Simple check: entity references are &word; or &#...;
++            const potential = url.substring(entityStart, len);
++            if (/^&#(?:\d{1,7}|[Xx][A-Fa-f0-9]{1,6});$/.test(potential) || 
++                /^&[a-zA-Z][a-zA-Z0-9]*;$/.test(potential)) {
++              len = entityStart; // Remove the entire entity
++              continue;
++            }
++          }
++          // If not an entity, just remove the semicolon
++          len--;
++          continue;
++        }
++        
++        // Skip & only if it's followed by what looks like an entity
++        if (lastChar === '&') {
++          // Check if what follows looks like an incomplete entity at end of string
++          // We're at the end, so if & is here with nothing after, remove it
++          len--;
++          continue;
++        }
++        
++        // Remove other trailing punctuation
++        len--;
++        continue;
++      }
++      
++      // No more trailing punctuation or unbalanced closing parens
++      break;
++    }
++    
++    return url.slice(0, len);
++  }
++
+   inlineText(src: string): Tokens.Text | undefined {
+     return tokenizeText(src, this.rules.inline.text, this.lexer.state.inRawBlock);
+   }

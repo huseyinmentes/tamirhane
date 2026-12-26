@@ -1,0 +1,16 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..55ab6d6 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1456,7 +1456,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+ 
+     const nextChar = match[1] || '';
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    // `*` and `_` are punctuation, but the punctuation rule excludes them for emStrong.
++    // Check the real preceding character, which prevChar may not track after a `_` run.
++    const before = srcStart > 0 ? maskedSrc[srcStart - 1] : '';
++    if (!nextChar || !prevChar || before === '*' || before === '_' || this.rules.inline.punctuation.test(prevChar)) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

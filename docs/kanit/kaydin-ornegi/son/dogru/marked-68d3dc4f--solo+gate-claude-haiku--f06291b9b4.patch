@@ -1,0 +1,25 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..3d84fd7 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1271,12 +1271,14 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           }
+         }
+ 
+-        // shortcut: where this closer would end the scan, this run stays
+-        // unmatched even if a later closer could close it. Known gap:
+-        // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives
+-        // `<em>a<strong>b</strong> c</em>`; scanning on would make emphasis
+-        // quadratic.
+-        if (closesMid && delimTotal <= rLength) break;
++
++        // This closer pairs with the delimiter that rules 9-10 kept open, so
++        // the outer run is not closed by it. Keep scanning for its closer.
++        if (closesMid) {
++          midDelimTotal -= rLength;
++          midOpenTotal -= rLength;
++          continue;
++        }
+ 
+         delimTotal -= rLength;
+         // Closing part of this run also closes the openers inside it

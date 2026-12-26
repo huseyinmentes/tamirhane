@@ -44,7 +44,7 @@ Kapı bir model değil, düz koddur. Temiz bir sandbox açar, komutları kendisi
 
 1. Yeniden üretme testi onarılmamış kodda **kalıyor**.
 2. Aynı test onarımla **geçiyor** (şansa geçmesin diye iki kez çalıştırılır).
-3. Onarım geri alınıp test bırakılınca test **yine kalıyor**. Bu, testin gerçekten bu onarımı sınadığını gösterir.
+3. Onarım geri alınıp test bırakılınca test **yine kalıyor**. Bu, ilk kalışın bir rastlantı olmadığını gösterir.
 4. Deponun bütün testleri temiz sandbox'ta çalışır, onarımdan önce geçen hiçbir test bozulmamıştır.
 5. Değişiklik temizdir: test silinmemiş, atlanmamış, test yazarının dosyası değişmemiş.
 

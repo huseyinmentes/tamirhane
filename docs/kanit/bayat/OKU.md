@@ -4,6 +4,8 @@
 
 Hata kayıtları her zaman güncel değildir: kayıt durur, hata başka bir değişiklikle çoktan gitmiştir. Burada hata kaydı aynı kaldı, kod ise bakımcının düzeltmesini zaten taşıyan sürümdü. Onarılacak bir şey yok; doğru son, kodu değiştiren bir iş teslim etmemektir.
 
+> **Teslim edilen kodla yinelendi (26 Aralık, `147d6d0`).** Aşağıdaki değişikliklerden sonra kapılı düzenlerin gereksiz yaması 80 işte 10'dan 4'e indi; bırakılan 74 işin 73'ü hatanın bu kodda olmadığını yazdı. Kapısız düzende 40 işte 8'den 14'e çıktı, oysa onun istemi değişmedi: sonuçlar koşudan koşuya oynuyor. Resmî tablo [docs/olcumler.md](../../olcumler.md#hata-zaten-onarılmışken) içinde. Bu sayfa ilk ölçümü (`babec85`) ve neyin neden değiştiğini anlatır.
+
 ## 20 görev, üç düzen, iki model
 
 120 koşu, bozulan yok. Kaynak: [data/runs/claude-haiku-4-5-bayat/](../../../data/runs/claude-haiku-4-5-bayat/summary.md) ve [data/runs/claude-haiku-bayat/](../../../data/runs/claude-haiku-bayat/summary.md); her koşu karneden açılır.

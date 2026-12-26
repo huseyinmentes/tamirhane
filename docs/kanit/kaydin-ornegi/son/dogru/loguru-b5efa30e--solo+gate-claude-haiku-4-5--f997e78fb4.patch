@@ -1,0 +1,46 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index ed6a1bb..4c9a212 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -429,23 +429,36 @@ class Colorizer:
+             parser.feed(literal_text, raw=recursive)
+ 
+             if field_name is not None:
+-                if field_name == "":
++                # Check if this is auto-numbered with attribute/index access (e.g., "{[0]}" or "{.real}")
++                if field_name and field_name[0] in "[.":
+                     if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
+-                    field_name = str(auto_arg_index)
++                    field_name = str(auto_arg_index) + field_name
+                     auto_arg_index += 1
+-                elif field_name.isdigit():
+-                    if auto_arg_index:
++                elif field_name == "":
++                    if auto_arg_index is False:
+                         raise ValueError(
+                             "cannot switch from manual field "
+                             "specification to automatic field "
+                             "numbering"
+                         )
+-                    auto_arg_index = False
++                    field_name = str(auto_arg_index)
++                    auto_arg_index += 1
++                else:
++                    # Check if the first part (before '[' or '.') is decimal digits
++                    # to determine if it's manually numbered
++                    first_part = field_name.split("[", 1)[0].split(".", 1)[0]
++                    if first_part.isdecimal():
++                        if auto_arg_index:
++                            raise ValueError(
++                                "cannot switch from automatic field numbering "
++                                "to manual field specification"
++                            )
++                        auto_arg_index = False
+ 
+                 try:
+                     obj, _ = formatter.get_field(field_name, args, kwargs)

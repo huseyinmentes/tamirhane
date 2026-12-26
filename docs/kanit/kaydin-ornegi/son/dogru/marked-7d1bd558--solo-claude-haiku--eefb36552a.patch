@@ -1,0 +1,87 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..eb7eb0d 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -207,9 +207,12 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+           // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // A single space or tab only keeps its place in the source, so it is
++          // appended as is.
++          const spacer = token.raw === '\n' ? '\n' : token.raw;
++          lastToken.raw += spacer;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = spacer === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..338652b 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,26 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++// Whether the last block is a paragraph that is still open, which a lazy line continues.
++// A nested list or blockquote is checked through its last block. A blank line ends the paragraph.
++function endsWithOpenParagraph(tokens: Token[] | undefined): boolean {
++  const last = tokens?.at(-1);
++  switch (last?.type) {
++    case 'paragraph':
++    case 'text':
++    case 'def': // a definition with no blank line after it leaves the paragraph open
++      return true;
++    case 'list':
++      return endsWithOpenParagraph((last as Tokens.List).items.at(-1)?.tokens);
++    case 'blockquote': {
++      const lastLine = (last as Tokens.Blockquote).raw.replace(/\n+$/, '').split('\n').at(-1)!;
++      return !/^[ \t>]*$/.test(lastLine) && endsWithOpenParagraph((last as Tokens.Blockquote).tokens);
++    }
++    default:
++      return false;
++  }
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -398,6 +418,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       let lineStart = 0;
+       let offset = 0;
+       let replay: Tokens.List | Tokens.Blockquote | undefined;
++      // The replayed token and the space tokens after it, restored if the quote ends before the replayed lines
++      let replayTokens: Token[] = [];
+       let trailing = '';
+ 
+       state.inBlockquote = true;
+@@ -448,10 +470,17 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+             state.lastToken = tokens.at(-1);
+             state.top = top;
+             const token = this[replay.type](newText)!;
+-            tokens.push(token);
+ 
+             // Source and replay differ in marker widths, but not line counts.
+             let count = token.raw.slice(prefix.length).split('\n').length - 1;
++            // An unquoted line only continues a list item whose last open block is a paragraph.
++            // Otherwise the quote ends before it, and the replayed tokens are kept as they were.
++            if (replay.type === 'list' && count > 0 && !endsWithOpenParagraph((replay as Tokens.List).items.at(-1)?.tokens)) {
++              tokens.push(...replayTokens);
++              break;
++            }
++            tokens.push(token);
++
+             if (replay.type === 'blockquote') {
+               if (newText.slice(token.raw.length) === '\n') count = chunk.length;
+               const text = textParts.pop()!;
+@@ -485,7 +514,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           if (quoteEnd.has(type)) break;
+           if (type === 'blockquote' || type === 'list') {
+             replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+-            tokens.length = index;
++            replayTokens = tokens.splice(index);
+           }
+         }
+       } finally {

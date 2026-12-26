@@ -1,0 +1,26 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b388a4b..ca6ec93 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1455,8 +1455,20 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     if (!match) return;
+ 
+     const nextChar = match[1] || '';
++    
++    // Check both prevChar (from lexer) and the actual source for the preceding character
++    // This handles cases where the lexer didn't update prevChar (e.g., after an underscore)
++    let actualPrevChar = prevChar;
++    if (srcStart > 0) {
++      const srcPrevChar = maskedSrc[srcStart - 1];
++      // If the source has a potential preceding character and it's punctuation or * or _,
++      // use it if prevChar is not already punctuation
++      if (srcPrevChar && (srcPrevChar === '*' || srcPrevChar === '_' || this.rules.inline.punctuation.test(srcPrevChar))) {
++        actualPrevChar = srcPrevChar;
++      }
++    }
+ 
+-    if (!nextChar || !prevChar || this.rules.inline.punctuation.test(prevChar)) {
++    if (!nextChar || !actualPrevChar || actualPrevChar === '*' || actualPrevChar === '_' || this.rules.inline.punctuation.test(actualPrevChar)) {
+       // unicode Regex counts emoji as 1 char; spread into array for proper count
+       const lLength = [...match[0]].length - 1;
+       let rDelim, rLength, delimTotal = lLength;

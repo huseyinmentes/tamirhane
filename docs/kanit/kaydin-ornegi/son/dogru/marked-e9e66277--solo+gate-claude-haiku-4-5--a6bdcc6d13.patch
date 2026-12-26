@@ -1,0 +1,34 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..eaddfaa 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -46,7 +46,6 @@ function unescapeLinkLabel(label: string, rules: Rules): string {
+ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer<ParserOutput, RendererOutput>, rules: Rules): Tokens.Link | Tokens.Image | undefined {
+   const href = link.href;
+   const title = link.title || null;
+-  const text = unescapeLinkLabel(cap[1], rules);
+   const isImage = cap[0].charAt(0) === '!';
+ 
+   const outerInLink = lexer.state.inLink;
+@@ -54,7 +53,9 @@ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[
+   const outerInRawBlock = lexer.state.inRawBlock;
+   lexer.state.inLink = true;
+   lexer.state.linkEmitted = false;
+-  const tokens = lexer.inlineTokens(text);
++  // Pass the original label to inlineTokens to preserve escaped brackets.
++  // Escaped brackets should not be parsed as link/image syntax by the inline tokenizer.
++  const tokens = lexer.inlineTokens(cap[1]);
+   const textHasLink = lexer.state.linkEmitted;
+   lexer.state.linkEmitted = outerLinkEmitted;
+   lexer.state.inLink = outerInLink;
+@@ -72,6 +73,10 @@ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[
+     lexer.state.linkEmitted = true;
+   }
+ 
++  // Unescape brackets only for the text field (the displayed text).
++  // The tokens have already been processed with the escaped text, so they're correct.
++  const text = unescapeLinkLabel(cap[1], rules);
++
+   return {
+     type: isImage ? 'image' : 'link',
+     raw,

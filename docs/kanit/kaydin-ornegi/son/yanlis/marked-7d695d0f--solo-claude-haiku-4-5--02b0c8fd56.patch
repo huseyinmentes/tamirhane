@@ -1,0 +1,99 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..c9ca8d4 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1491,11 +1491,21 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
++        const originalUrl = cap[0];
++        // First, apply the standard backpedal to remove trailing punctuation
+         let prevCapZero;
+         do {
+           prevCapZero = cap[0];
+           cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+         } while (prevCapZero !== cap[0]);
++        
++        // After removing obvious trailing punctuation, check for balanced parentheses
++        // The backpedal regex doesn't correctly handle deeply nested balanced parens
++        // so we need to fix that specially
++        if (cap[0]) {
++          cap[0] = this.balanceParentheses(cap[0], originalUrl);
++        }
++        
+         text = cap[0];
+         if (cap[1] === 'www.') {
+           href = 'http://' + cap[0];
+@@ -1520,6 +1530,72 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+     }
+   }
+ 
++  /**
++   * Fix parenthesis balance in a URL after backpedal has removed trailing punctuation.
++   * According to GFM spec, include balanced parentheses but remove excess trailing ).
++   * Also restores `)` that may have been removed at the end if they're part of balanced parens.
++   */
++  private balanceParentheses(url: string, original: string): string {
++    // Count total open and close parentheses in the processed URL
++    let openCount = 0;
++    let closeCount = 0;
++    for (let i = 0; i < url.length; i++) {
++      if (url[i] === '(') openCount++;
++      else if (url[i] === ')') closeCount++;
++    }
++
++    // If we have more opening parens than closing, it's likely because
++    // the backpedal regex removed closing parens at the end.
++    // Try to restore them from the original URL.
++    if (openCount > closeCount && original.length > url.length) {
++      // Check if the original had closing parens that were removed
++      const removed = original.slice(url.length);
++      const removedOpenCount = (removed.match(/\(/g) || []).length;
++      const removedCloseCount = (removed.match(/\)/g) || []).length;
++      
++      // If the removed part has only closing parens (no opening parens),
++      // and adding them back would create balance, then add them back
++      if (removedOpenCount === 0 && removedCloseCount > 0) {
++        const balanceAfterRestore = openCount - (closeCount + removedCloseCount);
++        if (balanceAfterRestore === 0) {
++          // Adding back all removed closing parens creates perfect balance
++          return url + removed;
++        } else if (balanceAfterRestore < 0) {
++          // Adding back all removed closing parens creates excess closing parens
++          // Add back only as many as needed for balance
++          const needed = openCount - closeCount;
++          if (needed > 0 && needed <= removedCloseCount) {
++            return url + ')'.repeat(needed);
++          }
++        }
++      }
++    }
++
++    // If we have more closing than opening parens at the end,
++    // remove the excess closing parens from the actual end of the string
++    if (closeCount > openCount) {
++      // Only remove trailing ) that are at the very end
++      let excess = closeCount - openCount;
++      let pos = url.length;
++      while (excess > 0 && pos > 0) {
++        pos--;
++        if (url[pos] === ')') {
++          excess--;
++        } else {
++          // Stop if we hit a non-) character (we only remove trailing ))
++          pos++;
++          break;
++        }
++      }
++      if (excess === 0) {
++        // We found and counted the excess closing parens at the end
++        url = url.slice(0, pos);
++      }
++    }
++
++    return url;
++  }
++
+   inlineText(src: string): Tokens.Text | undefined {
+     return tokenizeText(src, this.rules.inline.text, this.lexer.state.inRawBlock);
+   }

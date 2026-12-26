@@ -1,0 +1,439 @@
+diff --git a/comprehensive_test.py b/comprehensive_test.py
+new file mode 100644
+index 0000000..3368a59
+--- /dev/null
++++ b/comprehensive_test.py
+@@ -0,0 +1,78 @@
++#!/usr/bin/env python3
++"""Comprehensive test for Unicode escape sequence handling in f-strings."""
++import sys
++from loguru import logger
++
++logger.remove()
++logger.add(sys.stderr, format="", colorize=True, backtrace=False, diagnose=True)
++
++
++def divide_by_zero():
++    return 1 / 0
++
++
++def test_named_escapes():
++    """Test from bug report: f-string with named Unicode escapes"""
++    print("=" * 70)
++    print("Test: f-strings with named Unicode escapes")
++    print("=" * 70)
++    with logger.catch():
++        f"\N{BULLET}" + f"\N{DEGREE SIGN}\N{BULLET}" + f"{{ \N{BULLET} }}" and divide_by_zero()
++
++
++def test_doubled_braces_1():
++    """Test: doubled braces with backslash pattern"""
++    print("=" * 70)
++    print("Test: rf\"\\N{{BULLET}}\" + f\"\\\\N{{BULLET}}\" + f\"\\\\\\N{BULLET}\"")
++    print("=" * 70)
++    with logger.catch():
++        rf"\N{{BULLET}}" + f"\\N{{BULLET}}" + f"\\\N{BULLET}" and divide_by_zero()
++
++
++def test_doubled_braces_2():
++    """Test: doubled braces at start"""
++    print("=" * 70)
++    print('Test: rf"\\N{{" + f"\\\\N{{"')
++    print("=" * 70)
++    with logger.catch():
++        rf"\N{{" + f"\\N{{" and divide_by_zero()
++
++
++def test_simple_named_escape():
++    """Test: simple named escape in f-string"""
++    print("=" * 70)
++    print('Test: simple f-string with named escape')
++    print("=" * 70)
++    with logger.catch():
++        f"\N{BULLET}" and divide_by_zero()
++
++
++def test_multiple_named_escapes():
++    """Test: multiple named escapes in one f-string"""
++    print("=" * 70)
++    print('Test: multiple named escapes')
++    print("=" * 70)
++    with logger.catch():
++        f"\N{BULLET}\N{DEGREE SIGN}\N{COPYRIGHT SIGN}" and divide_by_zero()
++
++
++def test_mixed_content():
++    """Test: f-string with expression and named escape"""
++    print("=" * 70)
++    print('Test: f-string with expression and named escape')
++    print("=" * 70)
++    with logger.catch():
++        value = 42
++        f"\N{BULLET} {value} \N{DEGREE SIGN}" and divide_by_zero()
++
++
++if __name__ == "__main__":
++    test_named_escapes()
++    test_doubled_braces_1()
++    test_doubled_braces_2()
++    test_simple_named_escape()
++    test_multiple_named_escapes()
++    test_mixed_content()
++    print("\n" + "=" * 70)
++    print("All tests completed!")
++    print("=" * 70)
+diff --git a/debug_doubled_braces.py b/debug_doubled_braces.py
+new file mode 100644
+index 0000000..e55be86
+--- /dev/null
++++ b/debug_doubled_braces.py
+@@ -0,0 +1,47 @@
++#!/usr/bin/env python3
++import io
++import tokenize
++import sys
++
++# Test case 1: doubled braces only
++source1 = r'f"{{ x }}"'
++print(f"Source 1: {source1}")
++print("Tokens:")
++source_bytes = source1.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    if type_ != tokenize.ENCODING and type_ != tokenize.ENDMARKER and type_ != tokenize.NEWLINE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30}")
++
++print("\n" + "="*80 + "\n")
++
++# Test case 2: named Unicode escape
++source2 = r'f"\N{BULLET}"'
++print(f"Source 2: {source2}")
++print("Tokens:")
++source_bytes = source2.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    if type_ != tokenize.ENCODING and type_ != tokenize.ENDMARKER and type_ != tokenize.NEWLINE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30}")
++
++print("\n" + "="*80 + "\n")
++
++# Test case 3: combination
++source3 = r'f"{{ \N{BULLET} }}"'
++print(f"Source 3: {source3}")
++print("Tokens:")
++source_bytes = source3.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    if type_ != tokenize.ENCODING and type_ != tokenize.ENDMARKER and type_ != tokenize.NEWLINE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30}")
+diff --git a/debug_fix_verification.py b/debug_fix_verification.py
+new file mode 100644
+index 0000000..1968add
+--- /dev/null
++++ b/debug_fix_verification.py
+@@ -0,0 +1,38 @@
++#!/usr/bin/env python3
++from loguru._better_exceptions import SyntaxHighlighter
++
++# Test the fixed highlight function
++highlighter = SyntaxHighlighter()
++
++# Case 1: Named Unicode escape (should NOT add braces)
++source1 = r'f"\N{BULLET}"'
++result1 = highlighter.highlight(source1)
++print(f"Test 1: {source1!r}")
++print(f"Result: {result1!r}")
++# The result should contain the entire source1 properly highlighted
++
++# Case 2: Doubled braces (should add braces)
++source2 = r'f"{{"'
++result2 = highlighter.highlight(source2)
++print(f"\nTest 2: {source2!r}")
++print(f"Result: {result2!r}")
++
++# Case 3: Named escape with doubled braces
++source3 = r'f"{{ \N{BULLET} }}"'
++result3 = highlighter.highlight(source3)
++print(f"\nTest 3: {source3!r}")
++print(f"Result: {result3!r}")
++
++# Check if the results are roughly the same length as the input
++# (they might be longer due to ANSI codes)
++import re
++
++def strip_ansi(text):
++    ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
++    return ansi_escape.sub('', text)
++
++for i, (source, result) in enumerate([(source1, result1), (source2, result2), (source3, result3)], 1):
++    stripped = strip_ansi(result)
++    print(f"\nTest {i}: source length = {len(source)}, stripped result length = {len(stripped)}")
++    print(f"  Source: {source!r}")
++    print(f"  Stripped: {stripped!r}")
+diff --git a/debug_highlight.py b/debug_highlight.py
+new file mode 100644
+index 0000000..b605fa6
+--- /dev/null
++++ b/debug_highlight.py
+@@ -0,0 +1,42 @@
++#!/usr/bin/env python3
++import io
++import tokenize
++import sys
++from loguru._better_exceptions import SyntaxHighlighter
++
++source = r'f"\N{BULLET}" + f"\N{DEGREE SIGN}\N{BULLET}" + f"{{ \N{BULLET} }}" and divide_by_zero()'
++print(f"Source: {source}")
++print(f"Length: {len(source)}")
++print()
++
++# Show the character positions
++for i, char in enumerate(source):
++    print(f"{i:2d}: {char!r}")
++
++print("\n" + "="*80 + "\n")
++
++# Now tokenize and show what the highlighter sees
++source_bytes = source.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++
++print("Tokens:")
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    
++    # Check if it's an FSTRING_MIDDLE
++    if type_ == tokenize.FSTRING_MIDDLE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30} start={start_col:2d} end={end_col:2d}")
++        print(f"      string.count('{{') = {string.count('{')}, string.count('}}') = {string.count('}')}")
++        print(f"      Correction applied: end_col += {string.count('{') + string.count('}')}")
++        print(f"      Corrected end_col: {end_col + string.count('{') + string.count('}')}")
++    elif type_ != tokenize.ENCODING and type_ != tokenize.ENDMARKER and type_ != tokenize.NEWLINE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30} start={start_col:2d} end={end_col:2d}")
++
++print("\n" + "="*80 + "\n")
++print("Highlighted output:")
++highlighter = SyntaxHighlighter()
++result = highlighter.highlight(source)
++print(repr(result))
+diff --git a/debug_positions.py b/debug_positions.py
+new file mode 100644
+index 0000000..bc65615
+--- /dev/null
++++ b/debug_positions.py
+@@ -0,0 +1,24 @@
++#!/usr/bin/env python3
++import io
++import tokenize
++
++source1 = r'f"{{ x }}"'
++print(f"Source 1: {source1!r}")
++print(f"Length: {len(source1)}")
++for i, char in enumerate(source1):
++    print(f"  Position {i}: {char!r}")
++
++print("\nTokens:")
++source_bytes = source1.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    if type_ != tokenize.ENCODING and type_ != tokenize.ENDMARKER and type_ != tokenize.NEWLINE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30} len={end_col-start_col}")
++        # Verify by manual extraction
++        manual = "".join(source1[i] for i in range(start_col, end_col))
++        print(f"      Manual extraction from source1[{start_col}:{end_col}] = {manual!r}")
++        if manual != source_text:
++            print(f"      MISMATCH! line gives {source_text!r} but source1 gives {manual!r}")
+diff --git a/debug_raw_fstring.py b/debug_raw_fstring.py
+new file mode 100644
+index 0000000..36a76cc
+--- /dev/null
++++ b/debug_raw_fstring.py
+@@ -0,0 +1,20 @@
++#!/usr/bin/env python3
++import io
++import tokenize
++
++# Test case: raw f-string with pseudo-escape
++source = r'rf"{{ \N{BULLET} }}"'
++print(f"Source: {source!r}")
++print(f"Length: {len(source)}")
++for i, char in enumerate(source):
++    print(f"  Position {i}: {char!r}")
++
++print("\nTokens:")
++source_bytes = source.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    if type_ != tokenize.ENCODING and type_ != tokenize.ENDMARKER and type_ != tokenize.NEWLINE:
++        source_text = line[start_col:end_col]
++        print(f"  {type_name:15} string={string!r:30} source[{start_col}:{end_col}]={source_text!r:30}")
+diff --git a/debug_tokenize.py b/debug_tokenize.py
+new file mode 100644
+index 0000000..4cea57a
+--- /dev/null
++++ b/debug_tokenize.py
+@@ -0,0 +1,18 @@
++#!/usr/bin/env python3
++import io
++import tokenize
++import sys
++
++source = r'f"\N{BULLET}" + f"\N{DEGREE SIGN}\N{BULLET}" + f"{{ \N{BULLET} }}" and divide_by_zero()'
++print(f"Source: {source!r}")
++print(f"Length: {len(source)}")
++print()
++
++source_bytes = source.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++
++print("Tokens:")
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    print(f"  {type_name:15} {string!r:40} start={start_col:2d} end={end_col:2d}  line={line!r}")
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..f4b2799 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -80,7 +80,29 @@ class SyntaxHighlighter:
+             if type_ in self._string_middles:
+                 # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+                 # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                # We need to count the braces to adjust the column position, but we should exclude
++                # braces from named Unicode escapes like \N{...}, which do count in the positions.
++                
++                brace_count = 0
++                i = 0
++                while i < len(string):
++                    # Check for named Unicode escape sequence \N{...}
++                    if i + 2 < len(string) and string[i:i+2] == '\\N' and string[i+2] == '{':
++                        # Found \N{, skip to the closing } or end of string
++                        j = i + 3
++                        while j < len(string) and string[j] != '}':
++                            j += 1
++                        # Skip past the closing brace (or end of string)
++                        i = j + 1 if j < len(string) else len(string)
++                        continue
++                    
++                    # Count braces that are not part of escape sequences (i.e., from {{ and }})
++                    if string[i] in '{}':
++                        brace_count += 1
++                    
++                    i += 1
++                
++                end_column += brace_count
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:
+diff --git a/test_backslash_handling.py b/test_backslash_handling.py
+new file mode 100644
+index 0000000..53b66e1
+--- /dev/null
++++ b/test_backslash_handling.py
+@@ -0,0 +1,28 @@
++#!/usr/bin/env python3
++"""Test that the fix correctly handles backslashes in token strings."""
++import io
++import tokenize
++
++source = r'f"\N{BULLET}"'
++print(f"Source: {source!r}")
++print(f"Source (raw): {source}")
++
++source_bytes = source.encode("utf-8")
++source_io = io.BytesIO(source_bytes)
++
++for token in tokenize.tokenize(source_io.readline):
++    type_, string, (start_row, start_col), (_, end_col), line = token
++    type_name = tokenize.tok_name[type_]
++    
++    if type_ == tokenize.FSTRING_MIDDLE:
++        print(f"\nFSTRING_MIDDLE token:")
++        print(f"  string repr: {string!r}")
++        print(f"  string raw: {string}")
++        print(f"  string[0]: {string[0]!r}")
++        print(f"  string[1]: {string[1]!r}")
++        print(f"  string[0:2]: {string[0:2]!r}")
++        print(f"  string[0:2] == '\\N': {string[0:2] == chr(92) + 'N'}")  # chr(92) is backslash
++        
++        # Simulate the fix logic
++        if string[0:2] == '\\N' and string[2] == '{':
++            print(f"  Match! Found \\N{{ pattern")
+diff --git a/test_unicode_escape_bug.py b/test_unicode_escape_bug.py
+new file mode 100644
+index 0000000..c4da780
+--- /dev/null
++++ b/test_unicode_escape_bug.py
+@@ -0,0 +1,18 @@
++#!/usr/bin/env python3
++import sys
++from loguru import logger
++
++logger.remove()
++logger.add(sys.stderr, format="", colorize=True, backtrace=False, diagnose=True)
++
++
++def named_escapes():
++    f"\N{BULLET}" + f"\N{DEGREE SIGN}\N{BULLET}" + f"{{ \N{BULLET} }}" and divide_by_zero()
++
++
++def divide_by_zero():
++    f"\N{BULLET} {1 / 0}"
++
++
++with logger.catch():
++    named_escapes()
+diff --git a/test_unicode_escape_edge_cases.py b/test_unicode_escape_edge_cases.py
+new file mode 100644
+index 0000000..1476862
+--- /dev/null
++++ b/test_unicode_escape_edge_cases.py
+@@ -0,0 +1,31 @@
++#!/usr/bin/env python3
++import sys
++from loguru import logger
++
++logger.remove()
++logger.add(sys.stderr, format="", colorize=True, backtrace=False, diagnose=True)
++
++
++def test_case_1():
++    # Test: rf"\N{{BULLET}}" + f"\\N{{BULLET}}" + f"\\\N{BULLET}" and some_function()
++    rf"\N{{BULLET}}" + f"\\N{{BULLET}}" + f"\\\N{BULLET}" and some_function()
++
++
++def test_case_2():
++    # Test: rf"\N{{" + f"\\N{{" and some_function()
++    rf"\N{{" + f"\\N{{" and some_function()
++
++
++def some_function():
++    return 1 / 0
++
++
++print("Test case 1:")
++with logger.catch():
++    test_case_1()
++
++print("\nTest case 2:")
++with logger.catch():
++    test_case_2()
++
++print("\nDone!")

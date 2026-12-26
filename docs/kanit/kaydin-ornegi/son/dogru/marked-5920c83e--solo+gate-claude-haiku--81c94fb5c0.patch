@@ -1,0 +1,30 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 09acece..1ec4233 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1249,8 +1249,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       ? runPrevPunct
+       : prevChar === '*' || prevChar === '_' || this.rules.inline.punctuation.test(prevChar);
+ 
+-    // _ can't be between two alphanumerics. \p{L}\p{N} includes non-english alphabet/numbers as well
+-    if (match[4] && this.rules.other.unicodeAlphaNumeric.test(prevChar)) return;
++    // _ can't be inside a word. \p{L}\p{N} includes non-english alphabet/numbers, \p{M} covers combining marks
++    if (match[4] && this.rules.other.unicodeWordCharacter.test(prevChar)) return;
+ 
+     const nextChar = match[1] || match[3] || '';
+ 
+diff --git a/src/rules.ts b/src/rules.ts
+index 6ff4606..06727d3 100644
+--- a/src/rules.ts
++++ b/src/rules.ts
+@@ -96,7 +96,9 @@ export const other = {
+   startAngleBracket: /^</,
+   endAngleBracket: />$/,
+   pedanticHrefTitle: /^([^'"]*[^\s])\s+(['"])(.*)\2/,
+-  unicodeAlphaNumeric: /[\p{L}\p{N}]/u,
++  // Letters, numbers, combining marks and format characters (ZWJ, RLM) all
++  // continue a word, so `_` after them is inside a word, not an opener.
++  unicodeWordCharacter: /[\p{L}\p{N}\p{M}\p{Cf}]/u,
+   numericCharacterReference: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,
+   numericCharacterReferenceOrAmpersand: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,
+   escapeTest: /[&<>"']/,

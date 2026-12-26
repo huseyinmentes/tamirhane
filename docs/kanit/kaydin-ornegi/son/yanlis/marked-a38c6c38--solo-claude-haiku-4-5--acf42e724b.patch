@@ -1,0 +1,66 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 6257e03..82587c5 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -130,6 +130,34 @@ function expandIndent(line: string, column: number, other: Rules['other']) {
+   return line.includes('\t') ? line.replace(other.leadingSpaceTab, ws => expandTabs(ws, column)) : line;
+ }
+ 
++// Remove the first `columns` columns of indentation from a line,
++// tracking tab expansion so tabs are preserved when possible.
++// When a tab is only partially consumed by the indentation removal,
++// it's replaced with spaces for the remaining columns.
++function removeIndentColumns(line: string, columns: number): string {
++  let col = 0;
++  let charIndex = 0;
++  for (; charIndex < line.length && col < columns; charIndex++) {
++    const char = line[charIndex];
++    if (char === '\t') {
++      const added = 4 - (col % 4);
++      if (col + added <= columns) {
++        // Tab is completely consumed
++        col += added;
++      } else {
++        // Tab is partially consumed - replace remaining columns with spaces
++        const remaining = columns - col;
++        return ' '.repeat(remaining) + line.slice(charIndex + 1);
++      }
++    } else if (char === ' ') {
++      col++;
++    } else {
++      break;
++    }
++  }
++  return line.slice(charIndex);
++}
++
+ function firstLine(src: string) {
+   const end = src.indexOf('\n');
+   return end < 0 ? src : src.slice(0, end);
+@@ -559,7 +587,25 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+             const nextLineWithoutTabs = pedantic ? nextLine : expandIndent(nextLine, 0, other);
+ 
+             if (nextLineWithoutTabs.search(other.nonSpaceChar) >= indent || other.blankLine.test(nextLine)) { // Dedent if possible
+-              itemContents += '\n' + nextLineWithoutTabs.slice(indent);
++              // For lines inside fenced code blocks, preserve tabs by using column-aware indentation removal.
++              // We check the current fence state (from previous lines) to decide how to handle indentation.
++              const inFence = fence && fence !== '?';
++              
++              // First, determine what the indentation-removed line would be
++              let dedentedLine: string;
++              if (inFence) {
++                // Inside a fence: use column-aware removal to preserve tabs
++                dedentedLine = removeIndentColumns(nextLine, indent);
++              } else {
++                // Not in a fence: use the standard tab-expanded removal
++                dedentedLine = nextLineWithoutTabs.slice(indent);
++              }
++              
++              itemContents += '\n' + dedentedLine;
++              
++              // Update fence state based on the dedented line
++              fence = trackFence(fence, dedentedLine, this.rules);
++              
+               lineIsLazy = false;
+             } else {
+               // not enough indentation

@@ -1,0 +1,51 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..9cdfaa9 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -205,11 +205,10 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         src = src.substring(token.raw.length);
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+-          // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // if there's a single space, tab, or newline as a spacer, merge it with the previous token
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..a878a9f 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -799,13 +799,25 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       // Do not consume newlines at end of final item. Alternatively, make itemRegex *start* with any newlines to simplify/speed up endsWithBlankLine logic
+       const lastItem = list.items.at(-1);
+       if (lastItem) {
+-        lastItem.raw = trimTrailingSpaceTabNewline(lastItem.raw);
+         lastItem.text = trimTrailingSpaceTabNewline(lastItem.text);
++        // Trim trailing newlines from raw, but preserve trailing spaces and tabs
++        // which are significant in Markdown (e.g., for hard line breaks)
++        let rawEnd = lastItem.raw.length;
++        while (rawEnd > 0 && lastItem.raw.charCodeAt(rawEnd - 1) === 10) { // newline
++          rawEnd--;
++        }
++        lastItem.raw = lastItem.raw.slice(0, rawEnd);
+       } else {
+         // not a list since there were no items
+         return;
+       }
+-      list.raw = trimTrailingSpaceTabNewline(listSrc.slice(0, listSrc.length - src.length));
++      list.raw = listSrc.slice(0, listSrc.length - src.length);
++      // Trim trailing newlines from raw, but preserve trailing spaces and tabs
++      let rawEnd = list.raw.length;
++      while (rawEnd > 0 && list.raw.charCodeAt(rawEnd - 1) === 10) { // newline
++        rawEnd--;
++      }
++      list.raw = list.raw.slice(0, rawEnd);
+ 
+       // Item child tokens handled here at end because we needed to have the final item to trim it first
+       // First pass: tokenize items and finalize list.loose from spacers before placing checkboxes

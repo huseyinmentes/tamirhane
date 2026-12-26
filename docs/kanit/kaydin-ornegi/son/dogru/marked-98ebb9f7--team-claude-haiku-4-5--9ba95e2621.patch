@@ -1,0 +1,25 @@
+diff --git a/src/helpers.ts b/src/helpers.ts
+index 7f12d8e..07c0937 100644
+--- a/src/helpers.ts
++++ b/src/helpers.ts
+@@ -157,8 +157,19 @@ export function normalizeLabel(label: string, pedantic = false) {
+   // Doing it here keeps every call site in agreement: the definition and the
+   // reference have to normalize to the same key.
+   // Keep the legacy pedantic whitespace handling unchanged.
++  // CommonMark asks for a Unicode case fold. The round-trip through upper case
++  // handles most characters (ẞ -> SS, ﬁ -> fi), but loses Turkish dotless ı
++  // by converting it to ASCII i. Preserve it with a placeholder.
+   const spaces = pedantic ? other.multipleSpaceGlobal : other.multipleSpaceTabGlobal;
+-  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++  const iotaPlaceholder = '\uE000'; // Private use area character
++  return label
++    .trim()
++    .replace(spaces, ' ')
++    .replace(/ı/g, iotaPlaceholder)  // Preserve Turkish dotless ı
++    .toLowerCase()
++    .toUpperCase()
++    .toLowerCase()
++    .replace(new RegExp(iotaPlaceholder, 'g'), 'ı');  // Restore Turkish dotless ı
+ }
+ 
+ export function findClosingBracket(str: string, b: string) {

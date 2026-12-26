@@ -19,7 +19,24 @@
 | `claude-haiku-bayat` | tek ajan, kapılı | 20 | 48 dk | 23 dk (%49) | 22 dk (%45) | 3 dk (%6) | %1 kısa |
 | `claude-haiku-bayat` | ekip | 20 | 55 dk | 27 dk (%49) | 19 dk (%34) | 9 dk (%16) | %7 kısa |
 
-Ölçüm sekiz işi aynı anda koştu, tek başına koşan bir iş daha kısa sürebilir. Çalışma kopyası ile kaydın kendi örneği satırların hiçbirinde bir dakikayı bulmuyor, tabloya yazılmadılar.
+Teslim edilen kodun ölçümünde (26 Aralık, `147d6d0`) sayım şöyle:
+
+| Ölçüm | Düzen | İş | Toplam | Modelin yanıtı | Ajanların testleri ve komutları | Kapı | Kapının kısa koşuları yan yana olsaydı |
+|---|---|---|---|---|---|---|---|
+| `claude-haiku-son` | tek ajan | 20 | 34 dk | 11 dk (%33) | 23 dk (%67) | kapı yok | kapı yok |
+| `claude-haiku-son` | tek ajan, kapılı | 20 | 126 dk | 18 dk (%14) | 42 dk (%33) | 65 dk (%52) | %14 kısa |
+| `claude-haiku-son` | ekip | 20 | 158 dk | 47 dk (%29) | 55 dk (%35) | 56 dk (%35) | %12 kısa |
+| `claude-haiku-4-5-son` | tek ajan | 20 | 156 dk | 91 dk (%58) | 65 dk (%42) | kapı yok | kapı yok |
+| `claude-haiku-4-5-son` | tek ajan, kapılı | 20 | 221 dk | 92 dk (%42) | 69 dk (%31) | 59 dk (%27) | %7 kısa |
+| `claude-haiku-4-5-son` | ekip | 20 | 356 dk | 207 dk (%58) | 111 dk (%31) | 37 dk (%10) | %3 kısa |
+| `claude-haiku-4-5-bayat-son` | tek ajan | 20 | 182 dk | 112 dk (%61) | 70 dk (%39) | kapı yok | kapı yok |
+| `claude-haiku-4-5-bayat-son` | tek ajan, kapılı | 20 | 134 dk | 65 dk (%48) | 49 dk (%37) | 20 dk (%15) | %1 kısa |
+| `claude-haiku-4-5-bayat-son` | ekip | 20 | 142 dk | 88 dk (%62) | 44 dk (%31) | 10 dk (%7) | %1 kısa |
+| `claude-haiku-bayat-son` | tek ajan | 20 | 40 dk | 18 dk (%44) | 22 dk (%56) | kapı yok | kapı yok |
+| `claude-haiku-bayat-son` | tek ajan, kapılı | 20 | 20 dk | 8 dk (%39) | 8 dk (%42) | 4 dk (%19) | %8 kısa |
+| `claude-haiku-bayat-son` | ekip | 20 | 34 dk | 14 dk (%41) | 14 dk (%43) | 5 dk (%16) | %6 kısa |
+
+Aşağıdaki yorum ilk tablo içindir. Ölçüm sekiz işi aynı anda koştu, tek başına koşan bir iş daha kısa sürebilir. Çalışma kopyası ile kaydın kendi örneği satırların hiçbirinde bir dakikayı bulmuyor, tabloya yazılmadılar.
 
 ## Ne anlatıyor?
 

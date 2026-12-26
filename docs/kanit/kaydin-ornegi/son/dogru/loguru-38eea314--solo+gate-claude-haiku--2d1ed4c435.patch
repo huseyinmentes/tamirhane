@@ -1,0 +1,26 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index 9854a16..f80f989 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -410,7 +410,7 @@ class ExceptionFormatter:
+ 
+         seen.add(id(exc_value))
+ 
+-        if exc_value:
++        if exc_value is not None:
+             if exc_value.__cause__ is not None and id(exc_value.__cause__) not in seen:
+                 yield from self._format_exception(
+                     exc_value.__cause__,
+diff --git a/loguru/_logger.py b/loguru/_logger.py
+index 39d41d6..c7a5d7b 100644
+--- a/loguru/_logger.py
++++ b/loguru/_logger.py
+@@ -2145,7 +2145,7 @@ class Logger:
+         process = current_process()
+         elapsed = current_datetime - start_time
+ 
+-        if exception:
++        if isinstance(exception, BaseException) or exception:
+             if isinstance(exception, BaseException):
+                 type_, value, traceback = (type(exception), exception, exception.__traceback__)
+             elif isinstance(exception, tuple):

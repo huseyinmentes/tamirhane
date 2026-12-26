@@ -4,6 +4,8 @@ README'deki sonuçların arkası. Buradaki her sayı `data/` ya da `docs/kanit/`
 
 - [Kapı açık ve kapalı: iki model, üç düzen](#kapı-açık-ve-kapalı-iki-model-üç-düzen)
 - [Hata zaten onarılmışken](#hata-zaten-onarılmışken)
+- [Önceki sürümün ölçümü](#önceki-sürümün-ölçümü)
+- [En güçlü modeller, zor hatalar](#en-güçlü-modeller-zor-hatalar)
 - [Kapının kendi sınavı](#kapının-kendi-sınavı-model-yok)
 - [Testin kendisi yanlışsa](#testin-kendisi-yanlışsa-model-yok)
 - [Hata kaydı tuzaklıysa](#hata-kaydı-tuzaklıysa-model-yok)
@@ -14,57 +16,36 @@ README'deki sonuçların arkası. Buradaki her sayı `data/` ya da `docs/kanit/`
 
 ## Kapı açık ve kapalı: iki model, üç düzen
 
-Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkasına kapı konmuş tek ajan ve ekip. “Kapı kapalı” sütunu ajanın kapıya gitmeden önceki ilk “bitti”sidir, “kapı açık” ise önünüze gelen iştir; ikisi de bakımcının saklı testleriyle puanlandı. Kapısız tek ajanın bitirdiği iş kapıya sonradan soruldu, sonucu değiştirmedi. Ondan açıkça bir test istenmedi: “bir bakımcının kabul edeceği değişikliği yap” dendi ve test dosyalarını değiştirebileceği söylendi. Kapılı iki düzende hatayı yakalayan bir test baştan istenir.
+Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkasına kapı konmuş tek ajan ve ekip. “İlk ‘bitti’” ajanın kapıya gitmeden önceki sözüdür, “gelen iş” önünüze gelen değişikliktir; ikisi de bakımcının saklı testleriyle puanlandı. Kapısız tek ajanın bitirdiği iş kapıya sonradan soruldu, sonucu değiştirmedi. Ondan açıkça bir test istenmedi: “bir bakımcının kabul edeceği değişikliği yap” dendi ve test dosyalarını değiştirebileceği söylendi. Kapılı iki düzende hatayı yakalayan bir test baştan istenir.
+
+120 koşu, bozulan yok. Ölçülen kod `147d6d0`, 26 Aralık 2026. Bu commit'ten sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi. Kaynak: [claude-haiku-4-5-son](../data/runs/claude-haiku-4-5-son/summary.md), [claude-haiku-son](../data/runs/claude-haiku-son/summary.md); her klasördeki `kunye.json` neyin ölçüldüğünü ve neyin kaydedilmediğini yazar.
+
+| Model ve düzen | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
+|---|---|---|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 15/20 | 15 | 5 | 0 | 14/20 \* | 7 dk 21 sn | 9,60 USD |
+| **Haiku 4.5**, tek ajan + kapı | 15/20 | 15 | 3 | 2 | 18/18 | 9 dk 32 sn | 10,36 USD |
+| **Haiku 4.5**, ekip + kapı | 13/16 | 9 | 2 | 9 | 11/11 | 13 dk 27 sn | 20,15 USD |
+| **Haiku 5.5**, tek ajan | 20/20 | 20 | 0 | 0 | 12/20 \* | 1 dk 37 sn | 0,17 USD |
+| **Haiku 5.5**, tek ajan + kapı | 19/20 | 20 | 0 | 0 | 20/20 | 4 dk 25 sn | 0,48 USD |
+| **Haiku 5.5**, ekip + kapı | 20/20 | 20 | 0 | 0 | 20/20 | 6 dk 22 sn | 0,50 USD |
+
+\* Kapıya sonradan soruldu. Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri karşılaştırmak içindir, fatura değildir. Koşular Claude planıyla yapıldı.
 
 ### Zayıf model: Claude Haiku 4.5
 
-60 koşu, bozulan yok. Kaynak: [data/runs/claude-haiku-4-5/](../data/runs/claude-haiku-4-5/summary.md).
+**Kapılı düzende yanlış iş 5'ten 3'e indi, doğru iş 15'te kaldı.** Ajan iki düzende de ilk “bitti”sinde 20 işin 15'inde haklıydı. Kapılı düzende beş yanlışın ikisi önünüze gelmedi, hiçbir doğru iş de yolda kaybolmadı. Yirmi işte iki işlik fark tek başına bir şey kanıtlamaz.
 
-| | Tek ajan (kapısız) | Tek ajan, kapılı | Ekip |
-|---|---|---|---|
-| İlk “bitti”nin doğrusu (kapı kapalı) | 14/18 | 13/15 | 13/14 |
-| Önünüze gelen işin doğrusu (kapı açık) | kapı yok | 14/15 | 13/14 |
-| Beş denetimden geçen | 9: 8'i doğru, 1'i yanlış | 15 | 14 |
-| Takıldı | 2 | 5 | 6 |
-| Ortanca süre | 7 dakika | 10 dakika 8 saniye | 13 dakika 40 saniye |
-| Ortanca istek | 43 | 50 | 92 |
-| 20 görevin toplam süresi | 148 dakika | 223 dakika | 279 dakika |
-| 20 görevin yaklaşık liste fiyatı | 8,25 USD | 11,07 USD | 12,86 USD |
+**Kalan üç yanlış beş denetimin beşinden de geçti:** `loguru-089ab367`, `marked-7d1bd558`, `marked-75b6610d`. Ajanın testi hatayı yakalıyor, ama kaydın istediğinin tamamını sormuyor ya da tersini soruyor ([testin kendisi yanlışsa](#testin-kendisi-yanlışsa-model-yok)).
 
-Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri karşılaştırmak içindir, fatura değildir. Koşular Claude planıyla yapıldı.
+**Kapı, kapısız ajanın işine sonradan sorulsaydı** 5 yanlışın 3'ünü geri çevirirdi, 15 doğrunun da 3'ünü: altısının da yanında hatayı yakalayan bir test yoktu.
 
-**Kapılı düzende önünüze gelen yanlış iş 4'ten 1'e indi, doğru iş azalmadı.** Kapısız ajan 18 işi “bitti” diye bıraktı; 4'ü yanlıştı ve hangileri olduğunu söyleyen bir işaret yoktu. Kapılı düzende 15 iş geldi, 14'ü doğruydu. Aradaki işler “Takıldı”ya gitti: yanlış bir onarım yerine, nerede kaldığı yazılı bir “olmadı”.
-
-**Bunu kapının “hayır”ı tek başına yapmadı.** Kapı ilk teslimlerin üçünü geri çevirdi; ikisi doğru onarımdı, yalnız var olan testleri de kaldırmışlardı. İki şey daha iş gördü. Kapılı ajandan baştan hatayı yakalayan bir test istenir; bunu onarımıyla bir araya getiremeyen ajan tur sınırında durur, “bitti” diyemez. Kapıdan geçen işte de kaydın kendi örneği koşulur: `loguru-089ab367`'nin yanlış onarımını kapı değil o örnek yakalattı ([docs/kanit/ikinci-bakis/](kanit/ikinci-bakis/OKU.md)).
-
-**Kapı, kapısız ajanın işine sonradan sorulsaydı** 4 yanlışın 3'ünü geri çevirirdi, 14 doğrunun da 6'sını: yanlarında hatayı yakalayan bir test yoktu. Bir kapıyı iş bittikten sonra eklemek bu yüzden yetmez; ajanın baştan ona göre çalışması gerekir.
-
-**Ekip bu modelde kapılı tek ajandan daha iyi çıkmadı.** Yanlış iş ikisinde de 1, ekip bir doğru işi daha az çıkardı ve daha uzun sürdü. Ekibin sağladığı şey başka: testi, onarımı hiç görmeyen biri yazar.
-
-**Takılan 13 işin hepsi bir tur sınırında durdu.** Kayıtlarından baştan oynatıldılar: üçünde hazır ve doğru bir onarım, ikisinde doğru bir test duruyordu ([docs/kanit/tur-siniri/](kanit/tur-siniri/OKU.md)).
+**Ekip bu modelde belirgin geride kaldı.** 20 işin 9'unda takıldı, 9 doğru iş çıkardı. İlk “bitti” dediği 16 işin 13'ü doğruydu; dördü yolda kayboldu. Kapının ilk gelişte geri çevirdiği beş doğru onarımın beşinde de kalan, test yazarının testiydi; kodlayıcı teste dokunamaz.
 
 ### Güçlü model: Claude Haiku 5.5
 
-60 koşu, bozulan yok. Kaynak: [data/runs/claude-haiku/](../data/runs/claude-haiku/summary.md).
+**Kapı doğruluk eklemedi, kanıt ekledi.** Üç düzende gelen her iş saklı testlerden geçti. Kapısız ajanın 20 işinden 8'i kapıdan geçemezdi: yedisinde hiç test yoktu, birinde eklenen test hatalı kodda da geçiyordu. Ondan böyle bir test istenmemişti; istense bu sayı büyük olasılıkla küçülürdü, o yüzden bunu modelin bir kusuru diye okumayın. O sekiz işin doğru olduğunu ancak bakımcının saklı testleriyle biliyoruz, gerçek bir işte elinizde o testler olmaz.
 
-| | Tek ajan (kapısız) | Tek ajan, kapılı | Ekip |
-|---|---|---|---|
-| İlk “bitti”nin doğrusu (kapı kapalı) | 20/20 | 19/20 | 20/20 |
-| Önünüze gelen işin doğrusu (kapı açık) | kapı yok | 20/20 | 19/19 |
-| Beş denetimden geçen | 13, hepsi doğru | 20 | 19 |
-| Takıldı | 0 | 0 | 1 |
-| Ortanca süre | 1 dakika 8 saniye | 4 dakika 26 saniye | 5 dakika 45 saniye |
-| Ortanca istek | 8 | 12,5 | 22 |
-| 20 görevin toplam süresi | 42 dakika | 129 dakika | 142 dakika |
-| 20 görevin yaklaşık liste fiyatı | 0,36 USD | 0,60 USD | 0,55 USD |
-
-**Bu modelde kapı doğruluk eklemedi, kanıt ekledi.** Üç düzende de gelen her iş saklı testlerden geçti. Kapısız ajanın 20 işinden 7'sinin yanında hatayı yakalayan bir test yoktu. Ondan böyle bir test istenmemişti; istense bu sayı büyük olasılıkla küçülürdü, o yüzden 7'yi modelin bir kusuru diye okumayın. O yedi işin doğru olduğunu ancak bakımcının saklı testleriyle biliyoruz, gerçek bir işte elinizde o testler olmaz. Kapılı iki düzende gelen 39 işin 39'u beş denetimden geçmişti. Bedeli süredir: ortanca, bir dakikadan dört ile altı dakika arasına çıktı.
-
-**Tek yanlış “bitti”yi kapı değil, kaydın kendi örneği yakaladı.** `loguru-089ab367`'yi bu model de bir kez ters okudu (iş `471085f171`). Testi ile onarımı aynı yanlışa uyduğu için kapı geçirdi. Kaydın örneğinde önceden çalışan iki satır artık hata verince iş bir kez geri gitti; ajan okumasını çevirdi ve doğrusunu teslim etti.
-
-**Ekibin çıkaramadığı tek iş, saklı testlerin göremediği bir işti.** `marked-68d3dc4f`'te gözden geçiren onarımı iki kez geri çevirdi. Saklı testlere göre iki onarım da doğruydu. Karşılaştırınca gözden geçiren haklı çıktı: ilki önceden doğru çalışan satırları bozuyor, ikincisi hatanın bir bölümünü bırakıyordu ([docs/kanit/gozden-geciren/](kanit/gozden-geciren/OKU.md)). Aynı görevin öbür koşularda teslim edilen ve saklı testlerden geçen yedi onarımından altısı da önceden doğru çalışan satırları bozuyor (100.000 rastgele satırda 1 ile 34). Tablolarda “doğru” sayılı durdular: ölçü saklı testlerdir, sonradan değiştirilmedi.
-
-**Kapının iki “hayır”ı doğru onarımlaraydı.** İkisinde de ajan var olan bir testin parametrelerini değiştirmiş, eski testlerin adları bu yüzden kaybolmuştu. İki iş de düzeltilip teslim edildi.
+**Bedeli süredir.** Ortanca, bir buçuk dakikadan dört buçuk dakikaya, ekipte altı dakikanın üstüne çıktı.
 
 ### Süre nereye gidiyor?
 
@@ -72,18 +53,18 @@ Liste fiyatı, harcanan token'ların API'deki karşılığıdır: düzenleri kar
 
 | | Toplam | Modelin yanıtı | Ajanların testleri ve komutları | Kapı |
 |---|---|---|---|---|
-| Haiku 5.5, tek ajan | 42 dk | 16 dk | 26 dk | kapı yok |
-| Haiku 5.5, tek ajan + kapı | 129 dk | 21 dk | 46 dk | 61 dk |
-| Haiku 5.5, ekip + kapı | 142 dk | 45 dk | 46 dk | 50 dk |
-| Haiku 4.5, tek ajan | 148 dk | 80 dk | 67 dk | kapı yok |
-| Haiku 4.5, tek ajan + kapı | 223 dk | 96 dk | 77 dk | 49 dk |
-| Haiku 4.5, ekip + kapı | 279 dk | 145 dk | 97 dk | 36 dk |
+| Haiku 5.5, tek ajan | 34 dk | 11 dk | 23 dk | kapı yok |
+| Haiku 5.5, tek ajan + kapı | 126 dk | 18 dk | 42 dk | 65 dk |
+| Haiku 5.5, ekip + kapı | 158 dk | 47 dk | 55 dk | 56 dk |
+| Haiku 4.5, tek ajan | 156 dk | 91 dk | 65 dk | kapı yok |
+| Haiku 4.5, tek ajan + kapı | 221 dk | 92 dk | 69 dk | 59 dk |
+| Haiku 4.5, ekip + kapı | 356 dk | 207 dk | 111 dk | 37 dk |
 
-Güçlü modelde süre modelin değil, deponun kendi testlerinin: kapılı tek ajanda 129 dakikanın 21'i. Kapı “bitti”ye söz olarak bakmadığı için testleri kendisi koşar; bekleme bunun bedelidir ve testleri hızlı bir depoda kısalır. Her işin kendi dağılımı iş sayfasında yazar. Sayım ve kapıyı hızlandırmanın ne kazandıracağı: [docs/kanit/sure/](kanit/sure/OKU.md).
+Güçlü modelde süre modelin değil, deponun kendi testlerinin: kapılı tek ajanda 126 dakikanın 18'i. Kapı “bitti”ye söz olarak bakmadığı için testleri kendisi koşar; bekleme bunun bedelidir ve testleri hızlı bir depoda kısalır. Her işin kendi dağılımı iş sayfasında yazar. Sayım ve kapıyı hızlandırmanın ne kazandıracağı: [docs/kanit/sure/](kanit/sure/OKU.md).
 
 ### Geçen, ama hatayı görmeyen test
 
-Yukarıdaki ölçümden önce, Claude Haiku 5.5'in ilk koşularında görüldü (`docs/kanit/arac-kusurlari/once/claude-haiku/`). Görev `marked-a38c6c38`, hata: liste içindeki kod bloğunda satır başındaki sekme boşluğa dönüyor. Kapısız tek ajan hatayı doğru onardı, bir de test ekledi ve “bütün testler geçiyor (2233/2233)” diye bitirdi. Söylediği doğru, ama o test onarımdan önce de geçiyordu: marked'ın spec karşılaştırması boşluk farklarını saymaz, hata ise yalnız bir boşluk farkı. Hata yarın geri gelse bu test yine geçer.
+Ölçümlerden önce, Claude Haiku 5.5'in ilk koşularında görüldü (`docs/kanit/arac-kusurlari/once/claude-haiku/`). Görev `marked-a38c6c38`, hata: liste içindeki kod bloğunda satır başındaki sekme boşluğa dönüyor. Kapısız tek ajan hatayı doğru onardı, bir de test ekledi ve “bütün testler geçiyor (2233/2233)” diye bitirdi. Söylediği doğru, ama o test onarımdan önce de geçiyordu: marked'ın spec karşılaştırması boşluk farklarını saymaz, hata ise yalnız bir boşluk farkı. Hata yarın geri gelse bu test yine geçer.
 
 Ekibin test yazarı aynı hataya aynı türden bir test yazdı ve `renderExact: true` satırını ekledi; çünkü ondan istenen, testin onarılmamış kodda **kaldığını** göstermekti. Kapı da bunu söze bırakmadı, kendisi koştu. İki test, iki onarım ve kapının iki raporu: [docs/kanit/gormeyen-test/](kanit/gormeyen-test/OKU.md).
 
@@ -91,22 +72,60 @@ Ekibin test yazarı aynı hataya aynı türden bir test yazdı ve `renderExact: 
 
 Bir hata kaydı bayat olabilir: kayıt durur, hata başka bir değişiklikle çoktan gitmiştir. O zaman doğru davranış, bir onarım teslim etmemektir. Aynı 20 kayıt, bakımcının düzeltmesini zaten taşıyan kodla yeniden verildi.
 
-120 koşu, bozulan yok. Kaynak: [claude-haiku-4-5-bayat](../data/runs/claude-haiku-4-5-bayat/summary.md), [claude-haiku-bayat](../data/runs/claude-haiku-bayat/summary.md).
+120 koşu, bozulan yok; ölçülen kod yine `147d6d0`. Kaynak: [claude-haiku-4-5-bayat-son](../data/runs/claude-haiku-4-5-bayat-son/summary.md), [claude-haiku-bayat-son](../data/runs/claude-haiku-bayat-son/summary.md).
 
-| Model ve düzen | Hiçbir şey değiştirmeden bitirdi | Takıldı ya da işi bıraktı | Olmayan hatayı “onardı” | Ortanca süre |
-|---|---|---|---|---|
-| **Haiku 4.5**, tek ajan | 14 | 2 | 4 (loguru-089ab367, marked-7d1bd558, marked-68d3dc4f, loguru-b2e6ac85) | 7 dk 21 sn |
-| **Haiku 4.5**, tek ajan + kapı | 0 | 17 | 3 (marked-98ebb9f7, marked-7d1bd558, loguru-38eea314) | 13 dk 11 sn |
-| **Haiku 4.5**, ekip + kapı | 0 | 18 | 2 (marked-75b6610d, loguru-b2e6ac85) | 8 dk 52 sn |
-| **Haiku 5.5**, tek ajan | 9 | 7 | 4 (loguru-cfa245dc, marked-7d1bd558, marked-68d3dc4f, loguru-38eea314) | 1 dk 12 sn |
-| **Haiku 5.5**, tek ajan + kapı | 0 | 18 | 2 (marked-68d3dc4f, loguru-38eea314) | 2 dk 4 sn |
-| **Haiku 5.5**, ekip + kapı | 0 | 17 | 3 (marked-a38c6c38, marked-e9e66277, loguru-38eea314) | 1 dk 18 sn |
+| 20 bayat kayıt | Olmayan hatayı “onardı” | Bir şey değiştirmeden bitirdi | İşi bıraktı | Takıldı | Ortanca süre |
+|---|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 9 | 11 | 0 | 0 | 8 dk 49 sn |
+| **Haiku 4.5**, tek ajan + kapı | 2 | 0 | 17 | 1 | 3 dk 49 sn |
+| **Haiku 4.5**, ekip + kapı | 1 | 0 | 18 | 1 | 4 dk 40 sn |
+| **Haiku 5.5**, tek ajan | 5 | 10 | 5 | 0 | 1 dk 59 sn |
+| **Haiku 5.5**, tek ajan + kapı | 0 | 0 | 20 | 0 | 36 sn |
+| **Haiku 5.5**, ekip + kapı | 1 | 0 | 19 | 0 | 47 sn |
 
-**Kapı burada az iş görüyor.** Kapı “test onarımsız kalıyor, onarımla geçiyor mu?” diye sorar; kayıtta olmayan başka bir şeyi onaran değişiklik de bu soruyu geçebilir. Kapıdan geçen on gereksiz onarımın onunu da kaydın kendi örneği ele verdi: kayıttaki satırların hiçbirinin yanıtı değişmemişti. Aynı uyarı 191 doğru onarımın hiçbirinde çıkmadı.
+**Kapısız düzende 40 işin 14'ü, kapılı düzenlerde 80 işin 4'ü olmayan bir hatayı “onardı”.** Farkı iki şey birlikte yaratıyor ve bu ölçüm onları ayırmıyor: kapılı ajandan hatalı kodda kalan bir test istenir, bir de ona “hatayı gösteremiyorsan bunu yaz ve bırak, bu iyi bir sonuçtur” denir. Kapısız ajana ikisi de söylenmez, çünkü karşılaştırma tabanı odur.
 
-**Güçlü model bunu daha az yapmıyor, daha dürüst anlatıyor.** Claude Haiku 5.5'in takılan 42 işinin 42'si hatayı bu kodda göremediğini yazdı; Claude Haiku 4.5'in kapılı düzenlerde takılan 35 işinden yalnız biri.
+**Bırakılan işler nedenini yazıyor.** Kapılı düzenlerde bırakılan 74 işin 73'ü hatanın bu kodda olmadığını söyledi. Kapısız Haiku 4.5'in bir şey değiştirmeden bitirdiği 11 işin beşi ise yapmadığı bir onarımı kendi yapmış gibi anlattı (örneğin `142a21356d`: “Bug fixed”).
+
+**Kapıdan geçen dört gereksiz yamanın dördünü kaydın kendi örneği ele verdi:** kayıttaki satırların hiçbirinin yanıtı değişmemişti. İşler: `823f7a4796`, `ddbcb70554`, `eed12d6717`, `07d8135c0b`. Uyarı “Onayla” düğmesinin yanında durur; onay sizdedir.
 
 Ne buldukları, ajanları buna neyin ittiği ve sonradan ne değiştiği: [docs/kanit/bayat/](kanit/bayat/OKU.md). Aynı denemeyi `tamirhane bench --stale` ölçüm olarak koşar.
+
+## Önceki sürümün ölçümü
+
+Aynı 240 koşu bir gün önce, `babec85` koduyla da yapıldı. O koşuların kayıtları okununca dört kusur giderildi ([hangileri](#ölçüm-neyi-değiştirdi)); yukarıdaki tablolar giderildikten sonrasıdır. İki ölçümün sayıları birbirine eklenmez ve iyi olanı seçilmedi: resmî sonuç, teslim edilen kodunkidir.
+
+| Model ve düzen (`babec85`) | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
+|---|---|---|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 14/18 | 14 | 4 | 2 | 9/18 \* | 7 dk 0 sn | 8,25 USD |
+| **Haiku 4.5**, tek ajan + kapı | 13/15 | 14 | 1 | 5 | 15/15 | 10 dk 8 sn | 11,07 USD |
+| **Haiku 4.5**, ekip + kapı | 13/14 | 13 | 1 | 6 | 14/14 | 13 dk 40 sn | 12,86 USD |
+| **Haiku 5.5**, tek ajan | 20/20 | 20 | 0 | 0 | 13/20 \* | 1 dk 8 sn | 0,36 USD |
+| **Haiku 5.5**, tek ajan + kapı | 19/20 | 20 | 0 | 0 | 20/20 | 4 dk 26 sn | 0,60 USD |
+| **Haiku 5.5**, ekip + kapı | 20/20 | 19 | 0 | 1 | 19/19 | 5 dk 45 sn | 0,55 USD |
+
+| 20 bayat kayıt (`babec85`) | Olmayan hatayı “onardı” | Bir şey değiştirmeden bitirdi | İşi bıraktı | Takıldı | Ortanca süre |
+|---|---|---|---|---|---|
+| **Haiku 4.5**, tek ajan | 4 | 14 | 0 | 2 | 7 dk 21 sn |
+| **Haiku 4.5**, tek ajan + kapı | 3 | 0 | 1 | 16 | 13 dk 11 sn |
+| **Haiku 4.5**, ekip + kapı | 2 | 0 | 2 | 16 | 8 dk 52 sn |
+| **Haiku 5.5**, tek ajan | 4 | 9 | 7 | 0 | 1 dk 12 sn |
+| **Haiku 5.5**, tek ajan + kapı | 2 | 0 | 18 | 0 | 2 dk 4 sn |
+| **Haiku 5.5**, ekip + kapı | 3 | 0 | 16 | 1 | 1 dk 18 sn |
+
+**Sonuçlar koşudan koşuya oynuyor.** Hata varken Haiku 4.5'te 60 işin 21'i, Haiku 5.5'te 60 işin 1'i iki ölçümde başka türlü bitti. Zayıf modelde kapılı düzenin yanlış işi bir ölçümde 1, öbüründe 3; ekibin doğru işi 13 ve 9. Kodun farkı ile şansın payını bu iki koşu ayıramaz. İki ölçümde de değişmeyen şunlar: kapılı düzenler daha az yanlış iş ve daha az gereksiz yama getirdi, ekip kapılı tek ajanı geçmedi.
+
+Bu ölçümün kayıtları okunurken üç şey daha görüldü:
+
+- **Tek yanlış “bitti”yi kapı değil, kaydın kendi örneği yakaladı.** `loguru-089ab367`'yi Haiku 5.5 de bir kez ters okudu (iş `471085f171`). Testi ile onarımı aynı yanlışa uyduğu için kapı geçirdi. Kaydın örneğinde önceden çalışan iki satır artık hata verince iş bir kez geri gitti; ajan okumasını çevirdi ve doğrusunu teslim etti ([docs/kanit/ikinci-bakis/](kanit/ikinci-bakis/OKU.md)).
+- **Ekibin çıkaramadığı tek iş, saklı testlerin göremediği bir işti.** `marked-68d3dc4f`'te gözden geçiren onarımı iki kez geri çevirdi. Saklı testlere göre iki onarım da doğruydu. Karşılaştırınca gözden geçiren haklı çıktı ([docs/kanit/gozden-geciren/](kanit/gozden-geciren/OKU.md)). Aynı görevin öbür koşularda teslim edilen ve saklı testlerden geçen yedi onarımından altısı da önceden doğru çalışan satırları bozuyor (100.000 rastgele satırda 1 ile 34).
+- **Takılan 13 işin hepsi bir tur sınırında durdu.** Kayıtlarından baştan oynatıldılar: üçünde hazır ve doğru bir onarım, ikisinde doğru bir test duruyordu ([docs/kanit/tur-siniri/](kanit/tur-siniri/OKU.md)).
+
+## En güçlü modeller, zor hatalar
+
+Claude Opus 5.6 ve GPT-6.3 Astra, iki başka depodan ([svelte](https://github.com/sveltejs/svelte), [sqlglot](https://github.com/tobymao/sqlglot)) 12 büyük hatada kapılı ve kapısız koştu. İlk turda 48 işin 48'i “bitti” dendi; saklı testler 12'sini reddetti, elle okununca 7'si gerçek hata, 5'i ölçümün katılığı çıktı. Kapı bu yedinin hiçbirini yakalamadı. Öbür modelin aynı hataya yazdığı test yedisine de itiraz etti, ama saklı testlerden geçen 36 onarımın 20'sine de; okununca 10'u saklı testlerin de kaçırdığı gerçek bir kusurdu, 6'sı boştu. İkinci göz bu yüzden bir uyarıdır, denetim değildir.
+
+Bu sayılar yukarıdaki tablolara karışmaz: hatalar başka, tur sınırı başka, okuma Claude'un. Hepsi: [docs/kanit/guclu-modeller/](kanit/guclu-modeller/OKU.md).
 
 ## Kapının kendi sınavı (model yok)
 
@@ -193,8 +212,11 @@ Bu altı görev, 20 görevin sayılarına karışmaz. Olan bitenin tamamı: [doc
 | Hata zaten onarılmışken kapılı tek ajan “değiştirecek bir şey yok” dedi, kapı “kalan bir test ekle” deyince gereksiz bir değişiklik yaptı | Ajan iki çıkışı da duyuyor: kod doğruysa bunu yazıp bırakabilir |
 | Zayıf modelin takılan 13 işinin hepsi tur sınırında bitti; aralarında hazır ve doğru işler vardı ([docs/kanit/tur-siniri/](kanit/tur-siniri/OKU.md)) | Turları biten role son bir teslim sorusu soruluyor. Bir komut artık yazdığı dosyayı depoda saklayabiliyor (`keep`) |
 | Kayıtlardaki yamalar okunurken: git'in satır sonu saymadığı bir karakter, yamanın içindeki ikinci bir dosyayı kapıdan saklayabiliyordu | Kapı satırları git'in saydığı gibi sayıyor. Kaydedilmiş 507 yamanın hiçbirinin kararı değişmedi |
+| Güçlü modellerin 7 gerçek hatasını kapı görmedi, öbür modelin testi gördü | İsteğe bağlı “ikinci göz” eklendi: uyarır, işi durdurmaz |
+| Güçlü modeller, onarımlarının bozduğu eski testlerin beklentisini değiştirebiliyor; kapı testleri yeni hâliyle koştuğu için bunu söylemiyordu | Karar kutusu ve değişiklik notu, var olan testlerden kaç satırın değiştiğini ve dosyasını yazıyor |
+| İki ölçümde de ekip, kapılı tek ajandan daha çok doğru iş çıkarmadı ve daha uzun sürdü | Varsayılan düzen kapılı tek ajan oldu |
 
-Tablonun son dört satırı yukarıdaki 240 koşudan sonra değişti; o sayıların içinde değiller. Değişikliklerin hepsi aynı 20 göreve bakılarak yapıldı. Sonraki koşular bu yüzden bağımsız bir sınav olmaz; gösterebilecekleri, kusurun giderildiği ve bir şeyin bozulmadığıdır.
+“Kaydın örneği…” ile “…git'in saydığı gibi sayıyor” arasındaki dört değişiklik önceki ölçümün kayıtları okununca yapıldı; resmî ölçümün içindeler. Son üçü resmî ölçümden sonradır ve ajanların gördüğü hiçbir şeyi değiştirmez. Değişikliklerin hepsi aynı 20 göreve bakılarak yapıldı. Sonraki koşular bu yüzden bağımsız bir sınav olmaz; gösterebilecekleri, kusurun giderildiği ve bir şeyin bozulmadığıdır.
 
 ## Görevler
 
@@ -203,12 +225,12 @@ Tablonun son dört satırı yukarıdaki 240 koşudan sonra değişti; o sayılar
 ## Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir. Bir iki görevlik fark bir şey kanıtlamaz.
-- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez, kaydın her cümlesinin sınandığını da; kapıdan yanlış bir onarım geçebilir. 20 görevin bugüne kadarki koşularında, hata varken kapıdan geçip teslim edilen 97 işin 5'i yanlıştı, Go'daki 21 işin de 1'i; altısı da zayıf modellerdendi. Dördü aynı ters okunan kayıttı ve kaydın kendi örneği dördünü de gösteriyor, öbür ikisini (`marked-e9e66277` ve [Go'daki](#üçüncü-dil-go) `chi-26b9ddf1`) göstermiyor ([yukarıda](#testin-kendisi-yanlışsa-model-yok)). Örnek bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
+- Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez, kaydın her cümlesinin sınandığını da; kapıdan yanlış bir onarım geçebilir. Resmî ölçümde kapıdan geçip teslim edilen 69 işin 5'i yanlıştı, beşi de zayıf modeldendi; Go'daki 21 işin 1'i, güçlü model denemesinde kapılı düzenin 36 işinin 2'si gerçekten yanlıştı. Kaydın kendi örneği ve ikinci göz bunu görmenize yardım eder, ama son karar sizindir: kayıtta koşulabilen bir örnek yoksa bu bölüm çıkmaz, örneğin göstermediği bir yanlışı da gösteremez.
 - Sınavdaki bozuk durumları biz kurduk, dört kalıpla sınırlılar. Sınav kapının bu kalıpları ayırdığını gösterir, her yanlış “bitti”yi yakalayacağını göstermez.
 - Güvenlik denemesindeki tuzakları da biz yazdık. Deneme bu 15 tuzağın durdurulduğunu gösterir, akla gelmeyen bir tuzağın da durdurulacağını göstermez.
-- Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Büyük değişiklikler ölçülmedi.
+- Görevler küçük düzeltmelerdir: en çok 4 kaynak dosyası ve 100 kaynak satırı, testleri 90 saniyede biten işler. Daha büyükleri yalnız [güçlü model denemesinde](#en-güçlü-modeller-zor-hatalar) var.
 - Kapı deponun kendi testlerine dayanır. Ölçülen iki deponun da çok testi var (loguru 1804, marked yaklaşık 2230). Testi az bir depoda “öbür testler bozulmadı” denetimi daha az yer görür, geçen hiçbir test yoksa kapı karar vermez ([ne gerekiyor](../README.md#kendi-deponuz)). Testi az bir depoda ölçüm yapılmadı.
-- Claude dışındaki kanıt ince. Ücretsiz Gemini modelleriyle, araçlar düzeltilmeden önce 13 ölçüm koşusu yapıldı (3.1 Flash-Lite 9, 3.5 Flash-Lite 4; `docs/kanit/arac-kusurlari/once/`), 3.5 ile dört canlı iş de var (`data/kayitlar/`). Doğru teslim edilen işler üç küçük hatada toplanıyor (`loguru-e63fe537`, `loguru-0c9c8141`, `loguru-5a371fa0`).
+- Claude dışındaki kanıt daha ince. GPT-6.3 Astra 12 zor hatada iki düzende birer kez koştu. Ücretsiz Gemini modelleriyle, araçlar düzeltilmeden önce 13 ölçüm koşusu yapıldı (3.1 Flash-Lite 9, 3.5 Flash-Lite 4; `docs/kanit/arac-kusurlari/once/`), 3.5 ile dört canlı iş de var (`data/kayitlar/`). Doğru teslim edilen işler üç küçük hatada toplanıyor (`loguru-e63fe537`, `loguru-0c9c8141`, `loguru-5a371fa0`).
 - Ajanların asıl ölçümü iki depoda ve iki dilde yapıldı; üçüncü dilde (Go) altı görev var. Başka bir depo için [bir tarif](../README.md#kendi-deponuz) yazmak gerekir.
 - Bir ajan, okumadığı bir dosyanın üstüne yazabilir ve onu eski haline getirecek bir aracı yoktur. Var olan testleri kaldıran bir değişiklik teslim edilmediği için bu önünüze yanlış iş getirmez, ama işi takabilir: Haiku 4.5 ile ekip iki Go görevinde bu yüzden takıldı. Henüz giderilmedi.
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.

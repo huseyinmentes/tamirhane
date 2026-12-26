@@ -107,7 +107,7 @@ def test_run_plays_a_scripted_team_through_the_real_gate_and_scores_it(pyrepo, t
     assert main(["validate", "toypy", "--since", "2026-10-01", "--limit", "5", "--data", str(data)]) == 0
     capsys.readouterr()
 
-    assert main(["run", "--task", task_id, "--data", str(data), "--model", "senaryo", "--score"]) == 0
+    assert main(["run", "--task", task_id, "--data", str(data), "--model", "senaryo", "--team", "--score"]) == 0
     out = capsys.readouterr().out
     lines = out.splitlines()
     for expected in ("== Planlanıyor", "== Hata yakalanıyor", "== Onarılıyor", "== Kanıt kapısında", "== İncelemede"):

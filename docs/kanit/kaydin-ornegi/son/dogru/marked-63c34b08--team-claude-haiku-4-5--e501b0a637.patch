@@ -1,0 +1,30 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index b2f7900..12d19af 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -896,7 +896,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+             const checkboxToken: Tokens.Checkbox = {
+               type: 'checkbox',
+               raw: taskRaw[0] + ' ',
+-              checked: taskRaw[0] !== '[ ]',
++              checked: /[xX]/.test(taskRaw[0][1]),
+             };
+             item.checked = checkboxToken.checked;
+             if (list.loose) {
+diff --git a/src/rules.ts b/src/rules.ts
+index 3d67611..e979455 100644
+--- a/src/rules.ts
++++ b/src/rules.ts
+@@ -83,9 +83,9 @@ const _other = {
+   listSetextUnderline: /^ {0,3}(?:=+|-+)[ \t]*$/,
+   setextContinuationIndent: /\n[ \t]+/g,
+   listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,
+-  listIsTask: /^\[[ xX]\][ \t]+\S/,
+-  listReplaceTask: /^\[[ xX]\][ \t]+/,
+-  listTaskCheckbox: /\[[ xX]\]/,
++  listIsTask: /^\[[ \t\f\u00a0xX]\][ \t]+\S/,
++  listReplaceTask: /^\[[ \t\f\u00a0xX]\][ \t]+/,
++  listTaskCheckbox: /\[[ \t\f\u00a0xX]\]/,
+   anyLine: /\n.*\n/,
+   hrefBrackets: /^<(.*)>$/,
+   tableHeader: edit(/^header(?:\n|$)/).replace('header', gfmTableHeader).getRegex(),

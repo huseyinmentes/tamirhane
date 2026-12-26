@@ -1,0 +1,30 @@
+diff --git a/loguru/_logger.py b/loguru/_logger.py
+index 39d41d6..3230bc1 100644
+--- a/loguru/_logger.py
++++ b/loguru/_logger.py
+@@ -1420,9 +1420,9 @@ class Logger:
+         Parameters
+         ----------
+         exception : |bool|, |tuple| or |Exception|, optional
+-            If it does not evaluate as ``False``, the passed exception is formatted and added to the
+-            log message. It could be an |Exception| object or a ``(type, value, traceback)`` tuple,
+-            otherwise the exception information is retrieved from |sys.exc_info|.
++            If not ``None``, ``False`` or an empty tuple, the passed exception is formatted and added
++            to the log message. It could be an |Exception| object or a ``(type, value, traceback)``
++            tuple, otherwise the exception information is retrieved from |sys.exc_info|.
+         record : |bool|, optional
+             If ``True``, the record dict contextualizing the logging call can be used to format the
+             message by using ``{record[key]}`` in the log message.
+@@ -2145,7 +2145,11 @@ class Logger:
+         process = current_process()
+         elapsed = current_datetime - start_time
+ 
+-        if exception:
++        # Check if exception should be logged. We need to explicitly check for
++        # specific "no exception" values (None, False, empty tuple) instead of using
++        # truthiness, so that falsy exception objects are still logged.
++        skip_exception = exception is None or exception is False or (isinstance(exception, tuple) and not exception)
++        if not skip_exception:
+             if isinstance(exception, BaseException):
+                 type_, value, traceback = (type(exception), exception, exception.__traceback__)
+             elif isinstance(exception, tuple):

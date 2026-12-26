@@ -1,0 +1,20 @@
+diff --git a/src/helpers.ts b/src/helpers.ts
+index 7f12d8e..b1bbb55 100644
+--- a/src/helpers.ts
++++ b/src/helpers.ts
+@@ -158,7 +158,14 @@ export function normalizeLabel(label: string, pedantic = false) {
+   // reference have to normalize to the same key.
+   // Keep the legacy pedantic whitespace handling unchanged.
+   const spaces = pedantic ? other.multipleSpaceGlobal : other.multipleSpaceTabGlobal;
+-  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++  // Dotless `ı` must stay distinct from `i`, but `toUpperCase()` maps it to `I`,
++  // so the fold is applied to the pieces between dotless `ı` characters.
++  return label
++    .trim()
++    .replace(spaces, ' ')
++    .split('ı')
++    .map((part) => part.toLowerCase().toUpperCase().toLowerCase())
++    .join('ı');
+ }
+ 
+ export function findClosingBracket(str: string, b: string) {

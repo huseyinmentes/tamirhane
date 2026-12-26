@@ -1,0 +1,26 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index bfb7ce9..2e05c31 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1275,12 +1275,18 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         // unmatched even if a later closer could close it. Known gap:
+         // `*a**b** c*` gives `*a<strong>b</strong> c*` where CommonMark gives
+         // `<em>a<strong>b</strong> c</em>`; scanning on would make emphasis
+-        // quadratic.
+-        if (closesMid && delimTotal <= rLength) break;
++        // quadratic. However, if this closer is closing a mid-run opener
++        // (not the outer one) due to size mismatch, we must continue scanning
++        // because a later closer of the right size might match the outer opener.
++        if (closesMid && delimTotal <= rLength && lLength === rLength) break;
+ 
+         delimTotal -= rLength;
+         // Closing part of this run also closes the openers inside it
+-        if (closesRun) midOpenTotal = 0;
++        if (closesRun && !closesMid) midOpenTotal = 0;
++
++        // If this closer closes a mid-run opener instead of the outer opener,
++        // we should continue scanning to find a closer for the outer opener.
++        if (closesMid) continue;
+ 
+         if (delimTotal > 0) continue; // Haven't found enough closing delimiters
+ 

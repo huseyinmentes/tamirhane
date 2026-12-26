@@ -1,0 +1,42 @@
+diff --git a/src/helpers.ts b/src/helpers.ts
+index 7f12d8e..6cdc72f 100644
+--- a/src/helpers.ts
++++ b/src/helpers.ts
+@@ -149,6 +149,9 @@ export function trimTrailingBlankLines(str: string) {
+  * reach: `ẞ` lowercases to `ß` and so never meets `SS`. Round-tripping
+  * through upper case does, as in commonmark.js; the final `toLowerCase()`
+  * keeps the folded label lower case, the form `def.tag` has always used.
++ * However, we must avoid incorrectly folding characters like Turkish dotless ı
++ * to regular i, so we only apply the uppercase round-trip to characters whose
++ * lowercase form expands when uppercased.
+  */
+ export function normalizeLabel(label: string, pedantic = false) {
+   // The spec also asks for leading and trailing spaces, tabs and line endings
+@@ -158,7 +161,26 @@ export function normalizeLabel(label: string, pedantic = false) {
+   // reference have to normalize to the same key.
+   // Keep the legacy pedantic whitespace handling unchanged.
+   const spaces = pedantic ? other.multipleSpaceGlobal : other.multipleSpaceTabGlobal;
+-  return label.trim().replace(spaces, ' ').toLowerCase().toUpperCase().toLowerCase();
++  const normalized = label.trim().replace(spaces, ' ');
++  
++  // Use character-by-character folding to handle Unicode case folding correctly.
++  // First lowercase each character, then check if the lowercase form expands
++  // when uppercased. If it does, apply the uppercase round-trip (like ß → SS → ss).
++  // Otherwise, just use lowercase. This preserves the ı/i distinction while
++  // handling ß → SS and ẞ → ss correctly.
++  let result = '';
++  for (const char of normalized) {
++    const lower = char.toLowerCase();
++    const upper = lower.toUpperCase();
++    // If the lowercase form expands when uppercased, apply the round-trip
++    if (upper.length > lower.length) {
++      result += upper.toLowerCase();
++    } else {
++      // For other characters, just use the lowercase form
++      result += lower;
++    }
++  }
++  return result;
+ }
+ 
+ export function findClosingBracket(str: string, b: string) {

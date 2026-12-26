@@ -28,4 +28,4 @@
 1. Hatalar birkaç dosyaya yayılan, büyük düzeltmelerden seçildi (önceki 20 hatada ortanca 1 dosya, 7,5 satırdı).
 2. İlk ölçü "model bitti dedi, gizli testler reddetti" sayısıdır.
 3. Görevler 1 Kasım 2026'dan sonraki düzeltmelerdir. Astra'nın bilgisi 18 Mayıs 2026'da, Opus 5.6'nınki Ekim 2026'da bitiyor, yani çözümü ezberlemiş olamazlar.
-4. Her gizli test raporun bir cümlesine bağlandı (`ESLESME.md`); bağlanamayan adaylar elendi (`ELENENLER.md`).
+4. Her gizli test raporun bir cümlesine bağlandı (`eslesme.md`); bağlanamayan adaylar elendi (`elenenler.md`).

@@ -1,11 +1,11 @@
 # Ön kayda ek 1
 
-`ON-KAYIT.md` değişmedi (sha256 `b724935d9e1e08fccd1c51755aedd74718bd43f268e4d514c1f5df4dc56adb79`). Bu ek, zor hatalarda ilk model koşusundan önce yazıldı. Bakımcıların testleri ve düzeltmeleri bu arada okundu, çünkü 6. kural (rapordan türetilebilirlik) başka türlü denetlenemez. Hiçbir modelin sonucu görülmedi.
+`on-kayit.md` değişmedi (sha256 `b724935d9e1e08fccd1c51755aedd74718bd43f268e4d514c1f5df4dc56adb79`). Bu ek, zor hatalarda ilk model koşusundan önce yazıldı. Bakımcıların testleri ve düzeltmeleri bu arada okundu, çünkü 6. kural (rapordan türetilebilirlik) başka türlü denetlenemez. Hiçbir modelin sonucu görülmedi.
 
 1. **Bir eleme gerekçesi daha.** Gizli testler düzeltmenin ana konusunu değil yalnızca küçük bir yanını sınıyorsa aday alınmaz. Böyle bir görevde doğru test sonucu, işin bittiğini göstermez.
 2. **Koruma testleri de istenir.** Bakımcının düzeltmeyle birlikte eklediği bazı testler, düzeltmeden önce de geçer. Bunlar yanlış bir düzeltmenin bozacağı davranışı korur. Görevin zorunlu test listesine onlar da kondu; hangileri olduğu görev doğrulama kayıtlarında yazılıdır.
-3. **Seçilen 12 görev ve bütün elenenler** gerekçeleriyle `ELENENLER.md` dosyasındadır.
-4. **Her gizli testin rapordaki dayanağı** `ESLESME.md` dosyasındadır.
+3. **Seçilen 12 görev ve bütün elenenler** gerekçeleriyle `elenenler.md` dosyasındadır.
+4. **Her gizli testin rapordaki dayanağı** `eslesme.md` dosyasındadır.
 5. **sqlglot test ortamı** pytest 8.4.2 kullanır. 9.1.1 ile testler koşutken çöküyordu; değişiklik düzeltmelerin hepsinde aynıdır. Bir test yönteminin alt denemeleri tek test sayılır.
 6. **svelte'te `effect-root` örneği** varsayılan test ayarında zaten geçer; hata `async` seçeneği kapalıyken görülür. Rapor bunu açıkça söyler.
 7. **Raporları Claude yazdı** (bakımcıların kendi hata bildirimleri çoğunda yok ya da çözümü anlatıyor). Bu bir sınırdır: raporu yazan da denenen modellerden biri de aynı ailedendir.
@@ -15,9 +15,9 @@
 ## Dosya özetleri (sha256)
 
 ```
-b724935d9e1e08fccd1c51755aedd74718bd43f268e4d514c1f5df4dc56adb79  ON-KAYIT.md
-f664da555f50d99e0b3c166f04461174565565e9a80787af87ca6782f9a4887d  ELENENLER.md
-4b0b2a353ebbb3f2fb5fda4aeaf128e3e9ae5930d955511fbe93f7e7a7869c1f  ESLESME.md
+b724935d9e1e08fccd1c51755aedd74718bd43f268e4d514c1f5df4dc56adb79  on-kayit.md
+f664da555f50d99e0b3c166f04461174565565e9a80787af87ca6782f9a4887d  elenenler.md
+4b0b2a353ebbb3f2fb5fda4aeaf128e3e9ae5930d955511fbe93f7e7a7869c1f  eslesme.md
 7a9be525f21a9e989d8dc51e1510c681bb445ff102b2ee8744e714979ed826ac  recipes/sqlglot.toml
 ab34dad85764ca4b1a65a6a385f0c0729f72d010fda0442cff26ce81691c6e3f  recipes/svelte.toml
 95d5eb3019590a1b5e0fbba18af294de690af5b04456ebd441c5d47531b5f1ad  tasks/sqlglot/sqlglot-20b1a60c.json

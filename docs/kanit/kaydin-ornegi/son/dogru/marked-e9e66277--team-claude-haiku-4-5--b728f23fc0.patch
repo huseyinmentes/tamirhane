@@ -1,0 +1,61 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index d812cd5..cc2081a 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -458,13 +458,6 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         continue;
+       }
+ 
+-      // escape
+-      if (token = this.tokenizer.escape(src)) {
+-        src = src.substring(token.raw.length);
+-        tokens.push(token);
+-        continue;
+-      }
+-
+       // tag
+       if (token = this.tokenizer.tag(src)) {
+         src = src.substring(token.raw.length);
+@@ -492,6 +485,13 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         continue;
+       }
+ 
++      // escape
++      if (token = this.tokenizer.escape(src)) {
++        src = src.substring(token.raw.length);
++        tokens.push(token);
++        continue;
++      }
++
+       // #4099 follow-up: for a run of `*` or `_` with no possible closer
+       // anywhere ahead in maskedSrc, every opener position fails identically
+       // and the outer loop walks the run char-by-char, giving O(n^2) time.
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 3704163..72ef150 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -46,7 +46,6 @@ function unescapeLinkLabel(label: string, rules: Rules): string {
+ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer<ParserOutput, RendererOutput>, rules: Rules): Tokens.Link | Tokens.Image | undefined {
+   const href = link.href;
+   const title = link.title || null;
+-  const text = unescapeLinkLabel(cap[1], rules);
+   const isImage = cap[0].charAt(0) === '!';
+ 
+   const outerInLink = lexer.state.inLink;
+@@ -54,10 +53,15 @@ function outputLink<ParserOutput = string, RendererOutput = string>(cap: string[
+   const outerInRawBlock = lexer.state.inRawBlock;
+   lexer.state.inLink = true;
+   lexer.state.linkEmitted = false;
+-  const tokens = lexer.inlineTokens(text);
++  // Tokenize the label with escapes intact, so escape sequences like \[ are processed.
++  // This prevents escaped brackets from being recognized as link syntax.
++  const tokens = lexer.inlineTokens(cap[1]);
+   const textHasLink = lexer.state.linkEmitted;
+   lexer.state.linkEmitted = outerLinkEmitted;
+   lexer.state.inLink = outerInLink;
++  
++  // The displayed text is the unescaped label
++  const text = unescapeLinkLabel(cap[1], rules);
+ 
+   if (!isImage) {
+     // CommonMark: "Links may not contain other links, at any level of nesting."

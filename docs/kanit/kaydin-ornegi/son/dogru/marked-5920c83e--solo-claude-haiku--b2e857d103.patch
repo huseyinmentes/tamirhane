@@ -1,0 +1,15 @@
+diff --git a/src/rules.ts b/src/rules.ts
+index 6ff4606..5fc4147 100644
+--- a/src/rules.ts
++++ b/src/rules.ts
+@@ -96,7 +96,9 @@ export const other = {
+   startAngleBracket: /^</,
+   endAngleBracket: />$/,
+   pedanticHrefTitle: /^([^'"]*[^\s])\s+(['"])(.*)\2/,
+-  unicodeAlphaNumeric: /[\p{L}\p{N}]/u,
++  // Combining marks and format characters (ZWJ, RLM) belong to the word they
++  // attach to, so `_` after them is intraword too.
++  unicodeAlphaNumeric: /[\p{L}\p{N}\p{M}\p{Cf}]/u,
+   numericCharacterReference: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,
+   numericCharacterReferenceOrAmpersand: /&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,
+   escapeTest: /[&<>"']/,

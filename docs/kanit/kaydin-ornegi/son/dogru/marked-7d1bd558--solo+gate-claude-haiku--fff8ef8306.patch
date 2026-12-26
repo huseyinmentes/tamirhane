@@ -1,0 +1,68 @@
+diff --git a/src/Lexer.ts b/src/Lexer.ts
+index 8cc117b..5801903 100644
+--- a/src/Lexer.ts
++++ b/src/Lexer.ts
+@@ -206,10 +206,11 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {
+         const lastToken = tokens.at(-1);
+         if (token.raw.length === 1 && lastToken !== undefined) {
+           // if there's a single \n as a spacer, it's terminating the last line,
+-          // so move it there so that we don't get unnecessary paragraph tags
+-          lastToken.raw += '\n';
++          // so move it there so that we don't get unnecessary paragraph tags.
++          // A single space or tab at the end of the input is kept as it is.
++          lastToken.raw += token.raw;
+           if (lastToken === this.#lastRawToken) {
+-            this.#lastRawEndsWithNewline = true;
++            this.#lastRawEndsWithNewline = token.raw === '\n';
+           }
+         } else {
+           tokens.push(token);
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index dcfa0b3..c0a69e0 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -268,6 +268,35 @@ function tableColumns(header: RegExpExecArray | null, rules: Rules) {
+ 
+ const quoteEnd = new Set(['code', 'heading', 'hr', 'html', 'table']);
+ 
++/**
++ * Whether a lazy line continues the paragraph that ends `tokens`. Only an open
++ * paragraph takes it: a blank line closes one, and so does an empty item or a
++ * block that is not a paragraph.
++ */
++function endsWithOpenParagraph(tokens: Token[]): boolean {
++  let index = tokens.length - 1;
++  while (tokens[index]?.type === 'space') {
++    if (tokens[index].raw.includes('\n')) return false;
++    index--;
++  }
++  const token = tokens[index];
++  if (!token) return false;
++  switch (token.type) {
++    case 'paragraph':
++    case 'text':
++    case 'def':
++      return !token.raw.endsWith('\n');
++    case 'list': {
++      const item = (token as Tokens.List).items.at(-1);
++      return !token.raw.endsWith('\n') && !!item && endsWithOpenParagraph(item.tokens);
++    }
++    case 'blockquote':
++      return !token.raw.endsWith('\n') && endsWithOpenParagraph((token as Tokens.Blockquote).tokens);
++    default:
++      return false;
++  }
++}
++
+ /**
+  * Tokenizer
+  */
+@@ -484,6 +513,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           const type = tokens[index]?.type;
+           if (quoteEnd.has(type)) break;
+           if (type === 'blockquote' || type === 'list') {
++            // A lazy line that does not continue an open paragraph ends the quote
++            if (!pedantic && !endsWithOpenParagraph([tokens[index]])) break;
+             replay = tokens[index] as Tokens.Blockquote | Tokens.List;
+             tokens.length = index;
+           }

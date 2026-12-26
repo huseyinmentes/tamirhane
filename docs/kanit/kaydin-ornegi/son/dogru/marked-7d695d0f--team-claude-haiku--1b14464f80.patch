@@ -1,0 +1,81 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 4816db3..d7e26de 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -1491,11 +1491,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+         href = 'mailto:' + text;
+       } else {
+         // do extended autolink path validation
+-        let prevCapZero;
+-        do {
+-          prevCapZero = cap[0];
+-          cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';
+-        } while (prevCapZero !== cap[0]);
++        cap[0] = trimExtendedAutolink(cap[0]);
+         text = cap[0];
+         if (cap[1] === 'www.') {
+           href = 'http://' + cap[0];
+@@ -1525,6 +1521,43 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+   }
+ }
+ 
++/**
++ * Removes what GFM leaves out at the end of an extended autolink: trailing
++ * punctuation, a trailing entity reference such as `&amp;`, and a trailing `)`
++ * while the link has more closing than opening parentheses.
++ * Works in one pass from the end, so it takes linear time.
++ */
++function trimExtendedAutolink(link: string): string {
++  let open = 0;
++  let close = 0;
++  for (const ch of link) {
++    if (ch === '(') open++;
++    else if (ch === ')') close++;
++  }
++  let end = link.length;
++  while (end > 0) {
++    const ch = link[end - 1];
++    if (ch === ')' && close > open) {
++      close--;
++      end--;
++    } else if (ch === ';') {
++      // an entity reference is `&` followed by an alphanumeric name and `;`
++      let start = end - 1;
++      while (start > 0 && /[a-zA-Z0-9]/.test(link[start - 1])) start--;
++      if (start < end - 1 && link[start - 1] === '&') {
++        end = start - 1;
++      } else {
++        end--;
++      }
++    } else if ('?!.,:*_\'"~'.includes(ch)) {
++      end--;
++    } else {
++      break;
++    }
++  }
++  return link.slice(0, end);
++}
++
+ export function tokenizeText(src: string, rule: RegExp, escaped: boolean): Tokens.Text | undefined {
+   const cap = rule.exec(src);
+   if (cap) {
+diff --git a/src/rules.ts b/src/rules.ts
+index 857c8be..6ff4606 100644
+--- a/src/rules.ts
++++ b/src/rules.ts
+@@ -600,7 +600,6 @@ const _extendedEmailProtocol = edit(/(?:mailto:email|xmpp:email(?:\/[A-Za-z0-9@.
+  */
+ 
+ const inlineNormal = {
+-  _backpedal: noopTest, // only used for GFM url
+   anyPunctuation,
+   anyPunctuationOutsideCode,
+   autolink,
+@@ -684,7 +683,6 @@ const inlineGfm: Record<InlineKeys, RegExp> = {
+     .replace('protocol', _caseInsensitiveProtocol)
+     .replace('email', edit(_extendedEmail).replace('@', '(@)').getRegex())
+     .getRegex(),
+-  _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,
+   // Retained for Lexer.rules backwards compatibility; Tokenizer.del uses delLDelim/delRDelim.
+   del: /^(~~?)(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))\1(?=[^~]|$)/,
+   text: gfmText(true),

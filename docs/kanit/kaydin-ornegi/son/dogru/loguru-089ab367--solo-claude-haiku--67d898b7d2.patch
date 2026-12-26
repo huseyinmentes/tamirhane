@@ -1,0 +1,45 @@
+diff --git a/loguru/_colorizer.py b/loguru/_colorizer.py
+index 641743a..db4392f 100644
+--- a/loguru/_colorizer.py
++++ b/loguru/_colorizer.py
+@@ -1,7 +1,17 @@
+ import re
++import unicodedata
+ from string import Formatter
+ 
+ 
++def _to_ascii_digits(text):
++    # Return the number written with ASCII digits, or None if it is not made only of
++    # decimal digits. Unlike str.isdigit(), this rejects digits such as superscripts,
++    # and decimal digits of other scripts are converted to their ASCII equivalent.
++    if not text or not all(char.isdecimal() for char in text):
++        return None
++    return "".join(str(unicodedata.decimal(char)) for char in text)
++
++
+ def raise_formatting_error(e):
+     raise ValueError(
+         "The logging message could not be formatted with the provided arguments.\n"
+@@ -319,8 +329,9 @@ class AnsiParser:
+                 return foreground[color.lower()]
+             if st == "bg" and color.upper() in background:
+                 return background[color.upper()]
+-            if color.isdigit() and int(color) <= 255:
+-                return "\033[%s;5;%sm" % (code, color)
++            color_code = _to_ascii_digits(color)
++            if color_code is not None and int(color_code) <= 255:
++                return "\033[%s;5;%sm" % (code, color_code)
+             if (
+                 color.startswith("#")
+                 and all(s in "0123456789abcdef" for s in color[1:].lower())
+@@ -333,8 +344,8 @@ class AnsiParser:
+                 rgb = tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
+                 return "\033[%s;2;%s;%s;%sm" % ((code, *rgb))
+             if color.count(",") == 2:
+-                colors = tuple(color.split(","))
+-                if all(x.isdigit() and int(x) <= 255 for x in colors):
++                colors = tuple(_to_ascii_digits(x) for x in color.split(","))
++                if all(x is not None and int(x) <= 255 for x in colors):
+                     return "\033[%s;2;%s;%s;%sm" % ((code, *colors))
+ 
+         return None

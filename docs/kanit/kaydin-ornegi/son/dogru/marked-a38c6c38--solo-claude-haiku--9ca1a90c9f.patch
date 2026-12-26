@@ -1,0 +1,64 @@
+diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts
+index 6257e03..0bffb0a 100644
+--- a/src/Tokenizer.ts
++++ b/src/Tokenizer.ts
+@@ -130,6 +130,28 @@ function expandIndent(line: string, column: number, other: Rules['other']) {
+   return line.includes('\t') ? line.replace(other.leadingSpaceTab, ws => expandTabs(ws, column)) : line;
+ }
+ 
++// Remove `columns` columns of leading indentation. A tab is kept as written unless the
++// removed columns end inside it, in which case its remaining columns become spaces.
++function dedentColumns(line: string, columns: number) {
++  let col = 0;
++  let i = 0;
++  while (i < line.length && col < columns) {
++    if (line[i] === ' ') {
++      col++;
++    } else if (line[i] === '\t') {
++      const next = col + 4 - (col % 4);
++      if (next > columns) {
++        return ' '.repeat(next - columns) + line.slice(i + 1);
++      }
++      col = next;
++    } else {
++      break;
++    }
++    i++;
++  }
++  return line.slice(i);
++}
++
+ function firstLine(src: string) {
+   const end = src.indexOf('\n');
+   return end < 0 ? src : src.slice(0, end);
+@@ -497,6 +519,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+       // Check if current bullet point can start a new List Item
+       while (src && (cap = itemRegex.exec(src)) && !block.hr.test(src)) {
+         let itemContents = '';
++        // Code fence open in the item's dedented lines, so that its code keeps tabs (see dedentColumns)
++        let codeFence = '';
+         let lazyRows: Set<number> | undefined;
+ 
+         const parentIndent = lineColumn?.(src.length) ?? 0;
+@@ -520,6 +544,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+           // Later lines are checked relative to the item content.
+           line = line.slice(padding);
+           itemContents = line;
++          codeFence = trackFence('', line, this.rules);
+         }
+ 
+         if (blankLine && other.blankLine.test(nextLine)) { // Items begin with at most one blank line
+@@ -559,7 +584,12 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
+             const nextLineWithoutTabs = pedantic ? nextLine : expandIndent(nextLine, 0, other);
+ 
+             if (nextLineWithoutTabs.search(other.nonSpaceChar) >= indent || other.blankLine.test(nextLine)) { // Dedent if possible
+-              itemContents += '\n' + nextLineWithoutTabs.slice(indent);
++              // Code in an open fence keeps its tabs; other lines are expanded as before
++              const dedented = !pedantic && codeFence && codeFence !== '?'
++                ? dedentColumns(nextLine, indent)
++                : nextLineWithoutTabs.slice(indent);
++              itemContents += '\n' + dedented;
++              if (!pedantic) codeFence = trackFence(codeFence, dedented, this.rules);
+               lineIsLazy = false;
+             } else {
+               // not enough indentation

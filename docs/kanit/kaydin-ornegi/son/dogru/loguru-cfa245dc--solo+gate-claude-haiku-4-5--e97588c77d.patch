@@ -1,0 +1,30 @@
+diff --git a/loguru/_better_exceptions.py b/loguru/_better_exceptions.py
+index f80f989..0e58780 100644
+--- a/loguru/_better_exceptions.py
++++ b/loguru/_better_exceptions.py
+@@ -66,6 +66,14 @@ class SyntaxHighlighter:
+ 
+     _strings, _string_middles = _get_string_tokens()
+ 
++    @staticmethod
++    def _count_unescaped_braces(string):
++        """Count braces that are NOT part of escape sequences like \\N{...}."""
++        # Remove escape sequences like \N{...}, \u{...}, \U{...}, \x{...}, \p{...}, etc.
++        # Pattern: backslash followed by a letter, then {...}
++        string_cleaned = re.sub(r'\\[A-Za-z]\{[^}]*\}', '', string)
++        return string_cleaned.count("{") + string_cleaned.count("}")
++
+     def __init__(self, style=None):
+         self._style = style or dict(self._default_style)
+ 
+@@ -80,7 +88,9 @@ class SyntaxHighlighter:
+             if type_ in self._string_middles:
+                 # When an f-string contains "{{" or "}}", they appear as "{" or "}" in the "string"
+                 # attribute of the token. However, they do not count in the column position.
+-                end_column += string.count("{") + string.count("}")
++                # Named Unicode escapes like \N{BULLET} also contain braces, but these ARE
++                # counted in the column position, so we only adjust for "unescaped" braces.
++                end_column += self._count_unescaped_braces(string)
+ 
+             if type_ == tokenize.NAME:
+                 if string in self._constants:
