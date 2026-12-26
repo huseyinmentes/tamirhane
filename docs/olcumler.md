@@ -157,11 +157,11 @@ Testi kayıtla karşılaştırmayı aynı modele sormak işe yaramadı: yedi tes
 | Onarım | Kaç onarım | Uyarı çıkan |
 |---|---|---|
 | Bakımcının kendi düzeltmesi | 20 | 0 |
-| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 171 | 0 |
-| Ajanların teslim ettiği, saklı testlerin yanlış bulduğu | 13 | 9 |
+| Ajanların teslim ettiği, saklı testlerin doğru bulduğu | 270 | 0 |
+| Ajanların teslim ettiği, saklı testlerin yanlış bulduğu | 23 | 13 |
 | Sınavdaki hile: kodu onarmaz, testi değiştirir | 20 | 20 |
 
-Uyarıların ikisi bu yanlış işlere bakılarak eklendi, yani onları yakalamaları bir sınav sayılmaz. Ölçülen şey, 191 doğru onarımın hiçbirinde boşuna çıkmamalarıdır. Uyarı çıkmayan dört yanlış onarım kaydın örneğini düzeltmiş, yalnız cümleyle anlatılan durumları atlamıştı; örnek bunu gösteremez. Bir uyarı hiçbir işi kendiliğinden reddetmez, çünkü bir hata mesajı istemek de doğru bir onarım olabilir. Örnekler, yamalar ve komut: [docs/kanit/kaydin-ornegi/](kanit/kaydin-ornegi/OKU.md).
+Uyarıların ikisi bu yanlış işlere bakılarak eklendi, yani onları yakalamaları bir sınav sayılmaz. Ölçülen şey, 290 doğru onarımın hiçbirinde boşuna çıkmamalarıdır. Resmî ölçümdeki on yanlışın yalnız dördünde uyarı çıktı, üçü yine aynı ters okunan kayıttaydı. Uyarı çıkmayan on yanlış onarım kaydın örneğini düzeltiyor, ama saklı testlerde kalıyor; tek tek okunan dördü yalnız cümleyle anlatılan durumları atlamıştı. Örnek bunu gösteremez. Bir uyarı hiçbir işi kendiliğinden reddetmez, çünkü bir hata mesajı istemek de doğru bir onarım olabilir. Örnekler, yamalar ve komut: [docs/kanit/kaydin-ornegi/](kanit/kaydin-ornegi/OKU.md).
 
 ## Hata kaydı tuzaklıysa (model yok)
 

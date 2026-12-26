@@ -43,7 +43,7 @@ Kaydın kendi örneği. Altı satır, onarımdan önceki ve sonraki kodda koşun
 - Ekipte gözden geçiren, bu yanıtları artık işin başında görüyor.
 - Kapılı tek ajana, göze çarpan bir yanıt varsa iş bir kez geri veriliyor: ya onarımı bitirir, ya yanıtların neden doğru olduğunu yazar, ya da bırakır.
 
-Uyarı bu işe bakılarak yazıldı; onu yakalaması bir sınav sayılmaz. Ölçülen şey, 191 doğru onarımın hiçbirinde boşuna çıkmamasıdır (`docs/kanit/kaydin-ornegi/`). Kayıtta koşulabilen bir örnek ya da yanında bir beklenti yoksa bu uyarı da çıkmaz.
+Uyarı bu işe bakılarak yazıldı; onu yakalaması bir sınav sayılmaz. Ölçülen şey, 290 doğru onarımın hiçbirinde boşuna çıkmamasıdır (`docs/kanit/kaydin-ornegi/`). Kayıtta koşulabilen bir örnek ya da yanında bir beklenti yoksa bu uyarı da çıkmaz.
 
 ## Dosyalar
 
