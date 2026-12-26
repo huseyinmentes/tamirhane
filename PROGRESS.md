@@ -225,3 +225,4 @@ Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayı
 - **Varsayılan düzen kapılı tek ajandır.** Ekip iki tam ölçümde de onu geçmedi ve daha uzun sürdü. Ekip seçenek olarak kaldı, çünkü testi onarımı görmeyen birine yazdırmak isteyen olabilir.
 - **İkinci göz bir uyarıdır.** Öbür modelin testi 36 doğru sayılan onarımın 20'sine itiraz etti. Bunu denetim yapmak doğru işleri de durdururdu.
 - **Değişen eski test, ret nedeni değildir.** Bir onarım eski bir beklentiyi haklı olarak değiştirebilir. Kayıtlara göre bu olağan: kapı bunu reddetmez, onaylayana gösterir.
+- **İmajın Python paketleri kilitlidir.** `docker compose up`, testlerin koştuğu sürümleri özetleriyle kurar (`requirements.lock`); aylar sonra da aynı imaj çıkar. Taban imajlar (`python:3.13`, `docker:29-cli`) etiketle kaldı: güvenlik güncellemelerini almaları istendi.

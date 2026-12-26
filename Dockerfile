@@ -11,13 +11,15 @@ FROM python:3.13
 
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 
-COPY pyproject.toml /src/
+COPY pyproject.toml requirements.lock /src/
 COPY tamirhane /src/tamirhane
+# Sürümler kilitlidir (requirements.lock): bugün kurulan imaj, testlerin koştuğu sürümlerle gelir.
 # Kurumsal bir vekil sunucunun kök sertifikası gerekiyorsa derlerken verilir, imaja yazılmaz:
 #   docker build --secret id=ca_bundle,src=/yol/kok-sertifika.crt .
 RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -s /run/secrets/ca_bundle ]; then export PIP_CERT=/run/secrets/ca_bundle; fi; \
-    pip install --no-cache-dir --disable-pip-version-check "/src[claude,mcp]" \
+    pip install --no-cache-dir --disable-pip-version-check --require-hashes -r /src/requirements.lock \
+    && pip install --no-cache-dir --disable-pip-version-check --no-deps /src \
     && rm -rf /src \
     && ln -s "$(python -c 'import claude_agent_sdk, pathlib; print(pathlib.Path(claude_agent_sdk.__file__).parent / "_bundled" / "claude")')" /usr/local/bin/claude
 
