@@ -272,6 +272,16 @@ Yukarıdaki 20 hata küçük düzeltmelerdir. Claude Opus 5.6 ve GPT-6.3 Astra, 
 
 O testler, saklı testlerden geçen 36 işin 20'sine de itiraz etti. Okununca 10'u saklı testlerin de kaçırdığı gerçek bir kusur, 2'si gerçek ama kaydın dışında, 2'si tartışmalı, 6'sı boş çıktı. Yani 48 “bitti”nin en az 17'si kusurluydu ve bu testler iyi bir uyarı, kötü bir yargıç. Bütün okumaları Claude yaptı, bağımsız bir okuma yok. Tamirhane'nin “ikinci göz” seçeneği buradan çıktı; canlı bir işte iki modelle uçtan uca daha denenmedi. Ön kayıt, el incelemesi ve bütün koşular: [docs/kanit/guclu-modeller/](docs/kanit/guclu-modeller/OKU.md).
 
+### Kendi projemde deneme: bir satranç oyunu
+
+Tamirhane'yi, Claude'a yazdırdığım kendi satranç oyunumda da denedim. Claude oyunda üç gerçek hata buldu; testlerini ve düzeltmelerini yazıp kapıya sordu. Yanına bilerek üç kötü düzeltme de koydu.
+
+- **Kapı üç doğru düzeltmeyi geçirdi, üç kötüsünü geçirmedi.** Kötülerin biri hatayı onarmıyordu, biri doğru çalışan bir davranışı bozuyordu, biri de koda dokunmadan testi gevşetiyordu.
+- **Deneme, Tamirhane'nin kendisinde bir kusur çıkardı.** Üçüncü ret doğruydu, ama nedeni soran ajana ulaşmıyordu. Giderildi.
+- **Aynı üç hatanın tarifini alan Tamirhane ajanı (Claude Haiku 5.5) üçünü de ilk denemede düzeltti**; ajana gösterilmeyen testler de geçti. Kapının bu koşuda yakaladığı bir yanlış olmadı.
+
+Hataları bulan ve tarif eden, saklı testleri yazan da Claude'du; üç iş küçük bir örnektir. Oyunun deposu gizli olduğu için kodu ve kayıtları burada yok, bu bölümü depodan doğrulayamazsınız.
+
 ### Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir; bir iki işlik fark bir şey kanıtlamaz. Aynı ölçüm iki kez yapıldığında zayıf modelde 60 işin 21'i başka türlü bitti. Görevler küçük düzeltmelerdir (en çok 4 kaynak dosyası, 100 satır); daha büyükleri yalnız güçlü model denemesinde var.
