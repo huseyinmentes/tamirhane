@@ -143,6 +143,15 @@ function lastLines(log, shown = 22) {
     h("pre", {class: "text mono"}, lines.slice(-shown).join("\n")));
 }
 
+// The gate runs the tests as the change leaves them. When an old expectation was rewritten to fit the fix, it cannot see that.
+function changedTests(page) {
+  const files = Object.entries(page.test?.rewritten || {});
+  if (!files.length) return null;
+  const lines = files.reduce((sum, [, times]) => sum + times, 0);
+  return h("p", {class: "warning"}, `Test değişikliği var olan testlerden ${count(lines)} satırı değiştiriyor ya da siliyor: `,
+    h("span", {class: "mono"}, files.map(([path]) => path).join(", ")), ". Kapı testleri yeni hâliyle koşar; eski bir beklenti onarıma uydurulduysa bunu göremez.");
+}
+
 // Another model caught the bug without having seen this change, and its test was run against it. A warning, not a check of the gate.
 function secondEye(page, models) {
   const look = page.second;
@@ -305,6 +314,7 @@ function decide(page, reload) {
     return h("section", {class: "decide tag"}, h("h2", {class: "tag-title"}, "Karar sizin"),
       h("p", null, words),
       job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
+      changedTests(page),
       signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} ${examplePart(page.example)} artık hata veriyor. Önce o bölüme bakın.`) : null,
       unmoved(page) ? h("p", {class: "warning"}, "Kaydın kendi örneğinde hiçbir yanıt değişmedi: onarım o hataya dokunmuyor olabilir ya da hata bu kodda zaten yoktur. Önce o bölüme bakın.") : null,
       signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} ${examplePart(page.example)} hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,

@@ -1,0 +1,33 @@
+{
+  "id": "sqlglot-d0f0023c",
+  "recipe": "sqlglot",
+  "fix_commit": "d0f0023ca2196e9e455c03fe4182ad90fa63f178",
+  "base_commit": "ce94174c11717ad3022115ea63f642ffa3bb5f15",
+  "date": "2026-12-08",
+  "subject": "fix(postgres): preserve hex literal types and lowercase MD5 digests [CODEX] (#9538)",
+  "statement": "Hex literals change their type on the way to and from Postgres\n\nIn PostgreSQL `X'00FF'` is a bit string. In Trino, MySQL (`0xFF`) and others a hex literal is a string of bytes. We write byte strings for Postgres as `x'...'`, so the query gets another type, and functions that take bytes fail:\n\n```python\nimport sqlglot\n\nprint(sqlglot.transpile(\"SELECT X'00FF'\", read=\"trino\", write=\"postgres\")[0])\nprint(sqlglot.transpile(\"SELECT 0xF\", read=\"mysql\", write=\"postgres\")[0])\nprint(sqlglot.transpile(\"SELECT LOWER(TO_HEX(MD5(TO_UTF8('abc'))))\", read=\"trino\", write=\"postgres\")[0])\nprint(sqlglot.transpile(\"SELECT 0xFF\", read=\"postgres\", write=\"postgres\")[0])\n```\n\nActual:\n\n```\nSELECT x'00FF'\nSELECT x'F'\nSELECT LOWER(HEX(MD5_DIGEST(CONVERT_TO('abc', 'utf-8'))))\nSELECT x'FF'\n```\n\nExpected:\n\n```\nSELECT DECODE('00FF', 'hex')\nSELECT DECODE('0F', 'hex')\nSELECT MD5(CONVERT_TO('abc', 'utf-8'))\nSELECT 255\n```\n\nIn detail:\n\n- Bytes from any dialect are written for Postgres as `DECODE('<digits>', 'hex')`, which needs whole bytes, so an odd number of digits gets a leading zero. Some of the existing tests expect `x'CC'` for Postgres today; that expectation is this bug.\n- A literal that was read from Postgres as `x'...'` is a bit string: it stays `x'00F'` with exactly its digits, and its annotated type is `BIT`. In Trino the type of `X'00FF'` is still `BINARY`.\n- Postgres also has hexadecimal integers, `0xFF`, with optional underscores between the digits as in `0x_FF`. They are ordinary integers and are written in decimal.\n- `MD5()` in Postgres returns the digest as lowercase hex text. So the lowercase hex text of an MD5 digest is just `MD5(...)`, and the uppercase one stays `UPPER(MD5(...))`, whatever the argument is and whether or not types have been annotated before.\n\nReading such literals from Trino has a gap of its own. Trino allows whitespace anywhere inside the quotes, `X'00 FF'` is the same as `X'00FF'`, and we raise an error for it. Whitespace here is what Unicode defines as whitespace (the property `White_Space`), and a literal may consist of nothing else, which gives an empty one. It is removed when the query is read. Any other character that is not a hex digit, and an odd number of digits, has to raise a `TokenError`.\n",
+  "test_files": [
+    "tests/dialects/test_dune.py",
+    "tests/dialects/test_mysql.py",
+    "tests/dialects/test_postgres.py",
+    "tests/dialects/test_trino.py"
+  ],
+  "src_files": [
+    "sqlglot/dialects/trino.py",
+    "sqlglot/expressions/query.py",
+    "sqlglot/generators/postgres.py",
+    "sqlglot/parser.py",
+    "sqlglot/parsers/postgres.py",
+    "sqlglot/parsers/sqlite.py",
+    "sqlglot/tokenizer_core.py",
+    "sqlglot/tokens.py",
+    "sqlglot/typing/__init__.py"
+  ],
+  "fail_to_pass": [
+    "tests.dialects.test_dune.TestDune::test_dune",
+    "tests.dialects.test_mysql.TestMySQL::test_hexadecimal_literal",
+    "tests.dialects.test_postgres.TestPostgres::test_hex_literals",
+    "tests.dialects.test_postgres.TestPostgres::test_hex_md5_digest",
+    "tests.dialects.test_trino.TestTrino::test_hex_literal_whitespace"
+  ]
+}

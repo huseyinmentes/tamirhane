@@ -87,8 +87,13 @@ def test_behind_the_scenes_every_call_has_its_line(base, job_id):
 
 def test_the_report_card_has_every_measurement_and_opens_its_runs(base):
     page = sound(visit(base, "#/karne"))
-    names = [words(heading).removeprefix("Koşu: ").strip() for heading in every(page["main"], "h3")]
-    assert sorted(names) == sorted(path.parent.name for path in (DATA / "runs").glob("*/results.jsonl")) and names
+    kept = [path.parent for path in (DATA / "runs").glob("*/results.jsonl")]
+    about = {folder.name: json.loads((folder / "kunye.json").read_text(encoding="utf-8")) for folder in kept}
+    folders = [name for told in every(page["main"], "p", of="about") for name in re.findall(r"data/runs/(\S+)", words(told))]
+    assert sorted(folders) == sorted(about) and folders
+    assert sorted(words(heading) for heading in every(page["main"], "h3")) == sorted(one["title"] for one in about.values())
+    folded = [words(told) for box in every(page["main"], "details", of="earlier") for told in every(box, "p", of="about")]
+    assert len(folded) == sum(one["earlier"] for one in about.values()) and all("babec85" in told for told in folded)
     assert page["menu"] == ["karne"]
     runs = [link["href"] for table in every(page["main"], "table", of="matrix") for link in every(table, "a")]
     opened = sound(visit(base, runs[0]))
@@ -381,3 +386,17 @@ dom.finish(page.seen());
 """, base))
     job, = site.store.jobs()
     assert job.config["second"] == "keyed"
+
+
+@pytest.mark.parametrize("line, told", [("-    assert count(0) == 1\n+    assert count(0) == 0\n", True), ("+    assert count(2) == 2\n", False)])
+def test_the_owner_is_told_when_a_test_that_was_there_has_changed(tmp_path, line, told):
+    store = Store(tmp_path / "events.db")
+    job = store.create_job(title="Count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="solo+gate", config={"model": "strong"})
+    diff = f"diff --git a/t/test_count.py b/t/test_count.py\n--- a/t/test_count.py\n+++ b/t/test_count.py\n@@ -1,2 +1,2 @@\n def test():\n{line}"
+    store.add(job.id, "system", "patch", {"kind": "test", "diff": diff, "files": ["t/test_count.py"]})
+    store.add(job.id, "system", "patch", {"kind": "fix", "diff": "FIX-DIFF", "files": ["app/count.py"]})
+    store.set_state(job.id, "awaiting_approval", "")
+    with served(app_of(tmp_path, store)) as base:
+        page = sound(visit(base, f"#/is/{job.id}"))["main"]
+    decision, = every(page, "section", of="decide")
+    assert ("var olan testlerden 1 satırı" in words(decision) and "t/test_count.py" in words(decision)) == told

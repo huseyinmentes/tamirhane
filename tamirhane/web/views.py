@@ -14,6 +14,7 @@ from pathlib import Path
 from tamirhane.bench import last_rows
 from tamirhane.drill import summarize
 from tamirhane.example import in_words, missed
+from tamirhane.patches import rewritten
 from tamirhane.records import ARCHIVE, packed
 from tamirhane.store import Event, Job
 
@@ -169,7 +170,7 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "plan": _submission(events, "planner", "submit_plan", "plan"),
         "test": {"diff": test.data["diff"], "files": test.data.get("files", []),
                  "explanation": _submission(events, "test_author", "submit_test", "explanation", before=test),
-                 "repro_tests": caught} if test and test.data["diff"] else None,
+                 "rewritten": rewritten(test.data["diff"]), "repro_tests": caught} if test and test.data["diff"] else None,
         "disputes": [{"by": e.data.get("by", "coder"), **{key: e.data.get(key) for key in ("objection", "verdict", "answer")}}
                      for e in events if e.kind == "dispute"],
         "attempts": attempts,
@@ -229,6 +230,8 @@ def scoreboard(data: Path) -> dict:
     """The measured results kept under the data folder: the gate's own exam, the safety drill and every measurement run that has a summary.
 
     `cases` are the exam's decisions one by one, without their logs: enough to draw every decision as one mark.
+    `about` is what is known of a run beside its numbers (kunye.json): which code was measured, when, and whether a later code
+    has been measured since; those that hold for the code in this repository come first.
     A row whose job is in the archive of its run is `recorded`: its whole story can be opened.
     """
     exam = _json(data / "exam" / "result.json")
@@ -237,7 +240,8 @@ def scoreboard(data: Path) -> dict:
         summary = _json(folder / "summary.json")
         if summary is not None:
             held = packed(folder / ARCHIVE)
-            runs.append({"name": folder.name, "summary": summary,
+            runs.append({"name": folder.name, "summary": summary, "about": _json(folder / "kunye.json") or {},
                          "rows": [{**row, "recorded": row.get("job") in held} for row in last_rows(folder / "results.jsonl")]})
+    runs.sort(key=lambda run: bool(run["about"].get("earlier")))
     cases = [{key: decision.get(key) for key in _CASE_KEYS} for decision in (exam or {}).get("decisions", [])]
     return {"exam": exam.get("summary") if exam else None, "cases": cases, "runs": runs, "drill": _drill(_json(data / "drill" / "result.json"))}

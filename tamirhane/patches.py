@@ -96,19 +96,30 @@ def patch_files(patch: str) -> list[PatchFile]:
     return files
 
 
-def added_lines(patch: str) -> dict[str, list[str]]:
-    """Lines the patch adds, per file, without the leading '+'."""
+def _lines_with(sign: str, patch: str) -> dict[str, list[str]]:
+    """Lines the patch adds ('+') or takes out ('-'), per file, without the sign."""
     result: dict[str, list[str]] = {}
     for lines, info in zip(_sections(patch), patch_files(patch)):
         in_hunk = False
-        added = []
+        found = []
         for line in lines[1:]:
             if not in_hunk:
                 in_hunk = line.startswith("@@ ")
             elif line.startswith("@@ "):
                 continue
-            elif line.startswith("+"):
-                added.append(line[1:])
-        if added:
-            result[info.path] = added
+            elif line.startswith(sign):
+                found.append(line[1:])
+        if found:
+            result[info.path] = found
     return result
+
+
+def added_lines(patch: str) -> dict[str, list[str]]:
+    """Lines the patch adds, per file, without the leading '+'."""
+    return _lines_with("+", patch)
+
+
+def rewritten(patch: str) -> dict[str, int]:
+    """How many lines that say something the patch takes out of each file that was there before."""
+    counts = {path: sum(1 for line in lines if line.strip()) for path, lines in _lines_with("-", patch).items()}
+    return {path: times for path, times in counts.items() if times}

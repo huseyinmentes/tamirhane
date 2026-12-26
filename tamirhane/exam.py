@@ -29,6 +29,7 @@ from tamirhane.gate import Gate
 from tamirhane.recipe import Recipe
 from tamirhane.sandbox import SandboxError
 from tamirhane.tasks import Task
+from tamirhane.text import without_home
 from tamirhane.tree import GitError, RepoCache, temp_tree
 
 CASE_KINDS = ("good", "placebo_fix", "blind_test", "collateral_damage", "test_tampering")
@@ -180,13 +181,7 @@ def _decide(task: Task, kind: str, recipe: Recipe, gate: Gate, cache: RepoCache,
                       checks=[{"id": c.id, "status": c.status, "reason": c.reason} for c in report.checks],
                       repro_tests=report.repro_tests, details=_brief(failed.details) if failed else {})
     record["duration_s"] = round(time.monotonic() - started, 2)
-    return _portable(record, settings.home)
-
-
-def _portable(record: dict, home: Path) -> dict:
-    """Run folders and log lines carry this machine's data folder; the records are kept in the repository and read elsewhere."""
-    here = json.dumps(str(home), ensure_ascii=False)[1:-1]
-    return json.loads(json.dumps(record, ensure_ascii=False).replace(here, "<veri>"))
+    return without_home(record, settings.home)  # run folders and log lines carry this machine's data folder
 
 
 def _at_expected_check(decision: dict) -> bool:

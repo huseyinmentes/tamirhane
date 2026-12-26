@@ -1,0 +1,47 @@
+# Tarif: tobymao/sqlglot (Python, pytest). Zor hatalar denemesi için; hazır tarifler arasında değildir.
+name = "sqlglot4"
+repo_url = "https://github.com/tobymao/sqlglot"
+language = "python"
+image = "python:3.13-slim"
+src_globs = ["sqlglot/**"]
+test_globs = ["tests/**"]
+
+# Ajanlara verilen depo notu (İngilizce: ajanların istemleri depoların dilindedir).
+notes = """
+SQL parser, transpiler and optimizer in pure Python. Source is in sqlglot/ (dialects in sqlglot/dialects, sqlglot/parsers, sqlglot/generators and sqlglot/typing, the optimizer in sqlglot/optimizer), tests are in tests/ (unittest classes, run by pytest).
+- run_tests(files=["tests/dialects/test_duckdb.py"]) runs chosen test files; run_tests() runs the whole suite (one to two minutes).
+- A test method often holds many checks; it counts as one test and stops at its first failure.
+- Many optimizer tests read pairs of queries from tests/fixtures/optimizer/*.sql.
+- In run_command, Python is /env/bin/python and the package is importable, for example:
+  /env/bin/python -c "import sqlglot; print(sqlglot.transpile('SELECT 1', read='mysql', write='duckdb'))"
+  /env/bin/python -m pytest -q -p no:cacheprovider tests/test_optimizer.py -k qualify
+- duckdb, pandas, python-dateutil and pytz are installed. Nothing else can be installed: there is no network.
+"""
+
+[prepare]
+commands = [
+  "python -m venv /env",
+  "/env/bin/pip install --no-cache-dir --disable-pip-version-check pytest==8.4.2 pytest-xdist==3.8.0 duckdb pandas python-dateutil pytz typing_extensions setuptools setuptools_scm",
+]
+
+[[env_mount]]
+subdir = ""
+at = "/env"
+
+[test]
+all = "/env/bin/python -m pytest -q -n 4 -p no:cacheprovider --junitxml=/out/junit.xml tests"
+select = "/env/bin/python -m pytest -q -n 4 -p no:cacheprovider --junitxml=/out/junit.xml {files}"
+select_globs = ["tests/**/test_*.py"]
+timeout_s = 900
+
+[test.env]
+PYTHONPATH = "/work"
+PYTHONDONTWRITEBYTECODE = "1"
+# Testler işlem havuzunu çekirdek sayısına göre açar; çok çekirdekli makinede bellek ve işlem sınırına çarpıp çöküyordu.
+PYTHON_CPU_COUNT = "2"
+OPENBLAS_NUM_THREADS = "1"
+
+# Hata kaydındaki örnek kod, onarımdan önceki ve sonraki kodda satır satır koşulur (kanıt sayfası).
+[example]
+fences = ["python", "py"]
+run = "/env/bin/python"

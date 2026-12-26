@@ -1,0 +1,21 @@
+{
+  "id": "sqlglot-447a8a89",
+  "recipe": "sqlglot",
+  "fix_commit": "447a8a8929835a82ead76d7c6d7e104df344ab36",
+  "base_commit": "326acdccf40182186bb3cd69f71a63f40c4f5c9d",
+  "date": "2026-11-10",
+  "subject": "fix(optimizer): resolve outer columns before inner table aliases in postgres (#8972)",
+  "statement": "Postgres: a name in a subquery is taken for a whole row although an outer query has a column with that name\n\nPostgreSQL lets a query use a table alias like a column; the result is the whole row. It does so only when no column with that name can be found, and columns of the enclosing queries count too. `qualify` picks the row right away:\n\n```python\nfrom sqlglot import parse_one\nfrom sqlglot.optimizer.qualify import qualify\n\nsql = \"SELECT (SELECT x FROM (SELECT 1 AS y) AS x) AS v FROM (SELECT 2 AS x) AS t\"\nprint(qualify(parse_one(sql, dialect=\"postgres\"), dialect=\"postgres\", quote_identifiers=False).sql(\"postgres\"))\n```\n\nPostgreSQL returns 2 for this query, the column `x` of `t`.\n\nActual:\n\n```\nSELECT (SELECT x AS x FROM (SELECT 1 AS y) AS x) AS v FROM (SELECT 2 AS x) AS t\n```\n\nExpected:\n\n```\nSELECT (SELECT t.x AS x FROM (SELECT 1 AS y) AS x) AS v FROM (SELECT 2 AS x) AS t\n```\n\nThe search goes outward, one enclosing query after the other, and the first one that has the column wins. Only columns that PostgreSQL can see from the place where the subquery stands may be used, and a column that is not visible there neither matches nor makes a name ambiguous:\n\n- A subquery in the `ON` condition of a join sees the tables that this join puts together, including those inside a parenthesized join on either side of it. It does not see tables joined later, tables of another item of the comma-separated `FROM` list, or tables outside the parentheses that the join itself is written in.\n- A `LATERAL` subquery sees the `FROM` items before it, not itself and not the ones after it. A subquery in `FROM` without `LATERAL` sees none of its neighbours.\n- What is not found in one query is looked for in the next enclosing one, from the place where that query stands.\n\nIf no column is found, the name is the whole row, as today.\n\nThe result must never mean something else than the original. When writing `t.x` would pick up another table that is also called `t` between the subquery and the table that is meant, the name has to stay as it is written. Tables with that alias in a neighbouring subquery do not matter for this.\n\nThis is how PostgreSQL works. DuckDB takes the alias of the inner table first, so the query above must come out unchanged for DuckDB, and the other dialects must not change either.\n",
+  "test_files": [
+    "tests/fixtures/optimizer/qualify_columns.sql"
+  ],
+  "src_files": [
+    "sqlglot/dialects/dialect.py",
+    "sqlglot/dialects/postgres.py",
+    "sqlglot/optimizer/qualify_columns.py",
+    "sqlglot/optimizer/resolver.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+  ]
+}

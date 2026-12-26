@@ -1,0 +1,32 @@
+{
+ "824afe7276": {
+  "task": "sqlglot-d5604439",
+  "arm": "solo:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.dialects.test_oracle.TestOracle::test_ora_rowscn_source"
+  ],
+  "p2p_broken": [],
+  "sn": 72.71
+ },
+ "d2198ff57c": {
+  "task": "svelte-d404d7ac",
+  "arm": "solo:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync during traversal does not strand sibling updates under a shared branch"
+  ],
+  "p2p_broken": [],
+  "sn": 78.54
+ },
+ "cd7812245b": {
+  "task": "svelte-d404d7ac",
+  "arm": "solo+gate:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync during traversal does not strand sibling updates under a shared branch"
+  ],
+  "p2p_broken": [],
+  "sn": 81.88
+ }
+}

@@ -68,6 +68,9 @@ def evidence_note(page: dict) -> str:
             parts.append("Testi de onarımı da aynı ajan yazdı; gözden geçiren olmadı.")
         if last["repro_tests"]:
             parts += ["Hatayı yakalayan testler:", _fenced("\n".join(last["repro_tests"]))]
+        if changed := (page["test"] or {}).get("rewritten"):
+            parts.append(f"**Dikkat:** Test değişikliği var olan testlerden {sum(changed.values())} satırı değiştiriyor ya da siliyor "
+                         f"({', '.join(f'`{path}`' for path in changed)}). Kapı testleri yeni hâliyle koşar; eski bir beklenti değiştiyse bunu göremez.")
     else:
         parts.append("Bu değişikliğin arkasında kanıt yok: tek bir ajan yaptı, kapıdan geçmedi.")
     if page["example"] and page["example"]["steps"]:

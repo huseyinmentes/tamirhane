@@ -156,13 +156,15 @@ function matrix(arms, tasks, byKey, models) {
 }
 
 function run(one, models) {
+  const about = one.about || {};
   const stale = Boolean(one.summary.stale);
   const arms = Object.entries(one.summary.arms || {});
   const tasks = [...new Set(one.rows.map((r) => r.task))].sort();
   const byKey = new Map(one.rows.map((r) => [`${r.task}|${r.arm}`, r]));
   const skipped = (one.summary.skipped || []).length;
   return h("div", {class: "run"},
-    h("h3", null, "Koşu: ", h("span", {class: "mono"}, one.name)),
+    h("h3", null, about.title || ["Koşu: ", h("span", {class: "mono"}, one.name)]),
+    about.code ? h("p", {class: "muted about"}, about.measured ? `${about.measured}, ` : "", "ölçülen kod ", h("span", {class: "mono"}, about.code), ", dosyalar ", h("span", {class: "mono"}, `data/runs/${one.name}`)) : null,
     skipped ? h("p", {class: "notice"}, `Ölçüm yarım: ${count(skipped)} koşu yapılmadı.`,
       (one.summary.halted || []).length ? ` Art arda yanıt vermediği için durdurulan model: ${one.summary.halted.join(", ")}.` : "") : null,
     h("div", {class: "matrix-wrap"}, h("table", {class: "arms"},
@@ -189,6 +191,15 @@ function run(one, models) {
     tasks.length ? h("div", {class: "matrix-wrap"}, matrix(arms, tasks, byKey, models)) : null);
 }
 
+// What holds for the code in this repository stands open; what an earlier code did is kept, folded away.
+function measurements(runs, models) {
+  const earlier = runs.filter((one) => one.about?.earlier);
+  return [runs.filter((one) => !one.about?.earlier).map((one) => run(one, models)),
+    earlier.length ? h("details", {class: "earlier"}, h("summary", null, `Önceki sürümün ölçümü (${count(earlier.length)} koşu)`),
+      h("p", {class: "intro"}, "Aynı görevler, kayıtlar okunup kusurlar giderilmeden önceki kodla. Yukarıdaki sayılara katılmaz."),
+      earlier.map((one) => run(one, models))) : null];
+}
+
 const canBeOpened = (runs) => (runs.some((one) => one.rows.some((r) => r.recorded))
   ? h("span", null, "Her sütun bir görev; üstünde durunca adı yazar. Basınca o koşu açılır: ajanların her adımı, değişiklik ve kapının kararı.") : null);
 
@@ -210,7 +221,7 @@ export async function karnePage(main, ctx) {
       h("h2", {id: "runs-title"}, "“Bitti” doğruluğu"),
       h("p", {class: "intro"}, "Bir ajan “bitti” dediğinde gerçekten bitmiş mi? Her görevde projenin kendi geliştiricilerinin yazdığı, ajanların hiç görmediği testler koşulur. Kapısız ve kapılı sonuç aynı koşudan gelir: kodlayıcının ilk “bitti” dediği an ile kapıdan geçip önünüze gelen değişiklik."),
       ordinary.length
-        ? [ordinary.map((one) => run(one, ctx.models)),
+        ? [measurements(ordinary, ctx.models),
            h("div", {class: "legend"},
              h("span", null, h("span", {class: "claim"}, h("i", {class: "round right"})), "ilk “bitti” doğru"),
              h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti” yanlış"),
@@ -224,7 +235,7 @@ export async function karnePage(main, ctx) {
     stale.length ? h("section", {"aria-labelledby": "stale-title"},
       h("h2", {id: "stale-title"}, "Onarılacak bir şey yokken"),
       h("p", {class: "intro"}, "Aynı görevler, aynı hata kayıtları; ama ajanın önündeki kodda bakımcının düzeltmesi zaten var. Doğru sonuç, işi teslim etmemektir. Kod değiştirip “bitti” diyen her teslim, olmayan bir hatayı “onarmıştır”."),
-      stale.map((one) => run(one, ctx.models)),
+      measurements(stale, ctx.models),
       h("div", {class: "legend"},
         h("span", null, h("span", {class: "claim"}, h("i", {class: "round wrong"})), "ilk “bitti”: olmayan hatayı onardı"),
         h("span", null, h("span", {class: "claim"}, h("i", {class: "square wrong"})), "bu onarım teslim edildi"),

@@ -1,0 +1,57 @@
+{
+ "repo": "sqlglot",
+ "fix_commit": "a4c3e5e5b90e994b3a3fb7e1eb73a88940de3f9a",
+ "base_commit": "e9c80d46f17ec7d1c08085296a7d300831fa9b70",
+ "date": "2026-11-30",
+ "subject": "fix(sqlite): compare dates with interval arithmetic results as datetimes (#9419)",
+ "test_files": [
+  "tests/dialects/test_sqlite.py"
+ ],
+ "src_files": [
+  "sqlglot/generators/sqlite.py"
+ ],
+ "f2p": [
+  "tests.dialects.test_sqlite.TestSQLite::test_date_timestamp_comparison"
+ ],
+ "guard": [],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 1713,
+   "failed": 0,
+   "sn": 61
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 1713,
+   "failed": 1,
+   "sn": 70
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 1714,
+   "failed": 0,
+   "sn": 85
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 57,
+   "failed": 1,
+   "sn": 3
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 58,
+   "failed": 0,
+   "sn": 4
+  }
+ }
+}

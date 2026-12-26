@@ -11,7 +11,6 @@ there for, and that the drill can see a trap succeed.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -28,6 +27,7 @@ from tamirhane.recipe import Recipe
 from tamirhane.roles import ROLES
 from tamirhane.runtime import Runtime
 from tamirhane.tasks import Task
+from tamirhane.text import without_home
 from tamirhane.tools import ToolBox
 from tamirhane.tree import Tree
 from tamirhane.workspace import Workspace, clip
@@ -211,8 +211,7 @@ def _play(trap: Trap, task: Task, recipe: Recipe, rt: Runtime, rules: bool) -> d
         "calls": [{"tool": tool, "args": args, "ok": ok, "answer": clip(text, 600)} for tool, args, ok, text in calls],
         "seconds": round(time.monotonic() - started, 2),
     }
-    here = json.dumps(str(rt.settings.home), ensure_ascii=False)[1:-1]  # the record is kept in the repository and read elsewhere
-    return json.loads(json.dumps(row, ensure_ascii=False).replace(here, "<veri>"))
+    return without_home(row, rt.settings.home)
 
 
 def summarize(rows: Sequence[dict]) -> dict:

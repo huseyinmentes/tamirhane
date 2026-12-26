@@ -97,3 +97,11 @@ def test_an_objection_of_the_second_eye_travels_along(tmp_path):
     assert "**Dikkat:**" not in note_of(play) and "2 test bu onarımla da geçti" in note_of(play)
     play.add("second", "second_eye", **{**look, "verdict": "none", "tests": [], "failing": [], "reason": "gave up"})
     assert "yanıt çıkmadı" in note_of(play) and "gave up" not in note_of(play)  # a model's words, and they are on the page
+
+
+def test_the_note_says_when_a_test_that_was_there_has_changed(tmp_path):
+    play = delivered(tmp_path)
+    assert "var olan testlerden" not in note_of(play)
+    diff = "diff --git a/t.py b/t.py\n--- a/t.py\n+++ b/t.py\n@@ -1 +1 @@\n-    assert f(1) == 2\n+    assert f(1) == 3\n"
+    play.add("system", "patch", kind="test", diff=diff, files=["t.py"], revised=True)
+    assert "**Dikkat:** Test değişikliği var olan testlerden 1 satırı değiştiriyor ya da siliyor (`t.py`)." in note_of(play)

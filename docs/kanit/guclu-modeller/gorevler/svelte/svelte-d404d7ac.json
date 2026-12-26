@@ -1,0 +1,37 @@
+{
+  "id": "svelte-d404d7ac",
+  "recipe": "svelte",
+  "fix_commit": "d404d7ac04e577cb0c2f8acd44a19c685ce8cb82",
+  "base_commit": "76c69a4dc7b6a68c2a24b1a31bcbc0e7f087376c",
+  "date": "2026-12-11",
+  "subject": "fix: rework branch traversal (#19646)",
+  "statement": "Effects stop running for good after a detached `$effect.root`, an error or a nested `flushSync`\n\nUnder some conditions an effect whose dependencies change does not run in that flush, and never again afterwards, although nothing has destroyed it. The simplest case is an `$effect.root` that is created inside another effect, when that outer effect and the inner one are invalidated together:\n\n```svelte\n<script>\n\tlet a = $state(0);\n\tlet b = $state(0);\n\tlet created = false;\n\tconst log = [];\n\n\t$effect.pre(() => {\n\t\ta;\n\t\tif (!created) {\n\t\t\tcreated = true;\n\t\t\t$effect.root(() => {\n\t\t\t\t$effect.pre(() => {\n\t\t\t\t\tlog.push(b);\n\t\t\t\t\tconsole.log(log.join(','));\n\t\t\t\t});\n\t\t\t});\n\t\t}\n\t});\n</script>\n\n<button onclick={() => { a++; b++; }}>both</button>\n<button onclick={() => b++}>b</button>\n```\n\nCompile it without the experimental `async` option (that is what most users have; the test suite does it with `SVELTE_NO_ASYNC=true`). Click `both`, then `b`.\n\nActual: `0` on mount, then nothing for either click. The inner effect is dead.\nExpected: `0`, then `0,1`, then `0,1,2`. A root created in an effect lives on when that effect runs again; only its own cleanup function destroys it.\n\nIt does not matter which kind of effect creates the root: the same happens with a root that is created while the template reads a value, or while an `{#if ...}` condition is evaluated. Several roots created by the same effect, and effects deeper inside such a root, are affected as well.\n\nWe have found other ways into the same state:\n\n- **Branches that are not in the document yet.** With async mode on, state is written that is read by an `{#await}` branch whose content is still waiting for its own `await` before it is shown (for instance by a `bind:open={get, set}` in it). Once the branch is shown it must have the current values, and later updates inside it must keep working.\n- **Errors.** An effect throws while a flush is running. The error reaches the caller of `flushSync`, as today, and the flush ends there: effects that did not get their turn, in the same root or in any other one, including effects that were already lined up and effects invalidated by the throwing effect before it threw, are not run for that flush. But they must not be left behind either: the next time something they depend on changes, they run, once, with the values of that moment. This goes for all kinds of effects, with async mode on and off.\n- **`flushSync` inside an effect.** An effect that runs during a flush calls `flushSync` itself. The inner flush runs what it was asked to run right away. When it returns, everything that was still due in the outer flush has to run as well, no matter which part of the tree the inner flush went through, and also if the inner flush made an effect run again that had created a root with due effects in it. All of them have to react normally from then on.\n\nIn general: an effect that has not been destroyed runs exactly once for each flush in which its dependencies changed, unless an error ended the flush before its turn, and no flush may influence whether it is found by a later one. The order in which effects run today must stay the same.\n",
+  "test_files": [
+    "packages/svelte/tests/runtime-runes/samples/async-await-offscreen-binding/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/async-await-offscreen-binding/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/effect-root-detached-same-flush/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/effect-root-detached-same-flush/main.svelte",
+    "packages/svelte/tests/signals/test.ts"
+  ],
+  "src_files": [
+    ".changeset/rework-branch-traversal.md",
+    "packages/svelte/src/internal/client/dev/debug.js",
+    "packages/svelte/src/internal/client/reactivity/batch.js",
+    "packages/svelte/src/internal/client/reactivity/effects.js",
+    "packages/svelte/src/internal/client/reactivity/types.d.ts",
+    "packages/svelte/src/internal/client/runtime.js"
+  ],
+  "fail_to_pass": [
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-await-offscreen-binding (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-await-offscreen-binding (hydrate)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > effect-root-detached-same-flush (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > effect-root-detached-same-flush (hydrate)",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error after scheduling an effect in another root does not strand that effect as DIRTY",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error in a later root does not strand DIRTY render effects collected from an earlier root in async mode",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error in a later root does not strand DIRTY user effects collected from an earlier root",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error in one root does not leak traversal markers onto sibling roots",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > keeps running nested $effect.root (with sibling roots and nested branches) detached mid-traversal",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync detaching a root marked for the outer traversal still runs its pending work",
+    "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync during traversal does not strand sibling updates under a shared branch"
+  ]
+}

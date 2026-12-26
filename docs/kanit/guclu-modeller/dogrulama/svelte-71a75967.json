@@ -1,0 +1,88 @@
+{
+ "repo": "svelte",
+ "fix_commit": "71a7596792584990ac95e21e2065204e69d64c59",
+ "base_commit": "c6eabcc6966a2ecd70a61b11f2463c367c6b7c07",
+ "date": "2026-11-17",
+ "subject": "fix: assign `__svelte_meta` after components properly (#19287)",
+ "test_files": [
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component-async/Child.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component-async/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component-async/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/Card.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/Nested.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/Child.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/Receiver.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-native-slot/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-native-slot/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-raw-snippet/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/svelte-meta-raw-snippet/main.svelte"
+ ],
+ "src_files": [
+  ".changeset/quiet-cards-locate.md",
+  "packages/svelte/src/compiler/phases/3-transform/client/transform-template/index.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/Fragment.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/HtmlTag.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/RegularElement.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/SlotElement.js",
+  "packages/svelte/src/internal/client/dev/elements.js",
+  "packages/svelte/src/internal/client/dom/blocks/html.js",
+  "packages/svelte/src/internal/client/dom/blocks/slot.js",
+  "packages/svelte/src/internal/client/dom/blocks/snippet.js"
+ ],
+ "f2p": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component-async (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component-async (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-html-snippet (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-html-snippet (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-native-slot (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-raw-snippet (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-raw-snippet (hydrate)"
+ ],
+ "guard": [],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 7820,
+   "failed": 1,
+   "sn": 70
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 7820,
+   "failed": 10,
+   "sn": 69
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 7829,
+   "failed": 1,
+   "sn": 65
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 2790,
+   "failed": 9,
+   "sn": 40
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 2799,
+   "failed": 0,
+   "sn": 37
+  }
+ }
+}

@@ -18,16 +18,25 @@ def line(task, mode, first=None, final=None, **more):
             "recorded": False, **more}
 
 
-def grid(rows):
-    """The grid of a measurement with these runs: its header cells and its rows."""
-    board = {"exam": None, "cases": [], "drill": None, "runs": [{"name": "m", "summary": summarize(rows), "rows": rows}]}
-    card = run("""
+def measurement(rows, name="m", **about):
+    return {"name": name, "summary": summarize(rows), "rows": rows, "about": about}
+
+
+def report_card(*runs):
+    """The whole page, with these measurements on it."""
+    board = {"exam": None, "cases": [], "drill": None, "runs": runs}
+    return run("""
 globalThis.fetch = async () => Response.json(JSON.parse(args[0]));
 const {karnePage} = await import(new URL("karne.js", dom.STATIC));
 const main = new dom.Element("main");
 await karnePage(main, {models: new Map([["small", "Small Model"]])});
 dom.finish(main.seen());
 """, json.dumps(board))
+
+
+def grid(rows):
+    """The grid of a measurement with these runs: its header cells and its rows."""
+    card = report_card(measurement(rows))
     table, = every(card, "table", of="matrix")
     head, body = every(table, "thead")[0], every(table, "tbody")[0]
     return every(head, "th"), every(body, "tr")
@@ -52,3 +61,13 @@ def test_a_cell_names_its_task_and_says_what_came_of_the_run():
     ungated, missing = every(solo, "td")
     assert ungated["title"] == "jar-1: ilk “bitti” doğru; kapı yok" and [mark["class"] for mark in every(ungated, "i")] == ["round right"]
     assert missing["title"] == "jar-2: koşulmadı" and words(missing) == "–"
+
+
+def test_a_measurement_says_which_code_it_measured_and_an_earlier_one_is_folded_away():
+    rows = [line("jar-1", "team", True, True)]
+    card = report_card(measurement(rows, "new", title="Small Model, 20 hata", code="147d6d0", measured="26 Aralık 2026"),
+                       measurement(rows, "old", title="Small Model, 20 hata", code="babec85", measured="25 Aralık 2026", earlier=True))
+    folded, = every(card, "details")
+    assert "Önceki sürümün ölçümü" in words(every(folded, "summary")[0])
+    assert "babec85" in words(folded) and "147d6d0" not in words(folded)
+    assert "Small Model, 20 hata" in words(card) and "147d6d0" in words(card) and "26 Aralık 2026" in words(card)

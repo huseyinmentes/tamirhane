@@ -1,0 +1,17 @@
+{
+ "title": "Claude Haiku 4.5, hata zaten onarılmış 20 kayıt",
+ "code": "147d6d0",
+ "measured": "26 Aralık 2026",
+ "started": "2026-12-26 01:19 UTC",
+ "finished": "2026-12-26 02:28 UTC",
+ "model": "claude-haiku-4-5",
+ "runs": 60,
+ "complete": true,
+ "earlier": false,
+ "note": "Bu commit'ten sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi.",
+ "not_recorded": [
+  "Claude Agent SDK sürümü",
+  "imaj özetleri",
+  "kalan saklı testlerin adları"
+ ]
+}

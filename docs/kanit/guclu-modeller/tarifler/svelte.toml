@@ -1,0 +1,46 @@
+# Tarif: sveltejs/svelte (JavaScript, vitest). Zor hatalar denemesi için; hazır tarifler arasında değildir.
+name = "svelte"
+repo_url = "https://github.com/sveltejs/svelte"
+language = "javascript"
+image = "node:22-slim"
+# Mesajlar, tipler, belgeler ve değişiklik notları da bakımcının bir düzeltmede dokunduğu yerlerdir.
+src_globs = ["packages/svelte/src/**", "packages/svelte/messages/**", "packages/svelte/types/**", "packages/svelte/*.d.ts", "documentation/**", ".changeset/*.md"]
+test_globs = ["packages/svelte/tests/**", "**/*.test.ts"]
+
+# Ajanlara verilen depo notu (İngilizce: ajanların istemleri depoların dilindedir).
+notes = """
+UI framework: a compiler (packages/svelte/src/compiler) and a runtime (packages/svelte/src/internal/client, .../server, .../shared, packages/svelte/src/reactivity). Tests are in packages/svelte/tests, one folder per suite.
+- A sample test is a folder packages/svelte/tests/<suite>/samples/<name> with main.svelte and _config.js; new runtime tests usually go in the runtime-runes suite.
+- run_tests(files=["packages/svelte/tests/runtime-runes/samples/<name>/_config.js"]) runs the whole suite that each file belongs to; run_tests() runs all suites (one to two minutes).
+- To run one sample: FILTER=<name> node node_modules/vitest/vitest.mjs run packages/svelte/tests/runtime-runes/
+  FILTER is an exact sample name or a /literal substring/. pnpm, eslint and the type checker's build step are not needed.
+- To compile something else, write a script in /work that imports compile from ./packages/svelte/src/compiler/index.js.
+- Error and warning texts are generated from packages/svelte/messages by `node packages/svelte/scripts/process-messages/index.js`; name the generated files in keep.
+- Tests that need a real browser are not run. Dependencies are installed; nothing else can be installed: there is no network.
+"""
+
+[prepare]
+key_files = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "packages/svelte/package.json"]
+copy_in = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "packages/svelte/package.json", "playgrounds/sandbox/package.json"]
+commands = [
+  "npm install --prefix /tmp/pnpm --no-audit --no-fund pnpm@10.33.4",
+  "/tmp/pnpm/node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts --store-dir /tmp/store --package-import-method copy",
+]
+
+[[env_mount]]
+subdir = "node_modules"
+at = "/work/node_modules"
+
+[[env_mount]]
+subdir = "packages/svelte/node_modules"
+at = "/work/packages/svelte/node_modules"
+
+[test]
+all = "node node_modules/vitest/vitest.mjs run --configLoader runner --reporter=junit --outputFile=/out/junit.xml --exclude '**/runtime-browser/test.ts'"
+select = "node node_modules/vitest/vitest.mjs run --configLoader runner --reporter=junit --outputFile=/out/junit.xml --exclude '**/runtime-browser/test.ts' $(printf '%s\\n' {files} | sed -E 's#^(packages/svelte/tests/[^/]+)/.*#\\1/#' | sort -u)"
+select_globs = ["packages/svelte/tests/*/**", "packages/svelte/tests/*.test.ts", "packages/svelte/src/**/*.test.ts"]
+timeout_s = 900
+
+[test.env]
+CI = "true"
+NO_COLOR = "1"

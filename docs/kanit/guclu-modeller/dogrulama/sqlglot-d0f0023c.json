@@ -1,0 +1,72 @@
+{
+ "repo": "sqlglot",
+ "fix_commit": "d0f0023ca2196e9e455c03fe4182ad90fa63f178",
+ "base_commit": "ce94174c11717ad3022115ea63f642ffa3bb5f15",
+ "date": "2026-12-08",
+ "subject": "fix(postgres): preserve hex literal types and lowercase MD5 digests [CODEX] (#9538)",
+ "test_files": [
+  "tests/dialects/test_dune.py",
+  "tests/dialects/test_mysql.py",
+  "tests/dialects/test_postgres.py",
+  "tests/dialects/test_trino.py"
+ ],
+ "src_files": [
+  "sqlglot/dialects/trino.py",
+  "sqlglot/expressions/query.py",
+  "sqlglot/generators/postgres.py",
+  "sqlglot/parser.py",
+  "sqlglot/parsers/postgres.py",
+  "sqlglot/parsers/sqlite.py",
+  "sqlglot/tokenizer_core.py",
+  "sqlglot/tokens.py",
+  "sqlglot/typing/__init__.py"
+ ],
+ "f2p": [
+  "tests.dialects.test_dune.TestDune::test_dune",
+  "tests.dialects.test_mysql.TestMySQL::test_hexadecimal_literal",
+  "tests.dialects.test_postgres.TestPostgres::test_hex_literals",
+  "tests.dialects.test_postgres.TestPostgres::test_hex_md5_digest",
+  "tests.dialects.test_trino.TestTrino::test_hex_literal_whitespace"
+ ],
+ "guard": [],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 1773,
+   "failed": 0,
+   "sn": 67
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 1770,
+   "failed": 5,
+   "sn": 67
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 1775,
+   "failed": 0,
+   "sn": 65
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 165,
+   "failed": 5,
+   "sn": 4
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 170,
+   "failed": 0,
+   "sn": 4
+  }
+ }
+}

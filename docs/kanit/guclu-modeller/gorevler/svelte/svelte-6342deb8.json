@@ -1,0 +1,51 @@
+{
+  "id": "svelte-6342deb8",
+  "recipe": "svelte",
+  "fix_commit": "6342deb8f2ecb2d6796a75b6d86f4441131b6148",
+  "base_commit": "67d7b2ac690e64d92984e1db634eb5e265968ca0",
+  "date": "2026-12-15",
+  "subject": "fix: support top-level `for await...of` in instance scripts (#19688)",
+  "statement": "Top-level `for await...of` in a component script generates broken code\n\nWith async mode on, `await` is allowed at the top level of a component's script. `for await` is not handled properly there:\n\n```svelte\n<script>\n\timport { getContext, setContext } from 'svelte';\n\n\tsetContext('key', 'ok');\n\tlet result = '';\n\n\tfor await (const value of [Promise.resolve(1), 2]) {\n\t\tresult += `${value}:${getContext('key')} `;\n\t}\n</script>\n\n<output>{result}</output>\n```\n\nActual: the compiled component is not valid JavaScript. If the statement happens to contain another `await`, it does compile, but the component's context is not available where it should be.\nExpected: `<output>1:ok 2:ok </output>`, on the client, when hydrating, and with an awaited `render(...)` on the server.\n\nA `for await` loop is asynchronous even if there is no other `await` in it, and it has to behave as in a plain JavaScript module, with everything that belongs to a loop: labels, `break` and `continue`, closing the iterator when the loop is left early, sync iterables as well as async ones, errors that can be caught around it. The loop variable can be anything the language allows: a new declaration, also a `var` that is used after the loop, a destructuring pattern with defaults, or something that exists already, such as a `$state` variable or a property of a store value (`$store.value`). Defaults in the pattern may contain an `await`. If the target is a constant (`const last = $state(0); for await (last of ...)`), that is the usual compile error `constant_assignment`, \"Cannot assign to constant\".\n\nThe context of the component (`getContext` and whatever else depends on it) has to be there for all code that belongs to the loop, as for the rest of the script around an `await`: the expression after `of`, the methods of the iterator (`[Symbol.iterator]()`/`[Symbol.asyncIterator]()`, `next()`, `return()`, the `finally` of a generator), the `then` of a value that a sync iterable yields, the pattern and its defaults, the body, before and after an `await` in it, and the code that follows the loop, also when the loop ended through an error that was caught.\n\nAt the same time the context must not leak. Whenever the loop waits, other code can run, for example another component that is rendered on the server at the same time, and that code must not see this component's context. Something like `Promise.resolve().then(() => getContext('key'))`, started from any of the places above, must keep failing with `lifecycle_outside_component`.\n",
+  "test_files": [
+    "packages/svelte/tests/compiler-errors/samples/async-for-await-const/_config.js",
+    "packages/svelte/tests/compiler-errors/samples/async-for-await-const/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/async-for-await-iterator/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/async-for-await-iterator/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/async-for-await-targets/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/async-for-await-targets/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/async-for-await/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/async-for-await/main.svelte",
+    "packages/svelte/tests/server-side-rendering/async-context-isolation.test.ts"
+  ],
+  "src_files": [
+    ".changeset/for-await-instance-context.md",
+    "packages/svelte/src/compiler/phases/2-analyze/index.js",
+    "packages/svelte/src/compiler/phases/2-analyze/visitors/AwaitExpression.js",
+    "packages/svelte/src/compiler/phases/2-analyze/visitors/shared/utils.js",
+    "packages/svelte/src/compiler/phases/3-transform/client/visitors/ForOfStatement.js",
+    "packages/svelte/src/compiler/phases/3-transform/server/transform-server.js",
+    "packages/svelte/src/compiler/phases/3-transform/server/visitors/ForOfStatement.js",
+    "packages/svelte/src/compiler/phases/3-transform/shared/assignments.js",
+    "packages/svelte/src/compiler/phases/3-transform/shared/transform-async.js",
+    "packages/svelte/src/compiler/phases/scope.js",
+    "packages/svelte/src/compiler/utils/ast.js",
+    "packages/svelte/src/internal/client/index.js",
+    "packages/svelte/src/internal/client/reactivity/async.js",
+    "packages/svelte/src/internal/server/context.js",
+    "packages/svelte/src/internal/server/index.js",
+    "packages/svelte/src/internal/shared/context.js"
+  ],
+  "fail_to_pass": [
+    "packages/svelte/tests/compiler-errors/test.ts::packages/svelte/tests/compiler-errors/test.ts > async-for-await-const",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await (async-ssr)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await (hydrate)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-iterator (async-ssr)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-iterator (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-iterator (hydrate)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-targets (async-ssr)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-targets (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-targets (hydrate)",
+    "packages/svelte/tests/server-side-rendering/async-context-isolation.test.ts::packages/svelte/tests/server-side-rendering/async-context-isolation.test.ts > concurrent SSR context isolation > clears context before each implicit for-await suspension"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+ "repo": "svelte",
+ "fix_commit": "c47729b81d045f163ae1df6b84aeca5a1684872b",
+ "base_commit": "1bbeac7c47344434faa8bc9341dffcafc0365f1e",
+ "date": "2026-11-24",
+ "subject": "fix: leave reactive classes and `$state` proxies unchanged when a write is refused (#19405)",
+ "test_files": [
+  "packages/svelte/tests/runtime-runes/samples/reactivity-refused-write/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/reactivity-refused-write/main.svelte"
+ ],
+ "src_files": [
+  ".changeset/quiet-maps-refuse.md",
+  "packages/svelte/src/internal/client/proxy.js",
+  "packages/svelte/src/internal/client/reactivity/sources.js",
+  "packages/svelte/src/reactivity/date.js",
+  "packages/svelte/src/reactivity/map.js",
+  "packages/svelte/src/reactivity/set.js",
+  "packages/svelte/src/reactivity/url-search-params.js",
+  "packages/svelte/src/reactivity/url.js"
+ ],
+ "f2p": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > reactivity-refused-write (dom)"
+ ],
+ "guard": [],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 8393,
+   "failed": 2,
+   "sn": 64
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 8393,
+   "failed": 3,
+   "sn": 66
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 8394,
+   "failed": 2,
+   "sn": 67
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 3178,
+   "failed": 2,
+   "sn": 39
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 3179,
+   "failed": 1,
+   "sn": 39
+  }
+ }
+}

@@ -14,6 +14,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from tamirhane.store import OVER, Store
+from tamirhane.text import without_home
 
 ARCHIVE = "kayitlar.zip"  # in the folder of a measurement run, one <job id>.json for each run
 PRIVATE = ("limit",)  # events that say how much of the owner's plan is used
@@ -27,8 +28,7 @@ def as_record(store: Store, job_id: str, home: Path) -> dict | None:
         return None
     record["job"]["config"] = {key: value for key, value in record["job"]["config"].items() if key != "recorded"}
     record["events"] = [event for event in record["events"] if event["kind"] not in PRIVATE]
-    here = json.dumps(str(home), ensure_ascii=False)[1:-1]
-    return json.loads(json.dumps(record, ensure_ascii=False).replace(here, "<veri>"))
+    return without_home(record, home)
 
 
 def packed(archive: Path) -> frozenset[str]:

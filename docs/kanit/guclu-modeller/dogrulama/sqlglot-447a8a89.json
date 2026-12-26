@@ -1,0 +1,60 @@
+{
+ "repo": "sqlglot",
+ "fix_commit": "447a8a8929835a82ead76d7c6d7e104df344ab36",
+ "base_commit": "326acdccf40182186bb3cd69f71a63f40c4f5c9d",
+ "date": "2026-11-10",
+ "subject": "fix(optimizer): resolve outer columns before inner table aliases in postgres (#8972)",
+ "test_files": [
+  "tests/fixtures/optimizer/qualify_columns.sql"
+ ],
+ "src_files": [
+  "sqlglot/dialects/dialect.py",
+  "sqlglot/dialects/postgres.py",
+  "sqlglot/optimizer/qualify_columns.py",
+  "sqlglot/optimizer/resolver.py"
+ ],
+ "f2p": [
+  "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+ ],
+ "guard": [],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 1504,
+   "failed": 0,
+   "sn": 55
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 1503,
+   "failed": 1,
+   "sn": 59
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 1504,
+   "failed": 0,
+   "sn": 58
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 1503,
+   "failed": 1,
+   "sn": 58
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 1504,
+   "failed": 0,
+   "sn": 56
+  }
+ }
+}

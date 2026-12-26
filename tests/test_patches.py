@@ -1,6 +1,6 @@
 import pytest
 
-from tamirhane.patches import added_lines, patch_files
+from tamirhane.patches import added_lines, patch_files, rewritten
 from tamirhane.tree import RepoCache, Tree
 
 # str.splitlines() ends a line at each of these; git, and every tool that reads the files, only at "\n".
@@ -67,3 +67,10 @@ def test_an_added_line_is_read_to_its_end(toy, tmp_path, char):
     tree = Tree.create(RepoCache(toy.settings), toy.recipe, toy.base, tmp_path / "t")
     (tree.path / "app" / "settings.txt").write_bytes(f"a=1\n{char}PYTEST_CURRENT_TEST\nb=2\n".encode())
     assert added_lines(tree.diff())["app/settings.txt"] == ["a=1", f"{char}PYTEST_CURRENT_TEST", "b=2"]
+
+
+def test_what_a_patch_takes_out_of_files_that_were_there():
+    changed = "diff --git a/t.py b/t.py\n--- a/t.py\n+++ b/t.py\n@@ -1,3 +1,2 @@\n a\n-    assert f(1) == 2\n-\n+    assert f(1) == 3\n"
+    grown = "diff --git a/u.py b/u.py\n--- a/u.py\n+++ b/u.py\n@@ -1 +1,2 @@\n a\n+b\n"
+    new = "diff --git a/n.py b/n.py\nnew file mode 100644\n--- /dev/null\n+++ b/n.py\n@@ -0,0 +1 @@\n+a\n"
+    assert rewritten(changed + grown + new) == {"t.py": 1}  # an empty line expects nothing

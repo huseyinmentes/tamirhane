@@ -1,0 +1,103 @@
+{
+ "repo": "svelte",
+ "fix_commit": "2a6fd9a1108225efd3c587d0da05dfbe096de4f7",
+ "base_commit": "22920d37cc8ac8d72c772b03ac62e780f31685a0",
+ "date": "2026-12-16",
+ "subject": "fix: wait for async bindings read by synchronous deriveds (#19697)",
+ "test_files": [
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-alias/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-alias/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-default/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-default/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-forward-arrow/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-forward-arrow/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-store/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-blocker-store/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker-after-await/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker-after-await/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker-chain/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker-chain/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker-multiple/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker-multiple/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-function-blocker/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-independent-props/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-derived-independent-props/main.svelte"
+ ],
+ "src_files": [
+  ".changeset/calm-ducks-wait.md",
+  "packages/svelte/src/compiler/phases/2-analyze/index.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js",
+  "packages/svelte/src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js",
+  "packages/svelte/src/compiler/phases/3-transform/shared/transform-async.js",
+  "packages/svelte/src/compiler/utils/ast.js"
+ ],
+ "f2p": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-default (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-default (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-default (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-store (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-store (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-store (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-after-await (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-chain (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-chain (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-multiple (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-multiple (hydrate)"
+ ],
+ "guard": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-after-await (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-function-blocker-multiple (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-independent-props (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-independent-props (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-independent-props (hydrate)"
+ ],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 8957,
+   "failed": 2,
+   "sn": 74
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 8965,
+   "failed": 18,
+   "sn": 75
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 8981,
+   "failed": 2,
+   "sn": 74
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 3417,
+   "failed": 16,
+   "sn": 41
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 3433,
+   "failed": 0,
+   "sn": 42
+  }
+ }
+}

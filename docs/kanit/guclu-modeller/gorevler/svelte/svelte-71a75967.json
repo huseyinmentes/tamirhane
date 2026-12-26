@@ -1,0 +1,49 @@
+{
+  "id": "svelte-71a75967",
+  "recipe": "svelte",
+  "fix_commit": "71a7596792584990ac95e21e2065204e69d64c59",
+  "base_commit": "c6eabcc6966a2ecd70a61b11f2463c367c6b7c07",
+  "date": "2026-11-17",
+  "subject": "fix: assign `__svelte_meta` after components properly (#19287)",
+  "statement": "Elements after a component or an `{@html}` tag have the wrong source location in dev, or none\n\nIn dev, every element gets a `__svelte_meta` with the place in the source it comes from. Tools use it to jump from the page to the code. When a page was rendered on the server and is hydrated, the locations are wrong as soon as there is a component in it:\n\n```svelte\n<!-- main.svelte, line 1 is the script tag -->\n<script>\n\timport Page from './Page.svelte';\n</script>\n\n<h1>title</h1>\n<Page />\n<p>after</p>\n{@html '<strong>html</strong>'}\n<small>end</small>\n```\n\n```svelte\n<!-- Page.svelte, line 1 is the script tag -->\n<script>\n\timport Card from './Card.svelte';\n</script>\n\n<Card />\n<article>page</article>\n```\n\n```svelte\n<!-- Card.svelte, line 1 is the section -->\n<section>card</section>\n```\n\n`__svelte_meta.loc` of the elements (file:line:column):\n\n| element | expected | actual with `hydrate` | actual with `mount` |\n|---|---|---|---|\n| `h1` | main.svelte:5:0 | main.svelte:5:0 | main.svelte:5:0 |\n| `section` | Card.svelte:1:0 | Card.svelte:1:0 | Card.svelte:1:0 |\n| `article` | Page.svelte:6:0 | main.svelte:9:0 | Page.svelte:6:0 |\n| `p` | main.svelte:7:0 | none | main.svelte:7:0 |\n| `strong` | main.svelte:8:0 | none | none |\n| `small` | main.svelte:9:0 | none | main.svelte:9:0 |\n\nEvery element has to carry the location where it is written, whatever is rendered before, inside or around it: components, one or several, nested, or inside an element; snippets; `{@html ...}`; slots. It must not matter whether the page is mounted or hydrated, and whether one of these parts finishes later because it contains an `await`.\n\nSome things are missing completely today or need a definition:\n\n- The elements at the top level of an `{@html ...}` get the location of the `{@html ...}` tag, in the file in which the tag is written. That is so even if the tag is part of content that another component renders.\n- The elements at the top level of a snippet made with `createRawSnippet` get the location of the `{@render ...}` tag that renders them. Their `parent` is the entry for that tag, `{ type: 'render', snippetName, file, line, column, parent }`, as for the elements of ordinary snippets; for `{@render snippets.raw()}` the `snippetName` is `snippets.raw`.\n- In a component that is compiled as a custom element without runes, a native `<slot>` and its fallback content have the location where they are written, and so do the elements after it.\n\nFor elements that are right today, `__svelte_meta` must stay exactly as it is, including `parent` (`null` at the top level of a component that is not rendered by another one).\n",
+  "test_files": [
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component-async/Child.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component-async/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component-async/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/Card.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/Nested.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-component/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/Child.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/Receiver.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-html-snippet/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-native-slot/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-native-slot/main.svelte",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-raw-snippet/_config.js",
+    "packages/svelte/tests/runtime-runes/samples/svelte-meta-raw-snippet/main.svelte"
+  ],
+  "src_files": [
+    ".changeset/quiet-cards-locate.md",
+    "packages/svelte/src/compiler/phases/3-transform/client/transform-template/index.js",
+    "packages/svelte/src/compiler/phases/3-transform/client/visitors/Fragment.js",
+    "packages/svelte/src/compiler/phases/3-transform/client/visitors/HtmlTag.js",
+    "packages/svelte/src/compiler/phases/3-transform/client/visitors/RegularElement.js",
+    "packages/svelte/src/compiler/phases/3-transform/client/visitors/SlotElement.js",
+    "packages/svelte/src/internal/client/dev/elements.js",
+    "packages/svelte/src/internal/client/dom/blocks/html.js",
+    "packages/svelte/src/internal/client/dom/blocks/slot.js",
+    "packages/svelte/src/internal/client/dom/blocks/snippet.js"
+  ],
+  "fail_to_pass": [
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component (hydrate)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component-async (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-component-async (hydrate)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-html-snippet (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-html-snippet (hydrate)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-native-slot (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-raw-snippet (dom)",
+    "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-raw-snippet (hydrate)"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "sqlglot-d4bc0349",
+  "recipe": "sqlglot",
+  "fix_commit": "d4bc0349170b37a55fcbe640692144314e288645",
+  "base_commit": "0fc1041b68f30a6aab14b3301cb6fe0467fea662",
+  "date": "2026-11-20",
+  "subject": "fix(sqlite): omit empty GROUP BY from global aggregates (#9286)",
+  "statement": "`GROUP BY ()` is written for SQLite, and `HAVING` with `GROUP BY ALL` is bound to the wrong column for DuckDB\n\nTwo problems with grouping, both found while moving queries from DuckDB to SQLite.\n\n**1. SQLite has no `GROUP BY ()`**\n\n```python\nimport sqlglot\n\nprint(sqlglot.transpile(\"SELECT COUNT(*) FROM t GROUP BY ()\", read=\"duckdb\", write=\"sqlite\")[0])\n```\n\nActual: `SELECT COUNT(*) FROM t GROUP BY ()`, a syntax error in SQLite.\nExpected: `SELECT COUNT(*) FROM t`.\n\n`GROUP BY ()` puts all rows into one group and always returns one row at most. It can be left out only if SQLite, given the query without it, still puts all rows into one group. Python's `sqlite3` shows quickly which queries those are; note that a `HAVING` clause makes SQLite stricter, that some functions which aggregate in one form do not in another, and that a window can matter as well, also a named one. In all other cases, and whenever `()` is only one part of the grouping, there is no SQLite query that we could write: the SQL is written with its `GROUP BY` unchanged and reported as unsupported, with a message that contains `GROUP BY ()` (an `UnsupportedError` with `unsupported_level=ErrorLevel.RAISE`).\n\n**2. `HAVING` after `GROUP BY ALL` in DuckDB**\n\n```python\nfrom sqlglot import parse_one\nfrom sqlglot.optimizer.qualify import qualify\n\nsql = \"SELECT a AS k, SUM(b) AS a FROM x GROUP BY ALL HAVING a = 2\"\nschema = {\"x\": {\"a\": \"INT\", \"b\": \"INT\"}}\nprint(qualify(parse_one(sql, dialect=\"duckdb\"), dialect=\"duckdb\", schema=schema, quote_identifiers=False).sql(\"duckdb\"))\n```\n\nActual: `SELECT x.a AS k, SUM(x.b) AS a FROM x AS x GROUP BY ALL HAVING SUM(x.b) = 2`\nExpected: `SELECT x.a AS k, SUM(x.b) AS a FROM x AS x GROUP BY ALL HAVING x.a = 2`\n\nWith an explicit `GROUP BY a` this is right today: in `HAVING`, a name that is both a grouped input column and an alias is the input column. Since version 2.0.1, DuckDB does the same for the columns that `GROUP BY ALL` groups by. Up to 2.0.0 the alias won, so `duckdb, version=2.0.0` must keep today's output, while `duckdb` without a version is the newest one.\n\nAs with an explicit `GROUP BY`, only a column that is a grouping key by itself counts. In `SELECT a + 1 AS k, SUM(b) AS a FROM x GROUP BY ALL HAVING a = 2` the key is `a + 1`, so `a` is still the alias. If the select list contains a star that was not expanded (`expand_stars=False`), nobody can tell whether `a` is among its columns. The name in `HAVING` then has to stay as it is written, so that DuckDB decides.\n",
+  "test_files": [
+    "tests/dialects/test_sqlite.py",
+    "tests/fixtures/optimizer/qualify_columns.sql",
+    "tests/test_optimizer.py"
+  ],
+  "src_files": [
+    "sqlglot/dialects/dialect.py",
+    "sqlglot/dialects/duckdb.py",
+    "sqlglot/generators/sqlite.py",
+    "sqlglot/optimizer/helpers.py",
+    "sqlglot/optimizer/qualify_columns.py"
+  ],
+  "fail_to_pass": [
+    "tests.dialects.test_sqlite.TestSQLite::test_empty_group_by",
+    "tests.dialects.test_sqlite.TestSQLite::test_empty_group_by_min_max",
+    "tests.test_optimizer.TestOptimizer::test_group_by_all_having_with_unexpanded_star",
+    "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+  ]
+}

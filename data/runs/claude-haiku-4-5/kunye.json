@@ -1,0 +1,17 @@
+{
+ "title": "Claude Haiku 4.5, 20 hata",
+ "code": "babec85",
+ "measured": "25 Aralık 2026",
+ "started": "2026-12-25 16:20 UTC",
+ "finished": "2026-12-25 17:55 UTC",
+ "model": "claude-haiku-4-5",
+ "runs": 60,
+ "complete": true,
+ "earlier": true,
+ "note": "Kayıtlar okununca yapılan son değişiklikler bu kodda yok (docs/olcumler.md, \"Ölçüm neyi değiştirdi\").",
+ "not_recorded": [
+  "Claude Agent SDK sürümü",
+  "imaj özetleri",
+  "kalan saklı testlerin adları"
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "sqlglot-20b1a60c",
+  "recipe": "sqlglot",
+  "fix_commit": "20b1a60c46cd96c08772c4147d0f68bff46667ee",
+  "base_commit": "eb88a8b365f8ffa9a7a58f96e9b90a6df25bc12c",
+  "date": "2026-11-10",
+  "subject": "fix(optimizer): preserve source bindings in ORDER BY expressions [CODEX] (#8951)",
+  "statement": "Qualifying a query changes what a name inside an `ORDER BY` expression refers to (DuckDB, Postgres)\n\nIn DuckDB and PostgreSQL a name that stands alone in `ORDER BY` is first looked up among the output columns. A name inside an expression is the input column. After qualification, a name inside an expression is still treated as the output alias whenever an alias with that name exists:\n\n```python\nfrom sqlglot import parse_one\nfrom sqlglot.optimizer.qualify import qualify\n\nschema = {\"t\": {\"id\": \"INT\", \"email\": \"VARCHAR\"}}\nsql = \"SELECT id AS email FROM t ORDER BY email LIKE 'a%' DESC, id\"\nfor dialect in (\"duckdb\", \"postgres\"):\n    expression = qualify(parse_one(sql, dialect=dialect), schema=schema, dialect=dialect, quote_identifiers=False)\n    print(expression.sql(dialect))\n```\n\nActual, for both:\n\n```\nSELECT t.id AS email FROM t AS t ORDER BY email LIKE 'a%' DESC, t.id\n```\n\nExpected:\n\n```\nSELECT t.id AS email FROM t AS t ORDER BY t.email LIKE 'a%' DESC, t.id\n```\n\nBecause of this, `t.email` is missing from the columns of the scope, and type annotation takes the name for an INT although the query sorts by a VARCHAR. `DISTINCT ON (...)` follows the same rules as `ORDER BY` in both databases and has the same problem.\n\nWhat we need, for `ORDER BY` and `DISTINCT ON` in these two dialects:\n\n- The qualified query must mean what the original means in its own database, whatever form the entry has. For DuckDB this can be checked directly: DuckDB is a test dependency, and the qualified query has to return the same rows in the same order as the original.\n- An entry that is only a name, also in parentheses, and a position such as `ORDER BY 1` keep referring to the output column as they do today. An alias is also used inside an expression in DuckDB when no input column has that name.\n- A column merged by `JOIN ... USING` is one input column with the merged value, `COALESCE(t.email, u.email)`, as in the rest of a qualified query.\n- When the name could be a column of more than one table, the database rejects the query as ambiguous. Qualification has to raise `OptimizeError` with the text `Ambiguous column: email` instead of picking something. If a `USING` column and another joined table outside the `USING` share the name, PostgreSQL calls it ambiguous too; DuckDB takes the merged column.\n- A subquery inside such an expression is a query of its own: its names follow its own select list and its own tables.\n\nThe other dialects must not change. In Snowflake, Spark and ClickHouse, for example, a name inside an `ORDER BY` expression, or inside an aggregate there, keeps referring to the alias, with or without `USING`.\n",
+  "test_files": [
+    "tests/fixtures/optimizer/qualify_columns.sql",
+    "tests/test_optimizer.py"
+  ],
+  "src_files": [
+    "sqlglot/dialects/dialect.py",
+    "sqlglot/dialects/doris.py",
+    "sqlglot/dialects/duckdb.py",
+    "sqlglot/dialects/fabric.py",
+    "sqlglot/dialects/hive.py",
+    "sqlglot/dialects/mysql.py",
+    "sqlglot/dialects/postgres.py",
+    "sqlglot/dialects/presto.py",
+    "sqlglot/dialects/singlestore.py",
+    "sqlglot/dialects/snowflake.py",
+    "sqlglot/dialects/spark.py",
+    "sqlglot/dialects/spark2.py",
+    "sqlglot/dialects/sqlite.py",
+    "sqlglot/dialects/starrocks.py",
+    "sqlglot/dialects/tsql.py",
+    "sqlglot/optimizer/qualify_columns.py"
+  ],
+  "fail_to_pass": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_columns",
+    "tests.test_optimizer.TestOptimizer::test_qualify_duckdb_collated_alias",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_alias_fallback",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_alias_in_subquery",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_ambiguous_alias",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_source_columns",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_using_column",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_using_column_collision"
+  ]
+}

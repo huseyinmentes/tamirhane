@@ -341,3 +341,14 @@ def test_the_patch_git_refuses_is_named_by_its_place(toy, cache):
         canonical_patches(cache, toy.recipe, toy.base, toy.settings, [PLAIN_CHECK_SECTION.replace("farewell bye", "farewell ciao"), SOURCE_SECTION])
     assert refused.value.position == 0
     assert not list((toy.settings.home / "trees").iterdir())  # the scratch tree is gone either way
+
+
+def test_git_never_tidies_a_tree_in_the_background(toy, cache, tmp_path, monkeypatch):
+    """`git gc --auto` goes on after git has answered; in a big repository it deleted files while the tree was being handed over."""
+    seen = []
+    real = subprocess.run
+    monkeypatch.setattr(tree_module.subprocess, "run", lambda args, **more: seen.append(args) or real(args, **more))
+    tree = Tree.create(cache, toy.recipe, toy.base, tmp_path / "t")
+    tree.checkpoint()
+    ours = [args for args in seen if args[0] == "git" and args[1] == "-C"]
+    assert ours and all("gc.auto=0" in args and "maintenance.auto=false" in args for args in ours)

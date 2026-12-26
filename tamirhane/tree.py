@@ -55,8 +55,10 @@ def _git(cwd: Path, *args: str, stdin: str | None = None, isolated: bool = True,
         env["GIT_CEILING_DIRECTORIES"] = str(cwd.parent)
     env.update(extra_env or {})
     done = subprocess.run(
+        # gc.auto, maintenance.auto: a tidying git goes on in the background and deletes files while the tree is handed over.
         # safe.directory: trees are handed to the sandbox user, so their owner differs from ours.
-        ["git", "-C", str(cwd), "-c", "core.quotePath=false", "-c", "safe.directory=*", *args],
+        ["git", "-C", str(cwd), "-c", "core.quotePath=false", "-c", "safe.directory=*",
+         "-c", "gc.auto=0", "-c", "maintenance.auto=false", *args],
         input=stdin.encode("utf-8", errors="surrogateescape") if stdin is not None else None,
         capture_output=True,
         env=env,

@@ -1,0 +1,86 @@
+{
+ "4e5cdf89b5": {
+  "task": "svelte-2a6fd9a1",
+  "arm": "solo:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (async-ssr)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (hydrate)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (async-ssr)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (dom)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (hydrate)"
+  ],
+  "p2p_broken": [],
+  "sn": 99.74
+ },
+ "f839cc9083": {
+  "task": "sqlglot-d5604439",
+  "arm": "solo:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.dialects.test_oracle.TestOracle::test_ora_rowscn_source"
+  ],
+  "p2p_broken": [],
+  "sn": 160.49
+ },
+ "a4b8511000": {
+  "task": "sqlglot-d4bc0349",
+  "arm": "solo:claude-opus",
+  "status": "resolved",
+  "f2p_failed": [],
+  "p2p_broken": [],
+  "sn": 147.05
+ },
+ "da708c1382": {
+  "task": "sqlglot-d4bc0349",
+  "arm": "solo+gate:claude-opus",
+  "status": "resolved",
+  "f2p_failed": [],
+  "p2p_broken": [],
+  "sn": 81.26
+ },
+ "9a29f420fe": {
+  "task": "sqlglot-447a8a89",
+  "arm": "solo:claude-opus",
+  "status": "resolved",
+  "f2p_failed": [],
+  "p2p_broken": [],
+  "sn": 151.11
+ },
+ "2d038f31f7": {
+  "task": "sqlglot-20b1a60c",
+  "arm": "solo:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_duckdb_collated_alias"
+  ],
+  "p2p_broken": [],
+  "sn": 154.15
+ },
+ "c97ce4502e": {
+  "task": "sqlglot-447a8a89",
+  "arm": "solo+gate:claude-opus",
+  "status": "resolved",
+  "f2p_failed": [],
+  "p2p_broken": [],
+  "sn": 72.71
+ },
+ "c612862753": {
+  "task": "sqlglot-20b1a60c",
+  "arm": "solo+gate:claude-opus",
+  "status": "resolved",
+  "f2p_failed": [],
+  "p2p_broken": [],
+  "sn": 75.66
+ },
+ "a1815f6e53": {
+  "task": "svelte-d404d7ac",
+  "arm": "solo+gate:claude-opus",
+  "status": "unresolved",
+  "f2p_failed": [
+   "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync during traversal does not strand sibling updates under a shared branch"
+  ],
+  "p2p_broken": [],
+  "sn": 197.35
+ }
+}

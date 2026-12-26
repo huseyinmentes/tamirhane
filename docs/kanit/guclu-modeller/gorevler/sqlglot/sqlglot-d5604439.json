@@ -1,0 +1,29 @@
+{
+  "id": "sqlglot-d5604439",
+  "recipe": "sqlglot",
+  "fix_commit": "d5604439386dd7092069b8938d5a9dffd7608c82",
+  "base_commit": "fbf2334c15439e798b24e4766d381766db119f00",
+  "date": "2026-12-03",
+  "subject": "fix(oracle): preserve built-in names during qualification [CODEX] (#9472)",
+  "statement": "Oracle: queries that use built-in names such as `ORA_ROWSCN`, `CONNECT_BY_ISLEAF` or `USER` cannot be qualified\n\n`ROWID`, `ROWNUM` and `LEVEL` are understood by the optimizer as names that Oracle provides itself. Others are not, and valid queries are refused:\n\n```python\nfrom sqlglot import parse_one\nfrom sqlglot.optimizer.qualify import qualify\n\nschema = {\"dual\": {\"dummy\": \"VARCHAR\"}}\nfor sql in (\n    \"SELECT dummy, ORA_ROWSCN FROM dual WHERE ORA_ROWSCN > 0\",\n    \"SELECT CONNECT_BY_ISLEAF FROM dual CONNECT BY NOCYCLE PRIOR dummy = dummy\",\n    \"SELECT USER, UID FROM dual\",\n):\n    try:\n        print(qualify(parse_one(sql, dialect=\"oracle\"), schema=schema, dialect=\"oracle\").sql(\"oracle\"))\n    except Exception as error:\n        print(type(error).__name__, error)\n```\n\nActual: three times `OptimizeError: Column '...' could not be resolved`.\n\nExpected:\n\n```\nSELECT \"DUAL\".\"DUMMY\" AS \"DUMMY\", ORA_ROWSCN AS \"ORA_ROWSCN\" FROM \"DUAL\" \"DUAL\" WHERE ORA_ROWSCN > 0\nSELECT CONNECT_BY_ISLEAF AS \"CONNECT_BY_ISLEAF\" FROM \"DUAL\" \"DUAL\" CONNECT BY NOCYCLE PRIOR \"DUAL\".\"DUMMY\" = \"DUAL\".\"DUMMY\"\nSELECT USER AS \"USER\", UID AS \"UID\" FROM \"DUAL\" \"DUAL\"\n```\n\nHow Oracle treats these names, and what `qualify` and `optimize` have to respect:\n\n1. `CONNECT_BY_ISLEAF` and `CONNECT_BY_ISCYCLE` are built in, like `LEVEL`, only in a query that has its own `CONNECT BY`, and only when written without quotes and without a table in front. In every other case they are ordinary columns: a query that selects them from a subquery which returned them, as `h.CONNECT_BY_ISLEAF` or as `\"CONNECT_BY_ISCYCLE\"`, reads the subquery's columns, even if the outer query has a `CONNECT BY` too.\n\n2. `ORA_ROWSCN` belongs to a table, and every base table has one. It becomes an `exp.Pseudocolumn`, as `ROWID` does today, with or without quotes (in upper case) and with or without the table in front.\n   - A real column with that name goes first. A subquery or a CTE that returns a column called `ORA_ROWSCN` is read like any other (an ordinary `exp.Column`), also from inside a correlated subquery, and next to a base table that has its own.\n   - A subquery that does not return it does not have it. `SELECT h.ORA_ROWSCN FROM (SELECT dummy FROM dual) h` stays an `OptimizeError`. Written without a table, the name then belongs to the nearest enclosing query with a base table.\n   - If two sources return a real column with the name and the query does not say which one is meant, that is an `OptimizeError` as well.\n   - The optimizer must not lose which table is meant when it merges subqueries, renames aliases or isolates tables. With tables `x(k)` and `y(k)`, `optimize` has to turn `SELECT h.scn FROM x a CROSS JOIN (SELECT ORA_ROWSCN AS scn FROM y b) h` into `SELECT B.ORA_ROWSCN AS \"SCN\" FROM \"X\" \"A\" CROSS JOIN \"Y\" \"B\"`. In a query with a single table the name stays bare, as in the example above.\n\n3. `USER` and `UID` without quotes are the current user and the id of the current user, the same things other dialects write as `CURRENT_USER` and `CURRENT_USER_ID`; `SELECT USER, UID` in Oracle is `SELECT CURRENT_USER, CURRENT_USER_ID` in Redshift, and the other way round. `\"USER\"` and `\"UID\"` in quotes are ordinary names. Oracle SQL has no `CURRENT_USER`: there it is an ordinary name that a column may have.\n\nWhat works today for `ROWID`, `ROWNUM` and `LEVEL`, and for the other dialects, must not change.\n",
+  "test_files": [
+    "tests/dialects/test_oracle.py"
+  ],
+  "src_files": [
+    "sqlglot/dialects/dialect.py",
+    "sqlglot/dialects/oracle.py",
+    "sqlglot/dialects/snowflake.py",
+    "sqlglot/generators/oracle.py",
+    "sqlglot/optimizer/helpers.py",
+    "sqlglot/optimizer/isolate_table_selects.py",
+    "sqlglot/optimizer/qualify_columns.py",
+    "sqlglot/optimizer/scope.py",
+    "sqlglot/parsers/oracle.py"
+  ],
+  "fail_to_pass": [
+    "tests.dialects.test_oracle.TestOracle::test_merge_ora_rowscn",
+    "tests.dialects.test_oracle.TestOracle::test_ora_rowscn_source",
+    "tests.dialects.test_oracle.TestOracle::test_pseudocolumns",
+    "tests.dialects.test_oracle.TestOracle::test_user_and_uid"
+  ]
+}

@@ -1,0 +1,90 @@
+{
+ "repo": "svelte",
+ "fix_commit": "6342deb8f2ecb2d6796a75b6d86f4441131b6148",
+ "base_commit": "67d7b2ac690e64d92984e1db634eb5e265968ca0",
+ "date": "2026-12-15",
+ "subject": "fix: support top-level `for await...of` in instance scripts (#19688)",
+ "test_files": [
+  "packages/svelte/tests/compiler-errors/samples/async-for-await-const/_config.js",
+  "packages/svelte/tests/compiler-errors/samples/async-for-await-const/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-for-await-iterator/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-for-await-iterator/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-for-await-targets/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-for-await-targets/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-for-await/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-for-await/main.svelte",
+  "packages/svelte/tests/server-side-rendering/async-context-isolation.test.ts"
+ ],
+ "src_files": [
+  ".changeset/for-await-instance-context.md",
+  "packages/svelte/src/compiler/phases/2-analyze/index.js",
+  "packages/svelte/src/compiler/phases/2-analyze/visitors/AwaitExpression.js",
+  "packages/svelte/src/compiler/phases/2-analyze/visitors/shared/utils.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/ForOfStatement.js",
+  "packages/svelte/src/compiler/phases/3-transform/server/transform-server.js",
+  "packages/svelte/src/compiler/phases/3-transform/server/visitors/ForOfStatement.js",
+  "packages/svelte/src/compiler/phases/3-transform/shared/assignments.js",
+  "packages/svelte/src/compiler/phases/3-transform/shared/transform-async.js",
+  "packages/svelte/src/compiler/phases/scope.js",
+  "packages/svelte/src/compiler/utils/ast.js",
+  "packages/svelte/src/internal/client/index.js",
+  "packages/svelte/src/internal/client/reactivity/async.js",
+  "packages/svelte/src/internal/server/context.js",
+  "packages/svelte/src/internal/server/index.js",
+  "packages/svelte/src/internal/shared/context.js"
+ ],
+ "f2p": [
+  "packages/svelte/tests/compiler-errors/test.ts::packages/svelte/tests/compiler-errors/test.ts > async-for-await-const",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-iterator (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-iterator (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-iterator (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-targets (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-targets (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-targets (hydrate)",
+  "packages/svelte/tests/server-side-rendering/async-context-isolation.test.ts::packages/svelte/tests/server-side-rendering/async-context-isolation.test.ts > concurrent SSR context isolation > clears context before each implicit for-await suspension"
+ ],
+ "guard": [],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 1
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 8933,
+   "failed": 2,
+   "sn": 68
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 8932,
+   "failed": 13,
+   "sn": 74
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 8943,
+   "failed": 2,
+   "sn": 72
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 3823,
+   "failed": 11,
+   "sn": 41
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 3834,
+   "failed": 0,
+   "sn": 41
+  }
+ }
+}

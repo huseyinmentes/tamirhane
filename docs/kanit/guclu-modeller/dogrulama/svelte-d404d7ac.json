@@ -1,0 +1,77 @@
+{
+ "repo": "svelte",
+ "fix_commit": "d404d7ac04e577cb0c2f8acd44a19c685ce8cb82",
+ "base_commit": "76c69a4dc7b6a68c2a24b1a31bcbc0e7f087376c",
+ "date": "2026-12-11",
+ "subject": "fix: rework branch traversal (#19646)",
+ "test_files": [
+  "packages/svelte/tests/runtime-runes/samples/async-await-offscreen-binding/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-await-offscreen-binding/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/effect-root-detached-same-flush/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/effect-root-detached-same-flush/main.svelte",
+  "packages/svelte/tests/signals/test.ts"
+ ],
+ "src_files": [
+  ".changeset/rework-branch-traversal.md",
+  "packages/svelte/src/internal/client/dev/debug.js",
+  "packages/svelte/src/internal/client/reactivity/batch.js",
+  "packages/svelte/src/internal/client/reactivity/effects.js",
+  "packages/svelte/src/internal/client/reactivity/types.d.ts",
+  "packages/svelte/src/internal/client/runtime.js"
+ ],
+ "f2p": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-await-offscreen-binding (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-await-offscreen-binding (hydrate)",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error after scheduling an effect in another root does not strand that effect as DIRTY",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error in a later root does not strand DIRTY render effects collected from an earlier root in async mode",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error in a later root does not strand DIRTY user effects collected from an earlier root",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > error in one root does not leak traversal markers onto sibling roots",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > keeps running nested $effect.root (with sibling roots and nested branches) detached mid-traversal",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync detaching a root marked for the outer traversal still runs its pending work",
+  "packages/svelte/tests/signals/test.ts::packages/svelte/tests/signals/test.ts > signals > re-entrant flushSync during traversal does not strand sibling updates under a shared branch"
+ ],
+ "guard": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > effect-root-detached-same-flush (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > effect-root-detached-same-flush (hydrate)"
+ ],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 8824,
+   "failed": 2,
+   "sn": 71
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 8826,
+   "failed": 11,
+   "sn": 73
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 8835,
+   "failed": 2,
+   "sn": 75
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 3549,
+   "failed": 9,
+   "sn": 41
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 3558,
+   "failed": 0,
+   "sn": 38
+  }
+ }
+}

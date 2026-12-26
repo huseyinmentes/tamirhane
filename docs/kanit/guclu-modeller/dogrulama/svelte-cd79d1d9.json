@@ -1,0 +1,95 @@
+{
+ "repo": "svelte",
+ "fix_commit": "cd79d1d9519901c6bad96eb0635798b675b6c1c1",
+ "base_commit": "e72f6f762949609ffca4e325fa4eec44a72d9830",
+ "date": "2026-12-19",
+ "subject": "fix: evaluate nested destructuring defaults once and in binding order (#19851)",
+ "test_files": [
+  "packages/svelte/tests/runtime-legacy/samples/each-block-destructured-default-binding/_config.js",
+  "packages/svelte/tests/runtime-legacy/samples/each-block-destructured-default-binding/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/async-state-pattern/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/async-state-pattern/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-assignment/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-assignment/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-blocks/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-blocks/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-object/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-object/main.svelte",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-order/_config.js",
+  "packages/svelte/tests/runtime-runes/samples/state-pattern-order/main.svelte"
+ ],
+ "src_files": [
+  ".changeset/nested-pattern-order.md",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/EachBlock.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/SnippetBlock.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js",
+  "packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/declarations.js",
+  "packages/svelte/src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js",
+  "packages/svelte/src/compiler/phases/3-transform/shared/assignments.js",
+  "packages/svelte/src/compiler/phases/3-transform/shared/transform-async.js",
+  "packages/svelte/src/compiler/utils/ast.js"
+ ],
+ "f2p": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-state-pattern (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-state-pattern (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-state-pattern (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-assignment (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-assignment (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-assignment (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-assignment (ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-blocks (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-blocks (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-object (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-object (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-object (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-object (ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-order (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-order (dom)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-order (hydrate)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-order (ssr)"
+ ],
+ "guard": [
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-blocks (async-ssr)",
+  "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > state-pattern-blocks (ssr)"
+ ],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 9183,
+   "failed": 1,
+   "sn": 74
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 9185,
+   "failed": 18,
+   "sn": 75
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 9202,
+   "failed": 1,
+   "sn": 70
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 6815,
+   "failed": 17,
+   "sn": 58
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 6832,
+   "failed": 0,
+   "sn": 56
+  }
+ }
+}

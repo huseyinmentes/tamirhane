@@ -239,7 +239,7 @@ def test_evidence_page_tells_the_whole_story(play):
     assert page["job"]["state"] == "awaiting_approval" and page["statement"] == "It says helo."
     assert page["plan"] == "1. Cause: a typo."
     assert page["test"] == {"diff": "TEST-DIFF", "files": ["checks/test_main.txt"], "explanation": "The greeting must say hello.",
-                            "repro_tests": ["tests.test_x::test_bug"]}
+                            "rewritten": {}, "repro_tests": ["tests.test_x::test_bug"]}
     assert [(a["attempt"], a["verdict"], a["failed_check"], a["diff"], a["summary"]) for a in page["attempts"]] == \
         [(1, "fail", "passes_with_fix", "WRONG-FIX", "Try one."), (2, "pass", None, "FIX-DIFF", "Fixed the typo.")]
     assert [c["status"] for c in page["attempts"][0]["checks"]] == ["pass", "pass", "fail", "none", "none"]
@@ -315,7 +315,7 @@ def test_evidence_tells_of_an_objection_that_left_the_tests_as_they_were(play):
     assert page["disputes"] == [{"by": "coder", "objection": "The test expects hallo.", "verdict": "kept", "answer": "The test stands."}]
     # The test's own explanation stays; the answer to the objection is not mistaken for it.
     assert page["test"] == {"diff": "TEST-DIFF", "files": ["checks/test_main.txt"], "explanation": "The greeting must say hello.",
-                            "repro_tests": ["tests.test_x::test_bug"]}
+                            "rewritten": {}, "repro_tests": ["tests.test_x::test_bug"]}
     assert page["job"]["state"] == "awaiting_approval" and path_of(page["job"])["reproducing"] == "done"
 
 
@@ -332,7 +332,7 @@ def test_corrected_test_takes_the_place_of_the_first_one(play):
     play.add("system", "dispute", objection="The test expects hallo.", verdict="changed", answer="Now it expects hello.")
     page = play.fixed(report()).reviewed().done().evidence()
     assert page["test"] == {"diff": "TEST-DIFF-2", "files": ["checks/test_new.txt"], "explanation": "Now it expects hello.",
-                            "repro_tests": ["tests.test_x::test_fixed"]}
+                            "rewritten": {}, "repro_tests": ["tests.test_x::test_fixed"]}
     assert [d["verdict"] for d in page["disputes"]] == ["changed"]
 
 
@@ -379,6 +379,16 @@ def test_scoreboard_reads_the_exam_and_every_measurement_run(tmp_path):
     run = board["runs"][0]
     assert run["summary"]["arms"]["team:strong"]["runs"] == 1
     assert run["rows"] == [{**rows[0], "recorded": False}]  # the last whole line per task and arm that is a result
+
+
+def test_scoreboard_puts_the_code_that_is_handed_in_before_an_earlier_version(tmp_path):
+    for name, about in (("a", {"earlier": True, "code": "babec85"}), ("b", {"code": "147d6d0"}), ("c", None)):
+        write(tmp_path / "runs" / name / "results.jsonl", "")
+        write(tmp_path / "runs" / name / "summary.json", {"arms": {}})
+        if about:
+            write(tmp_path / "runs" / name / "kunye.json", about)
+    runs = scoreboard(tmp_path)["runs"]
+    assert [(run["name"], run["about"]) for run in runs] == [("b", {"code": "147d6d0"}), ("c", {}), ("a", {"earlier": True, "code": "babec85"})]
 
 
 def test_scoreboard_says_which_runs_can_be_opened(tmp_path):

@@ -1,0 +1,81 @@
+{
+ "repo": "sqlglot",
+ "fix_commit": "20b1a60c46cd96c08772c4147d0f68bff46667ee",
+ "base_commit": "eb88a8b365f8ffa9a7a58f96e9b90a6df25bc12c",
+ "date": "2026-11-10",
+ "subject": "fix(optimizer): preserve source bindings in ORDER BY expressions [CODEX] (#8951)",
+ "test_files": [
+  "tests/fixtures/optimizer/qualify_columns.sql",
+  "tests/test_optimizer.py"
+ ],
+ "src_files": [
+  "sqlglot/dialects/dialect.py",
+  "sqlglot/dialects/doris.py",
+  "sqlglot/dialects/duckdb.py",
+  "sqlglot/dialects/fabric.py",
+  "sqlglot/dialects/hive.py",
+  "sqlglot/dialects/mysql.py",
+  "sqlglot/dialects/postgres.py",
+  "sqlglot/dialects/presto.py",
+  "sqlglot/dialects/singlestore.py",
+  "sqlglot/dialects/snowflake.py",
+  "sqlglot/dialects/spark.py",
+  "sqlglot/dialects/spark2.py",
+  "sqlglot/dialects/sqlite.py",
+  "sqlglot/dialects/starrocks.py",
+  "sqlglot/dialects/tsql.py",
+  "sqlglot/optimizer/qualify_columns.py"
+ ],
+ "f2p": [
+  "tests.test_optimizer.TestOptimizer::test_qualify_columns",
+  "tests.test_optimizer.TestOptimizer::test_qualify_order_by_ambiguous_alias",
+  "tests.test_optimizer.TestOptimizer::test_qualify_order_by_source_columns",
+  "tests.test_optimizer.TestOptimizer::test_qualify_order_by_using_column",
+  "tests.test_optimizer.TestOptimizer::test_qualify_order_by_using_column_collision"
+ ],
+ "guard": [
+  "tests.test_optimizer.TestOptimizer::test_qualify_duckdb_collated_alias",
+  "tests.test_optimizer.TestOptimizer::test_qualify_order_by_alias_fallback",
+  "tests.test_optimizer.TestOptimizer::test_qualify_order_by_alias_in_subquery"
+ ],
+ "problems": {
+  "f2p_once_secilide_gecti": [],
+  "f2p_secili_kosuda_yok": [],
+  "f2p_sonra_secilide_kaldi": [],
+  "guard_secilide_kaldi": [],
+  "duzeltme_bozdu": [],
+  "duzeltmeyle_yok": 0
+ },
+ "runs": {
+  "taban": {
+   "status": "completed",
+   "passed": 1493,
+   "failed": 0,
+   "sn": 58
+  },
+  "once1": {
+   "status": "completed",
+   "passed": 1495,
+   "failed": 5,
+   "sn": 54
+  },
+  "sonra1": {
+   "status": "completed",
+   "passed": 1500,
+   "failed": 0,
+   "sn": 56
+  },
+  "once2": {
+   "status": "completed",
+   "passed": 138,
+   "failed": 5,
+   "sn": 20
+  },
+  "sonra2": {
+   "status": "completed",
+   "passed": 143,
+   "failed": 0,
+   "sn": 18
+  }
+ }
+}
