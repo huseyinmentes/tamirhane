@@ -238,7 +238,7 @@ Aynı 20 gerçek hata üç düzende birer kez koştu. İki model kullanıldı: g
 
 **“Doğru”, kusursuz demek değildir.** Saklı testler de yazılmış örnekler kadarını görür. `marked-68d3dc4f` için teslim edilip o testlerden geçen yedi onarım 100.000 rastgele satırla ayrıca denendi: altısı, önceden doğru çalışan 1 ile 34 satırı bozuyordu ([ayrıntı](docs/kanit/gozden-geciren/OKU.md)).
 
-![Karne: her kutu bir koşu, basınca kanıt sayfası ve perde arkası açılıyor](docs/ekran/karne.png)
+![Karne: her sütun bir hata; üstteki daire ajanın ilk “bitti” sözü, alttaki kare önünüze gelen iş, kırmızı yanlış, boş kare teslim edilmedi](docs/ekran/karne.png)
 
 ### Hata zaten onarılmışken
 
