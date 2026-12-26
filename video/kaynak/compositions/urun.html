@@ -1,0 +1,46 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .ekran { position: absolute; left: 0; top: 0; width: 1920px; height: 930px; overflow: hidden; background: #FFFFFF; }
+    .ekran video { position: absolute; left: 0; top: 0; width: 1920px; height: 930px; }
+    .parantez { position: absolute; top: 608px; width: 42px; height: 66px; border: 6px solid var(--kaldi); border-radius: 8px; }
+    #parantez-once { left: 945px; } #parantez-sonra { left: 1499px; border-color: var(--gecti); }
+    #hiz { position: absolute; right: 36px; top: 32px; height: 60px; padding: 0 24px; background: var(--murekkep); color: #FFFFFF; font-size: 32px; line-height: 58px; font-weight: 640; }
+
+  </style>
+  <div id="root" data-composition-id="urun" data-width="1920" data-height="1080">
+    <div class="sahne">
+      <div class="ekran" id="ekran-pano"><video id="cekim-pano" class="clip" src="assets/cekim/pano.mp4" data-start="0" data-duration="10.5" data-media-start="0.5" data-hf-media-start-basis="local" data-track-index="1" muted playsinline></video></div>
+      <div class="ekran" id="ekran-perde"><video id="cekim-perde" class="clip" src="assets/cekim/perde.mp4" data-start="9.5" data-duration="16.0" data-media-start="0" data-hf-media-start-basis="local" data-track-index="2" muted playsinline></video></div>
+      <div class="ekran" id="ekran-kaldi"><video id="cekim-kaldi" class="clip" src="assets/cekim/kaldi.mp4" data-start="24.5" data-duration="8.5" data-media-start="0" data-hf-media-start-basis="local" data-track-index="1" muted playsinline></video></div>
+      <div class="ekran" id="ekran-test"><video id="cekim-test" class="clip" src="assets/cekim/test.mp4" data-start="32.0" data-duration="8.5" data-media-start="0" data-hf-media-start-basis="local" data-track-index="2" muted playsinline></video></div>
+      <div class="ekran" id="ekran-gecti"><video id="cekim-gecti" class="clip" src="assets/cekim/gecti.mp4" data-start="39.5" data-duration="8.5" data-media-start="0" data-hf-media-start-basis="local" data-track-index="1" muted playsinline></video></div>
+      <div class="ekran" id="ekran-kanit"><video id="cekim-kanit" class="clip" src="assets/cekim/kanit.mp4" data-start="47.0" data-duration="16.0" data-media-start="0" data-hf-media-start-basis="local" data-track-index="2" muted playsinline></video></div>
+      <div class="ekran" id="ekran-karne"><video id="cekim-karne" class="clip" src="assets/cekim/karne.mp4" data-start="62.0" data-duration="8.2" data-media-start="0" data-hf-media-start-basis="local" data-track-index="1" muted playsinline></video></div>
+      <div class="parantez" id="parantez-once"></div><div class="parantez" id="parantez-sonra"></div>
+      <div id="hiz">Gerçek işin kaydı, hızlandırılmış</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // One screen pushes the other out; the incoming clip stands still for its first half second.
+      const SIRA = [["pano", 0], ["perde", 10], ["kaldi", 25], ["test", 32.5], ["gecti", 40], ["kanit", 47.5], ["karne", 62.5]];
+      SIRA.forEach(([ad, an], i) => {
+        if (i) {
+          tl.set("#ekran-" + ad, { x: 1920 }, 0);
+          if (ad === "kanit") { tl.set("#ekran-kanit", { x: 0 }, an); tl.set("#ekran-gecti", { x: -1920 }, an); return; }  // the same page goes on: a plain cut
+          tl.to("#ekran-" + SIRA[i - 1][0], { x: -1920, duration: 0.55, ease: "power3.inOut" }, an - 0.3);
+          tl.to("#ekran-" + ad, { x: 0, duration: 0.55, ease: "power3.inOut" }, an - 0.3);
+        }
+      });
+      tl.fromTo("#hiz", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, 11.9);
+      tl.to("#hiz", { opacity: 0, duration: 0.3, ease: "none" }, 21.6);
+      [["#parantez-once", 49.3], ["#parantez-sonra", 51.3]].forEach(([h, an]) => {
+        tl.fromTo(h, { opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.in" }, an);
+        tl.to(h, { opacity: 0, duration: 0.12, ease: "none" }, 52.72);
+      });
+      window.__timelines["urun"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,29 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #neden-zemin { background: var(--kagit); }
+    #neden-ad { position: absolute; left: 106px; top: 70px; font-size: 120px; line-height: 130px; letter-spacing: -0.015em; }
+    .neden { position: absolute; left: 110px; width: 1700px; height: 196px; background: var(--tezgah); }
+    .neden i { position: absolute; left: 0; top: 0; width: 28px; height: 196px; background: var(--gecti); }
+    .neden b { position: absolute; left: 70px; top: 26px; font-size: 76px; line-height: 84px; white-space: nowrap; }
+    .neden span { position: absolute; left: 72px; top: 122px; font-size: 40px; line-height: 48px; font-weight: 520; color: #46544B; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="neden" data-width="1920" data-height="1080">
+    <div class="sahne" id="neden-zemin">
+      <div id="neden-ad" class="tabela">Neden Tamirhane?</div>
+      <div class="neden" style="top: 238px"><i></i><b class="tabela">Her onarım, hatayı yakalayan testiyle gelir</b><span>Test istenmeyen ajanın 20 işinden 8'inde böyle bir test yoktu, kapılıda hepsinde var.</span></div>
+      <div class="neden" style="top: 450px"><i></i><b class="tabela">İsterseniz ikinci bir model denetler</b><span>Güçlü modellerin kapıdan kaçan 7 yanlışının yedisine de itiraz etti. Canlı işte daha denenmedi.</span></div>
+      <div class="neden" style="top: 662px"><i></i><b class="tabela">Hangi model yazarsa yazsın, ölçü aynı</b><span>Beş denetimi model değil, düz kod koşar. Ekipte herkes aynı kanıtı görür.</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#neden-ad", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.4);
+      gsap.utils.toArray(".neden").forEach((n, i) => {
+        tl.fromTo(n, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power3.inOut" }, 1.25 + i * 1.875);
+      });
+      window.__timelines["neden"] = tl;
+    })();
+  </script>
+</template>

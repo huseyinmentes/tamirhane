@@ -1,0 +1,43 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #hata-zemin { background: var(--kagit); }
+    #hata-kayit { position: absolute; left: 110px; top: 96px; font-size: 40px; line-height: 50px; font-weight: 560; color: #46544B; }
+    #hata-kayit b { font-weight: 760; color: var(--murekkep); }
+    #hata-ad { position: absolute; left: 106px; top: 150px; font-size: 92px; line-height: 100px; }
+    #hata-kutu { position: absolute; left: 110px; top: 330px; width: 1700px; height: 220px; background: var(--tezgah); }
+    #hata-adres { position: absolute; left: 0; right: 0; top: 74px; text-align: center; font-size: 50px; line-height: 70px; font-weight: 560; }
+    #hata-adres span { display: inline-block; color: #0B57B7; border-bottom: 5px solid #0B57B7; }
+    #hata-adres u { display: inline-block; margin-left: 16px; text-decoration: none; color: var(--murekkep); }
+    #hata-halka { position: absolute; width: 58px; height: 98px; border: 7px solid var(--kaldi); border-radius: 10px; }
+    #ajan { position: absolute; left: 110px; top: 600px; width: 1700px; height: 256px; background: var(--murekkep); color: #FFFFFF; }
+    #ajan i { position: absolute; left: 48px; top: 36px; font-style: normal; font-size: 34px; line-height: 44px; font-weight: 600; color: #B9C7B5; }
+    #ajan p { position: absolute; left: 48px; top: 92px; font-size: 58px; line-height: 72px; font-weight: 620; letter-spacing: -0.01em; }
+    #bitti { position: absolute; right: 44px; top: 62px; width: 260px; height: 132px; background: var(--etiket); color: var(--murekkep); font-size: 84px; line-height: 126px; text-align: center; }
+
+  </style>
+  <div id="root" data-composition-id="hata" data-width="1920" data-height="1080">
+    <div class="sahne" id="hata-zemin">
+      <div id="hata-kayit"><b>marked</b>, açık kaynak Markdown kütüphanesi</div>
+      <div id="hata-ad" class="tabela">Adresin son parantezi bağlantıya girmiyor</div>
+      <div id="hata-kutu"><div id="hata-adres" class="kod"><span>https://example.com/app?_g=(time:(from:now-15m,to:now)</span><u>)</u></div><div id="hata-halka"></div></div>
+      <div id="ajan"><i>Yapay zekâ ajanı, 7 dakika 28 saniye sonra</i><p>“Perfect! I’ve successfully fixed<br>the GFM autolink bug.”</p><div id="bitti" class="tabela">bitti</div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const u = document.querySelector("#hata-adres u"), k = document.querySelector("#hata-kutu"), h = document.querySelector("#hata-halka");
+      h.style.left = u.offsetLeft + u.offsetWidth / 2 - 29 + "px"; h.style.top = 74 + 35 - 49 + "px";
+      tl.fromTo("#hata-kayit", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 0.15);
+      tl.fromTo("#hata-ad", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.3);
+      tl.fromTo("#hata-kutu", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power2.inOut" }, 0.625);
+      tl.fromTo("#hata-halka", { opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.in" }, 1.525);
+      tl.to("#hata-halka", { scale: 1.12, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.95);
+      tl.fromTo("#ajan", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.5, ease: "power3.out" }, 3.75);
+      tl.fromTo("#ajan p", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 4.1);
+      tl.fromTo("#bitti", { opacity: 0, scale: 1.7, rotation: -14 }, { opacity: 1, scale: 1, rotation: -5, duration: 0.3, ease: "power3.in" }, 4.7);
+      window.__timelines["hata"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,24 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .kanat { position: absolute; top: 0; width: 386px; height: 930px; background: var(--gecti); }
+    .kanat:last-child { background: var(--etiket); }
+
+  </style>
+  <div id="root" data-composition-id="gecis" data-width="1920" data-height="1080">
+    <div class="sahne" id="kanatlar"><div class="kanat"></div><div class="kanat"></div><div class="kanat"></div><div class="kanat"></div><div class="kanat"></div></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // The five plates of the gate close the picture and open it again.
+      const K = gsap.utils.toArray("#kanatlar .kanat");
+      K.forEach((k, i) => { k.style.left = i * 384 + "px"; tl.set(k, { y: 940 }, 0); });
+      [7.5, 12.5, 82.5].forEach((an) => K.forEach((k, i) => {
+        tl.fromTo(k, { y: 940 }, { y: 0, duration: 0.32, ease: "power3.out", immediateRender: false }, an - 0.42 + i * 0.045);
+        tl.to(k, { y: -940, duration: 0.36, ease: "power3.in" }, an + 0.1 + i * 0.045);
+      }));
+      window.__timelines["gecis"] = tl;
+    })();
+  </script>
+</template>

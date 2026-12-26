@@ -1,0 +1,10 @@
+{
+  "name": "tamirhane-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "npx --yes hyperframes@0.10.70 check",
+    "preview": "npx --yes hyperframes@0.10.70 preview",
+    "render": "npx --yes hyperframes@0.10.70 render"
+  }
+}

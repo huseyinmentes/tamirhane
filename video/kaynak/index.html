@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Tamirhane tanıtım filmi</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+@font-face {
+  font-family: "Sofia Sans"; font-style: normal; font-weight: 1 1000; 
+  src: url("assets/fonts/sofia-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sofia Sans"; font-style: normal; font-weight: 1 1000; 
+  src: url("assets/fonts/sofia-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Sofia Sans Condensed"; font-style: normal; font-weight: 1 1000; 
+  src: url("assets/fonts/sofia-sans-condensed-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sofia Sans Condensed"; font-style: normal; font-weight: 1 1000; 
+  src: url("assets/fonts/sofia-sans-condensed-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; 
+  src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; 
+  src: url("assets/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+      :root { --enamel: #93A88E; --murekkep: #16211B; --kagit: #FFFFFF; --tezgah: #EFF2EC; --cizgi: #D9DFD5; --etiket: #FFC629; --gecti: #12633C; --kaldi: #B8261F; --bos: #C3CEBF; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--murekkep); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: "Sofia Sans", sans-serif; color: var(--murekkep); }
+      #root > div { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; isolation: isolate; }
+      #kurulum { z-index: 10; } #gecis { z-index: 20; } #altyazi { z-index: 30; }
+      .sahne { position: absolute; left: 0; top: 0; width: 1920px; height: 930px; overflow: hidden; }
+      .kod { font-family: "JetBrains Mono", monospace; letter-spacing: -0.02em; white-space: pre; }
+      .tabela { font-family: "Sofia Sans Condensed", sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="105" data-width="1920" data-height="1080">
+      <div id="hata" data-composition-id="hata" data-composition-src="compositions/hata.html" data-start="0" data-duration="7.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="baslik" data-composition-id="baslik" data-composition-src="compositions/baslik.html" data-start="7.5" data-duration="5.2" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="urun" data-composition-id="urun" data-composition-src="compositions/urun.html" data-start="12.5" data-duration="70.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="neden" data-composition-id="neden" data-composition-src="compositions/neden.html" data-start="82.5" data-duration="10.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="kurulum" data-composition-id="kurulum" data-composition-src="compositions/kurulum.html" data-start="92.5" data-duration="12.5" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="gecis" data-composition-id="gecis" data-composition-src="compositions/gecis.html" data-start="0" data-duration="105" data-track-index="4" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="altyazi" data-composition-id="altyazi" data-composition-src="compositions/altyazi.html" data-start="0" data-duration="105" data-track-index="5" data-track-kind="captions" data-width="1920" data-height="1080"></div>
+      <audio id="ses" src="assets/ses.m4a" data-start="0" data-duration="105" data-track-index="10" data-volume="1"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #bant { position: absolute; left: 0; top: 930px; width: 1920px; height: 150px; background: var(--murekkep); }
+    #adimlar { position: absolute; left: 0; top: 930px; width: 1920px; height: 12px; display: flex; gap: 6px; }
+    #adimlar i { position: relative; flex: 1; background: #33443A; overflow: hidden; }
+    #adimlar i u { position: absolute; inset: 0; background: var(--enamel); }
+    #adimlar i:last-child u { background: var(--etiket); }
+    .yazi-satiri { position: absolute; left: 60px; top: 948px; width: 1800px; height: 126px; display: flex; align-items: center; justify-content: center; text-align: center;
+      font-size: 60px; line-height: 66px; font-weight: 620; letter-spacing: -0.005em; color: #FFFFFF; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="altyazi" data-width="1920" data-height="1080">
+    <div id="bant"></div><div id="adimlar"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // [start, end, line]; the same list makes altyazi.srt.
+      const SATIRLAR = [[0.3, 3.6, "Gerçek bir hata: adresin son parantezi dışarıda kalıyor."], [3.8, 7.1, "Yapay zekâ onardı, “bitti” dedi. Gerçekten bitti mi?"], [8.0, 12.1, "Tamirhane, “bitti” sözünü kanıtlatır."], [13.0, 16.4, "Onarılacak hatayı seçiyorsunuz."], [16.6, 19.4, "Modeli de siz seçiyorsunuz."], [19.6, 22.1, "Ajan işini kanıt kapısına gösterecek."], [22.9, 27.2, "Ajan yalıtılmış bir kapta çalışır; her adımı burada görünür."], [27.4, 32.6, "Yedi buçuk dakikalık çalışmayı hızlandırdık."], [33.6, 37.1, "“Perfect!” diyor. 2.160 testin hepsi geçmiş."], [38.5, 41.4, "Ama kapı bu işi geri çeviriyor."], [41.6, 44.6, "Nedeni açık: hatayı yakalayan bir test yok."], [45.4, 48.7, "Ajan eksik testi yazıyor."], [48.9, 52.1, "Sonra kapıya yeniden geliyor."], [52.9, 56.2, "Yeni test eski kodda kalıyor, onarımla geçiyor."], [56.4, 59.6, "Onarım sökülünce yine kalıyor. Öbür testler sağlam."], [61.2, 65.4, "Kayıttaki örnek: parantez önce dışarıda, sonra içeride."], [66.1, 68.4, "Ajanın yazdığı test de önünüzde."], [68.8, 71.0, "Son karar sizin."], [71.3, 74.5, "Onaylayınca yamayı alıyorsunuz."], [75.5, 78.5, "Kapıyı da sınadık: 100 durumun 100'ünde doğru karar."], [78.8, 82.1, "Hata yokken boşuna yama: kapısız 40 işte 14, kapılı 80 işte 4."], [83.1, 87.2, "Bir ekip bunu neden kullansın?"], [87.5, 92.1, "Ajanın sözüne değil, kanıtına bakmak için."], [93.0, 95.2, "Kurulumu tek komut."], [95.4, 98.3, "İstediğiniz modelle çalışır."], [99.2, 104.3, "Kapı her yanlışı yakalamaz, ama kanıtsız “bitti” de geçirmez."]];
+      const kok = document.querySelector("#root");
+      SATIRLAR.forEach(([bas, son, metin], i) => {
+        const d = document.createElement("div"); d.className = "yazi-satiri"; d.id = "altyazi-" + i; d.textContent = metin; kok.appendChild(d);
+        tl.fromTo(d, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "none" }, bas);
+        tl.to(d, { opacity: 0, duration: 0.12, ease: "none" }, son - 0.12);
+      });
+      // The strip fills as the job goes on: bug, fix, gate, evidence, decision.
+      [[12.5, 22.5], [22.5, 37.5], [37.5, 60], [60, 68.6], [68.6, 74.8]].forEach(([a, z], i) => {
+        const u = document.querySelectorAll("#adimlar u")[i];
+        tl.fromTo(u, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: z - a, ease: "none" }, a);
+      });
+      tl.to("#adimlar", { opacity: 0, duration: 0.4, ease: "none" }, 75.2);
+      window.__timelines["altyazi"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,53 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #kurulum-zemin { background: var(--kagit); }
+    #uc { position: absolute; left: 110px; top: 110px; width: 1700px; height: 300px; background: var(--murekkep); color: #FFFFFF; }
+    #uc .komut { position: absolute; left: 56px; top: 62px; font-size: 84px; line-height: 100px; font-weight: 600; }
+    #uc .komut em { font-style: normal; color: var(--enamel); }
+    #uc .yanit { position: absolute; left: 56px; top: 186px; font-size: 48px; line-height: 64px; color: #C9D6C5; }
+    #modeller { position: absolute; left: 110px; top: 490px; width: 1700px; display: flex; gap: 8px; height: 300px; }
+    #modeller div { position: relative; flex: 1; background: var(--tezgah); padding: 34px 28px; }
+    #modeller div:last-child { flex: 1.3; }
+    #modeller b { display: block; white-space: nowrap; font-size: 70px; line-height: 80px; } #modeller span { display: block; margin-top: 14px; font-size: 36px; line-height: 46px; font-weight: 520; color: #46544B; }
+    #son { background: var(--enamel); }
+    #son h2 { position: absolute; left: 0; right: 0; top: 128px; text-align: center; font-size: 210px; line-height: 210px; letter-spacing: -0.02em; }
+    #son p { position: absolute; left: 0; right: 0; top: 356px; text-align: center; font-size: 60px; line-height: 74px; font-weight: 560; }
+    #son-hat { position: absolute; left: 160px; top: 540px; width: 1600px; height: 230px; display: flex; gap: 8px; }
+    #son-hat u { position: relative; flex: 1; text-decoration: none; background: var(--gecti); color: #FFFFFF; } #son-hat u:last-child { background: var(--etiket); color: var(--murekkep); }
+    #son-hat b { position: absolute; left: 24px; bottom: 16px; font-size: 58px; line-height: 66px; }
+
+  </style>
+  <div id="root" data-composition-id="kurulum" data-width="1920" data-height="1080">
+    <div class="sahne" id="kurulum-zemin">
+      <div id="uc"><div class="komut kod"><em>$ </em><span id="komut-yazi">docker compose up</span></div><div class="yanit kod" id="uc-yanit">http://localhost:8321</div></div>
+      <div id="modeller">
+        <div><b class="tabela">Claude</b><span>planınızla ya da anahtarla</span></div>
+        <div><b class="tabela">ChatGPT</b><span>planınızla, Codex üzerinden</span></div>
+        <div><b class="tabela">Gemini</b><span>ücretsiz katman yeter</span></div>
+        <div><b class="tabela">Kendi modeliniz</b><span>OpenAI uyumlu uç nokta</span></div>
+      </div>
+    </div>
+    <div class="sahne" id="son">
+      <h2 class="tabela">Tamirhane</h2>
+      <p>“Bitti” sözünün kanıtı</p>
+      <div id="son-hat"><u><b class="tabela">Hata</b></u><u><b class="tabela">Onarım</b></u><u><b class="tabela">Kapı</b></u><u><b class="tabela">Kanıt</b></u><u><b class="tabela">Karar sizin</b></u></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#kurulum-zemin", { clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 0%)", duration: 0.55, ease: "power3.inOut" }, 0);
+      const N = 17;
+      tl.fromTo("#komut-yazi", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.85, ease: "steps(" + N + ")" }, 0.5);
+      tl.fromTo("#uc-yanit", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 1.875);
+      tl.fromTo("#modeller div", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", stagger: 0.3125 }, 2.8125);
+      tl.fromTo("#son", { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", duration: 0.55, ease: "power3.inOut" }, 5.975);
+      tl.set("#kurulum-zemin", { autoAlpha: 0 }, 6.6);
+      tl.fromTo("#son h2", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 6.4);
+      tl.fromTo("#son p", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 6.8);
+      tl.fromTo("#son-hat u", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.4, ease: "power3.out", stagger: 0.15625 }, 6.875);
+      window.__timelines["kurulum"] = tl;
+    })();
+  </script>
+</template>

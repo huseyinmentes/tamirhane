@@ -19,6 +19,10 @@ Bir ajan “hatayı düzelttim, testler geçiyor” dediğinde elinizde çoğu z
 
 Geçemeyen iş nedeniyle birlikte ajana döner; hakkı bitince “Takıldı” olur, “bitti” olmaz. Geçen iş kanıtıyla önünüze gelir ve siz onaylamadan yama dışarı çıkmaz.
 
+**Tanıtım videosu (1 dakika 45 saniye):** gerçek bir işin arayüzdeki yolu, hata kaydından onaya kadar. Görüntüye basınca açılır; neyin nereden geldiği [video/KAYNAKLAR.md](video/KAYNAKLAR.md) içinde.
+
+[![Videodan bir kare: beş denetimden geçen iş](docs/ekran/video.jpg)](video/tamirhane.mp4)
+
 ![Teslim edilmiş bir işin kanıt sayfası: beş denetim ve hata kaydının kendi örneği](docs/ekran/kanit-sayfasi.png)
 
 **Kapının söylemediği şey:** onarımın doğru olduğu. Kapı, ajanın testinin hatayı yakaladığını ve başka testin bozulmadığını gösterir. Ajan kaydı yanlış anladıysa test de onarım da aynı yanlışa uyar. Bunun için kanıt sayfasında hata kaydının kendi örneği onarımdan önceki ve sonraki yanıtlarıyla durur; isterseniz başka bir model de aynı hataya kendi testini yazar ve itiraz ederse uyarı görürsünüz ([ikinci göz](#nasıl-çalışır)).

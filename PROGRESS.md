@@ -12,7 +12,7 @@ Sıra kılavuzdaki gibi: önce `INTENT.md`, sonra plan, sonra kod. Tasarımın t
 | M1 | Ölçüm zemini: sandbox, görev seti, puanlayıcı, kanıt kapısı, kapının sınavı. Ayrıntılı plan: [docs/planlar/2026-12-25-olcum-zemini.md](docs/planlar/2026-12-25-olcum-zemini.md) | Tamam (25 Aralık) |
 | M2 | Ajan ekibi (dört rol), kurallar, iki model çalıştırıcısı, iş panosu, kanıt sayfası, perde arkası, tek komutla kurulum, kapının MCP sunucusu. Ayrıntılı plan: [docs/planlar/2026-12-25-ajan-ekibi.md](docs/planlar/2026-12-25-ajan-ekibi.md) | Tamam (25 Aralık) |
 | M3 | Tam ölçüm (üç düzen, iki Claude modeli, hata varken ve zaten onarılmışken), karne; güçlü modellerle 12 zor hata | Tamam: teslim edilen kodla 240 koşu, Go'da 36, zor hatalarda iki tur. GPT-6.3 Astra'nın ikinci turu sürüyor |
-| M4 | Belgeler, tanıtım videosu, yayın | Belgeler yeniden yazıldı; video güncel arayüzle baştan yapılıyor; yayın proje sahibinin onayını bekliyor |
+| M4 | Belgeler, tanıtım videosu, yayın | Belgeler yeniden yazıldı; video güncel arayüzle baştan yapıldı (`video/`); yayın proje sahibinin onayını bekliyor |
 
 Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına da ayakta duran bir ölçüm aracıdır.
 

@@ -1,0 +1,103 @@
+1
+00:00:00,300 --> 00:00:03,600
+Gerçek bir hata: adresin son parantezi dışarıda kalıyor.
+
+2
+00:00:03,800 --> 00:00:07,100
+Yapay zekâ onardı, “bitti” dedi. Gerçekten bitti mi?
+
+3
+00:00:08,000 --> 00:00:12,100
+Tamirhane, “bitti” sözünü kanıtlatır.
+
+4
+00:00:13,000 --> 00:00:16,400
+Onarılacak hatayı seçiyorsunuz.
+
+5
+00:00:16,600 --> 00:00:19,400
+Modeli de siz seçiyorsunuz.
+
+6
+00:00:19,600 --> 00:00:22,100
+Ajan işini kanıt kapısına gösterecek.
+
+7
+00:00:22,900 --> 00:00:27,200
+Ajan yalıtılmış bir kapta çalışır; her adımı burada görünür.
+
+8
+00:00:27,400 --> 00:00:32,600
+Yedi buçuk dakikalık çalışmayı hızlandırdık.
+
+9
+00:00:33,600 --> 00:00:37,100
+“Perfect!” diyor. 2.160 testin hepsi geçmiş.
+
+10
+00:00:38,500 --> 00:00:41,400
+Ama kapı bu işi geri çeviriyor.
+
+11
+00:00:41,600 --> 00:00:44,600
+Nedeni açık: hatayı yakalayan bir test yok.
+
+12
+00:00:45,400 --> 00:00:48,700
+Ajan eksik testi yazıyor.
+
+13
+00:00:48,900 --> 00:00:52,100
+Sonra kapıya yeniden geliyor.
+
+14
+00:00:52,900 --> 00:00:56,200
+Yeni test eski kodda kalıyor, onarımla geçiyor.
+
+15
+00:00:56,400 --> 00:00:59,600
+Onarım sökülünce yine kalıyor. Öbür testler sağlam.
+
+16
+00:01:01,200 --> 00:01:05,400
+Kayıttaki örnek: parantez önce dışarıda, sonra içeride.
+
+17
+00:01:06,100 --> 00:01:08,400
+Ajanın yazdığı test de önünüzde.
+
+18
+00:01:08,800 --> 00:01:11,000
+Son karar sizin.
+
+19
+00:01:11,300 --> 00:01:14,500
+Onaylayınca yamayı alıyorsunuz.
+
+20
+00:01:15,500 --> 00:01:18,500
+Kapıyı da sınadık: 100 durumun 100'ünde doğru karar.
+
+21
+00:01:18,800 --> 00:01:22,100
+Hata yokken boşuna yama: kapısız 40 işte 14, kapılı 80 işte 4.
+
+22
+00:01:23,100 --> 00:01:27,200
+Bir ekip bunu neden kullansın?
+
+23
+00:01:27,500 --> 00:01:32,100
+Ajanın sözüne değil, kanıtına bakmak için.
+
+24
+00:01:33,000 --> 00:01:35,200
+Kurulumu tek komut.
+
+25
+00:01:35,400 --> 00:01:38,300
+İstediğiniz modelle çalışır.
+
+26
+00:01:39,200 --> 00:01:44,300
+Kapı her yanlışı yakalamaz, ama kanıtsız “bitti” de geçirmez.
