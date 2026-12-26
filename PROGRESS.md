@@ -132,6 +132,7 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **Proje sahibi üçüncü bir değerlendirme aldı; dört ölçüm notu kayıtlardan sayıldı.** (1) Kapısız ajandan test istenmediği artık özet tabloda da yazıyor; bayat kayıtta kapılı tek ajan kapıdan önce de 40 işin 5'indeydi. (2) Öbür modelin testinin bulduğu 10 gerçek kusur README'de. (3) 48 işin dökümü tamam: 36 geçen, 7 gerçek hata, 5 ölçüm katılığı. (4) Üçüncü denetim 290 sonucun 290'ında geçti; artık tutarlılık kontrolü diye anlatılıyor. Kod değişmedi.
 - **İkinci gözün iki modelle canlı denemesi teslimden sonraya kaldı.** Proje sahibinin kararı; README'de sıradaki adımların ilki.
 - **Teslim edilen kodun sınavı: 100'de 100 (26 Aralık, 19:27–20:56 UTC, `data/exam/`).** Bir önceki koşu, film çekimi ve imaj derlemesiyle aynı makinede 96'da kalmıştı; dört yanlış kararın nedeni marked'ın bir saniye sınırlı testleriydi. Kapı değişmedi, makine boşaltıldı. İki koşu da duruyor (`docs/kanit/yuk-altinda-sinav/`).
+- **MCP'de bir ret kararı soran ajana ulaşmıyordu.** Onarım yalnız test yamasının eklediği dosyaya dokunup kayıt metni de verilince, kaydın örneği uygulanamıyor ve kararın yerine hata dönüyordu. Kapının kararı doğruydu, yanlış geçiş yoktu. Kapıya dışarıdan soran bir deneme gösterdi; önce kalan testi, sonra onarımı yazıldı. Kapı değişmedi.
 
 ### Canlı işler (25 Aralık, ekip)
 

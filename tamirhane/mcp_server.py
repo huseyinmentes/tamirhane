@@ -116,7 +116,10 @@ class Checks:
 
 def _example_of(rt: Runtime, recipe: Recipe, commit: str, report: str, fix_patch: str) -> str:
     """What the report's own example answers without the fix and with it, or why there is nothing to say."""
-    shown = before_and_after(rt, recipe, commit, report, fix_patch)
+    try:
+        shown = before_and_after(rt, recipe, commit, report, fix_patch)
+    except (GitError, SandboxError, EnvError, OSError) as exc:  # the example judges nothing, so it takes no verdict away either
+        return f"The example could not be run: {exc}"
     if shown:
         return told_to_a_role(shown) or f"The example gave no answer ({shown['error']})."
     if not recipe.example_run:

@@ -134,6 +134,19 @@ def test_the_example_is_no_part_of_the_verdict(playing):
     assert answer["verdict"] == "fail" and "after:  hullo" in answer["report_example"]
 
 
+def test_a_fix_that_rewrites_the_new_test_gets_its_verdict_with_a_report_too(playing):
+    new = "--- /dev/null\n+++ b/checks/test_new.txt\n@@ -0,0 +1 @@\n+test_greeting greeting hello\n"
+    test_patch = f"diff --git a/checks/test_new.txt b/checks/test_new.txt\nnew file mode 100644\n{new}"
+    fix_patch = ("diff --git a/checks/test_new.txt b/checks/test_new.txt\n--- a/checks/test_new.txt\n+++ b/checks/test_new.txt\n"
+                 "@@ -1 +1 @@\n-test_greeting greeting hello\n+test_greeting greeting helo\n")
+    without = playing.check(test_patch=test_patch, fix_patch=fix_patch).structured_content
+    assert (without["verdict"], without["checks"][0]["reason"]) == ("fail", "fix_touches_tests")
+    answer = playing.check(test_patch=test_patch, fix_patch=fix_patch, report=REPORT)
+    assert not answer.is_error, said(answer)
+    assert (answer.structured_content["verdict"], answer.structured_content["checks"]) == ("fail", without["checks"])
+    assert "could not" in answer.structured_content["report_example"]
+
+
 def test_a_report_with_nothing_to_play_says_why(kit, playing):
     assert "python, py" in playing.check(report="It says helo.").structured_content["report_example"]
     assert "recipe" in kit.check(report=REPORT).structured_content["report_example"]  # its recipe does not say how
