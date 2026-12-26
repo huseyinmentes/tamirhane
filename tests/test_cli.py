@@ -305,7 +305,7 @@ def test_run_can_ask_a_second_model(toy_cli, own_models, tmp_path, monkeypatch, 
         def __init__(self, rt, store, runner_for, *, second_model, **__):
             seen.update(second=second_model, runners=[runner_for("coder"), runner_for("second")], store=store)
 
-        def run(self, job_id):
+        def run_solo(self, job_id):
             seen["config"] = seen["store"].job(job_id).config
             return Outcome(state="awaiting_approval", detail="", first_fix_patch="", test_patch="", fix_patch="", gate=None, usage={}, seconds=1.0)
 
@@ -320,7 +320,7 @@ def test_run_can_ask_a_second_model(toy_cli, own_models, tmp_path, monkeypatch, 
 
 
 @pytest.mark.parametrize("option, mode, called, words", [
-    ([], "team", "run", "ekip"), (["--solo"], "solo", "run_solo", "tek ajan"), (["--solo-gate"], "solo+gate", "run_solo", "tek ajan, kapılı")])
+    ([], "solo+gate", "run_solo", "tek ajan, kapılı"), (["--team"], "team", "run", "ekip"), (["--solo"], "solo", "run_solo", "tek ajan"), (["--solo-gate"], "solo+gate", "run_solo", "tek ajan, kapılı")])
 def test_run_gives_the_task_to_the_team_or_to_one_agent(toy_cli, own_models, tmp_path, monkeypatch, capsys, option, mode, called, words):
     seen = {}
 

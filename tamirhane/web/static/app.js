@@ -156,10 +156,10 @@ async function openDialog() {
   listSecond();
 
   const mode = h("fieldset", null, h("legend", null, "Kim çalışsın?"),
-    h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "team", checked: true}),
-      h("span", null, "Ekip", h("br"), h("small", null, "Planlayıcı, test yazarı, kodlayıcı, gözden geçirici. İş kanıt kapısından geçmeden önünüze gelmez."))),
-    h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "solo+gate"}),
-      h("span", null, "Tek ajan, kapılı", h("br"), h("small", null, "Testi de onarımı da tek ajan yazar. Daha hızlıdır, gözden geçiren yoktur; iş yine kanıt kapısından geçer."))),
+    h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "solo+gate", checked: true}),
+      h("span", null, "Tek ajan, kapılı", h("br"), h("small", null, "Testi de onarımı da tek ajan yazar. İş kanıt kapısından geçmeden önünüze gelmez."))),
+    h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "team"}),
+      h("span", null, "Ekip, kapılı", h("br"), h("small", null, "Testi, onarımı hiç görmeyen biri yazar; işi bir başkası gözden geçirir. Daha uzun sürer."))),
     h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "solo"}),
       h("span", null, "Tek ajan", h("br"), h("small", null, "Kapı yok, ajanın sözü var. Karşılaştırma içindir."))));
 

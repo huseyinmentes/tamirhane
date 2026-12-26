@@ -29,6 +29,12 @@ MODELS = {"script": ModelSpec(id="script", label="Senaryo", runner="scripted", m
 TERMINAL = ("awaiting_approval", "stuck", "approved")
 
 
+def alone():
+    """The same work done by one agent: its test and its fix, handed in together."""
+    steps = script()
+    return {"solo": [*steps["test_author"][:-1], *steps["coder"]]}
+
+
 class Site:
     def __init__(self, toy, tmp_path, *, before=None, hosts=()):
         kit = Kit(toy, tmp_path)
@@ -61,7 +67,7 @@ class Site:
         return ScriptedRunner(self.steps)
 
     def open(self, **body):
-        answer = self.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script", **body})
+        answer = self.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script", "mode": "team", **body})
         assert answer.status_code == 201, answer.text
         return answer.json()["id"]
 
@@ -116,6 +122,11 @@ def test_job_opened_from_a_task_runs_to_the_owners_desk(site):
     assert site.built == ["script"]
 
 
+def test_a_job_is_done_by_one_gated_agent_unless_the_team_is_asked_for(site):
+    answer = site.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script"})
+    assert answer.status_code == 201 and answer.json()["mode"] == "solo+gate"
+
+
 def test_job_can_be_opened_for_any_report_on_a_known_repository(site):
     site.steps = {"solo": [{"tool": "replace_in_file", "args": {"path": "app/settings.txt", "old": "greeting=helo", "new": "greeting=hello"}},
                            {"tool": "submit_fix", "args": {"summary": "done"}}]}
@@ -141,7 +152,7 @@ def test_job_on_a_branch_starts_from_its_newest_commit(site):
 
 
 def test_job_can_be_given_to_one_agent_with_the_gate_behind_it(site):
-    site.steps = {"solo": [*site.steps["test_author"][:-1], *site.steps["coder"]]}
+    site.steps = alone()
     answer = site.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script", "mode": "solo+gate"})
     assert answer.status_code == 201 and answer.json()["mode"] == "solo+gate"
     page = site.wait(answer.json()["id"])

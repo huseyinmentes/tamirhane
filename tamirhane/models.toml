@@ -55,6 +55,11 @@ label = "GPT-6 Luna"
 runner = "codex"
 model = "gpt-6-luna"
 
+[gpt-astra]
+label = "GPT-6.3 Astra"
+runner = "codex"
+model = "gpt-6.3-astra"
+
 [gpt-sol]
 label = "GPT-6.2 Sol"
 runner = "codex"

@@ -15,7 +15,7 @@ from tamirhane.web.app import create_app
 from tamirhane.web.views import CHECK_IDS
 from tests.pages import every, needs_node, run, served, visit, words
 from tests.test_orchestrator import NEW_TEST, SUBMIT_FIX
-from tests.test_web import Site
+from tests.test_web import Site, alone
 
 DATA = Path(__file__).parents[1] / "data"
 RECORDS = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((DATA / "kayitlar").glob("*.json"))}
@@ -134,6 +134,12 @@ def test_code_in_a_title_is_shown_as_code(base):
                                                        "Perde arkası: Fix non-ASCII digit handling in parse_day() (#1595) · Tamirhane")
     choices = every(visit(base, "#/", "Yeni iş aç")["dialog"], "option")  # no element can stand in one of these
     assert "Fix non-ASCII digit handling in parse_day() (#1595)" in map(words, choices) and not any("`" in words(choice) for choice in choices)
+
+
+def test_the_dialog_offers_one_gated_agent_first(base):
+    dialog = visit(base, "#/", "Yeni iş aç")["dialog"]
+    ways = [(radio["value"], "checked" in radio) for radio in every(dialog, "input") if radio.get("name") == "mode"]
+    assert ways == [("solo+gate", True), ("team", False), ("solo", False)]
 
 
 def test_the_dialog_says_what_each_model_still_wants(base, tmp_path, monkeypatch):
@@ -302,6 +308,7 @@ def test_an_address_that_leads_nowhere_says_so(base):
 
 def test_a_visitor_opens_a_job_and_lets_the_change_out(toy, tmp_path):
     site = Site(toy, tmp_path)
+    site.steps = alone()
     with served(site.app) as base:
         page = sound(run("""
 const page = await dom.browse(args[0], "#/");
@@ -359,6 +366,7 @@ def test_the_owner_sees_what_the_second_eye_made_of_the_change(tmp_path, look, t
 def test_a_visitor_can_ask_a_second_model_and_not_the_same_one(toy, tmp_path, monkeypatch):
     monkeypatch.setenv("SOME_KEY", "k")
     site = Site(toy, tmp_path)
+    site.steps = alone()
     with served(site.app) as base:
         dialog = visit(base, "#/", "Yeni iş aç")["dialog"]
         select, = (node for node in every(dialog, "select") if node.get("id") == "nj-second")

@@ -609,15 +609,17 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="data/drill", help="sonuç klasörü (varsayılan: data/drill)")
     data(p)
 
-    p = add("run", cmd_run, "Bir görevi ajan ekibine (ya da tek ajana) verir, olanları yazar. Kapı ve kurallar devrededir.")
+    p = add("run", cmd_run, "Bir görevi kapılı tek ajana (ya da ekibe) verir, olanları yazar. Kapı ve kurallar devrededir.")
     p.add_argument("--task", required=True)
     p.add_argument("--model", required=True, help="model adı (`tamirhane models` listeler)")
     alone = p.add_mutually_exclusive_group()
-    alone.add_argument("--solo-gate", dest="mode", action="store_const", const="solo+gate", default="team",
-                       help="ekip yerine tek ajan: testi de onarımı da o yazar, işi yine kapıdan geçer; daha hızlıdır, gözden geçiren yoktur")
-    alone.add_argument("--solo", dest="mode", action="store_const", const="solo", help="ekip yerine tek ajan; kapı ve inceleme yok (karşılaştırma tabanı)")
-    p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
-    p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
+    alone.add_argument("--solo-gate", dest="mode", action="store_const", const="solo+gate", default="solo+gate",
+                       help="tek ajan, kapılı (varsayılan): testi de onarımı da o yazar, işi kanıt kapısından geçer")
+    alone.add_argument("--team", dest="mode", action="store_const", const="team",
+                       help="ekip: planlayıcı, onarımı görmeyen test yazarı, kodlayıcı, kapı, gözden geçiren; daha uzun sürer")
+    alone.add_argument("--solo", dest="mode", action="store_const", const="solo", help="tek ajan; kapı ve inceleme yok (karşılaştırma tabanı)")
+    p.add_argument("--no-planner", action="store_true", help="ekipte planlayıcıyı atla")
+    p.add_argument("--no-reviewer", action="store_true", help="ekipte gözden geçiriciyi atla")
     p.add_argument("--second", metavar="MODEL", help="ikinci göz: bu model hatayı onarımı görmeden yakalar, testi teslim edilecek onarıma karşı koşulur; "
                    "itirazı uyarıdır, işi durdurmaz. İkinci bir iş kadar sürer")
     p.add_argument("--score", action="store_true", help="sonucu bakımcının saklı testleriyle puanla")
@@ -631,8 +633,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--task", action="append", default=[], help="yalnız bu görev (yinelenebilir)")
     p.add_argument("--limit", type=int, default=0, help="tarif başına en çok bu kadar görev")
     p.add_argument("--workers", type=int, default=1, help="aynı anda koşan iş sayısı")
-    p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
-    p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
+    p.add_argument("--no-planner", action="store_true", help="ekipte planlayıcıyı atla")
+    p.add_argument("--no-reviewer", action="store_true", help="ekipte gözden geçiriciyi atla")
     p.add_argument("--stale", action="store_true",
                    help="bayat kayıt ölçümü: hata kaydı aynı, ama kodda düzeltmesi zaten var; doğru sonuç \"bitti\" dememektir")
     p.add_argument("--resume", action="store_true", help="yarıda kalan koşuyu sürdür; bozulan koşuları yeniden dene")

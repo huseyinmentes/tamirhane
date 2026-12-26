@@ -47,7 +47,7 @@ DETAIL_CHARS = 500
 
 class NewJob(BaseModel):
     model: str
-    mode: str = "team"
+    mode: str = "solo+gate"
     planner: bool = True
     reviewer: bool = True
     second: str | None = None  # a second model that looks at the change that stands
