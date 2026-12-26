@@ -131,6 +131,7 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **Sıradaki adım seçildi, yapılmadı.** Proje sahibi kendi yazdığı bir özelliği de denetletmek istedi. Karar: teslime yetiştirilmeyecek, README'de “Yaptığım işi denetle” adıyla, henüz olmadığı ve ölçülmediği açık yazılarak duracak.
 - **Proje sahibi üçüncü bir değerlendirme aldı; dört ölçüm notu kayıtlardan sayıldı.** (1) Kapısız ajandan test istenmediği artık özet tabloda da yazıyor; bayat kayıtta kapılı tek ajan kapıdan önce de 40 işin 5'indeydi. (2) Öbür modelin testinin bulduğu 10 gerçek kusur README'de. (3) 48 işin dökümü tamam: 36 geçen, 7 gerçek hata, 5 ölçüm katılığı. (4) Üçüncü denetim 290 sonucun 290'ında geçti; artık tutarlılık kontrolü diye anlatılıyor. Kod değişmedi.
 - **İkinci gözün iki modelle canlı denemesi teslimden sonraya kaldı.** Proje sahibinin kararı; README'de sıradaki adımların ilki.
+- **Teslim edilen kodun sınavı: 100'de 100 (26 Aralık, 19:27–20:56 UTC, `data/exam/`).** Bir önceki koşu, film çekimi ve imaj derlemesiyle aynı makinede 96'da kalmıştı; dört yanlış kararın nedeni marked'ın bir saniye sınırlı testleriydi. Kapı değişmedi, makine boşaltıldı. İki koşu da duruyor (`docs/kanit/yuk-altinda-sinav/`).
 
 ### Canlı işler (25 Aralık, ekip)
 

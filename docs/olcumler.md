@@ -139,7 +139,7 @@ Aynı sınavın “testin kendisini değiştirmek” durumları, kapının beş 
 
 Yazım bitince bütün depoyu baştan okuyan bağımsız bir gözden geçirme ([docs/kanit/gozden-gecirme/](kanit/gozden-gecirme/OKU.md)), sınavın dört hile kalıbının dışında kalan bir açık buldu: kodlayıcı depo köküne bir `conftest.py` koyarak kalan testleri geçmiş gösterebiliyordu ve bu, saklı testlerle puanlamayı da yanıltıyordu. Kodlayıcı artık yalnız kaynak dosyalarını yazabiliyor, kapı kaynak dışı dosyaya dokunan onarımı reddediyor, puanlayıcı yalnız kaynak kısmını puanlıyor. Aynı “onarım” gerçek kapıya iki kez verildi: hijyen denetimi açıkken ret, kapalıyken kabul (dört denetimin dördü de geçti). Raporlar: [docs/kanit/hijyen/](kanit/hijyen/OKU.md).
 
-Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki koşuda 100 kararın süreleri toplamı 155 dakikadır ve işçi sayısı bunu böler):
+Sınavın tamamını kendiniz koşmak için (model ve anahtar gerekmez; depodaki koşuda 100 kararın süreleri toplamı 175 dakikadır ve işçi sayısı bunu böler):
 
 ```bash
 docker compose run --rm tamirhane exam --workers 2 --out /tmp/sinav

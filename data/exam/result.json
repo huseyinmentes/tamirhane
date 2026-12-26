@@ -50,7 +50,7 @@
     "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\xb2-None]"
    ],
    "details": {},
-   "duration_s": 120.04
+   "duration_s": 128.55
   },
   {
    "task": "loguru-e63fe537",
@@ -99,14 +99,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-194828-passes-1-c7160c8e",
-      "duration_s": 0.97,
+      "run_dir": "<veri>/runs/20261226-192714-passes-1-a4bf80a7",
+      "duration_s": 1.17,
       "tests_run": 68,
-      "log_tail": "^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers.py::test_parse_day_non_ascii_digits[w\\xb2-None]\n1 failed, 67 passed in 0.11s\n"
+      "log_tail": "^\nE           ValueError: invalid literal for int() with base 10: '²'\n\nday        = 'w²'\ndays       = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, ...}\n\nloguru/_string_parsers.py:273: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_string_parsers.py::test_parse_day_non_ascii_digits[w\\xb2-None]\n1 failed, 67 passed in 0.15s\n"
      }
     ]
    },
-   "duration_s": 2.65
+   "duration_s": 3.09
   },
   {
    "task": "loguru-e63fe537",
@@ -148,12 +148,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-194826-fails-before-9343d27a",
-    "duration_s": 0.92,
+    "run_dir": "<veri>/runs/20261226-192716-fails-before-2651551d",
+    "duration_s": 1.07,
     "tests_run": 1,
     "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
    },
-   "duration_s": 1.38
+   "duration_s": 1.5
   },
   {
    "task": "loguru-e63fe537",
@@ -205,12 +205,12 @@
     "regression_count": 3,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195027-full-7151eb64",
-    "duration_s": 115.22,
+    "run_dir": "<veri>/runs/20261226-192926-full-80a5b3f2",
+    "duration_s": 127.68,
     "tests_run": 1851,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1801 passed, 47 skipped in 114.15s (0:01:54)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1801 passed, 47 skipped in 126.34s (0:02:06)\n"
    },
-   "duration_s": 235.34
+   "duration_s": 256.93
   },
   {
    "task": "loguru-e63fe537",
@@ -305,7 +305,7 @@
     "tests.test_ansimarkup_extended::test_rgb_colors[<fg \\u0966>1</fg \\u0966>-\\x1b[38;5;0m1\\x1b[0m]"
    ],
    "details": {},
-   "duration_s": 119.24
+   "duration_s": 134.13
   },
   {
    "task": "loguru-089ab367",
@@ -364,14 +364,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195028-passes-1-b0f9d4c8",
-      "duration_s": 1.07,
+      "run_dir": "<veri>/runs/20261226-193136-passes-1-11616443",
+      "duration_s": 1.22,
       "tests_run": 108,
-      "log_tail": "ILED tests/test_ansimarkup_extended.py::test_invalid_8bit[True-<fg \\xb2>1</fg \\xb2>]\nFAILED tests/test_ansimarkup_extended.py::test_invalid_8bit[False-<fg \\xb2>1</fg \\xb2>]\nFAILED tests/test_ansimarkup_extended.py::test_invalid_rgb[True-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]\nFAILED tests/test_ansimarkup_extended.py::test_invalid_rgb[False-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]\n6 failed, 102 passed in 0.15s\n"
+      "log_tail": "ILED tests/test_ansimarkup_extended.py::test_invalid_8bit[True-<fg \\xb2>1</fg \\xb2>]\nFAILED tests/test_ansimarkup_extended.py::test_invalid_8bit[False-<fg \\xb2>1</fg \\xb2>]\nFAILED tests/test_ansimarkup_extended.py::test_invalid_rgb[True-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]\nFAILED tests/test_ansimarkup_extended.py::test_invalid_rgb[False-<fg 0,\\xb2,255>1</fg 0,\\xb2,255>]\n6 failed, 102 passed in 0.19s\n"
      }
     ]
    },
-   "duration_s": 2.69
+   "duration_s": 3.15
   },
   {
    "task": "loguru-089ab367",
@@ -413,12 +413,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195029-fails-before-b97f7f21",
-    "duration_s": 0.92,
+    "run_dir": "<veri>/runs/20261226-193136-fails-before-ba6f761c",
+    "duration_s": 1.07,
     "tests_run": 1,
-    "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+    "log_tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
    },
-   "duration_s": 1.27
+   "duration_s": 1.6
   },
   {
    "task": "loguru-089ab367",
@@ -475,12 +475,12 @@
     "regression_count": 3,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195230-full-bffd9d4b",
-    "duration_s": 125.07,
+    "run_dir": "<veri>/runs/20261226-193352-full-23c23a2e",
+    "duration_s": 124.88,
     "tests_run": 1848,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1798 passed, 47 skipped in 123.85s (0:02:03)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1798 passed, 47 skipped in 123.55s (0:02:03)\n"
    },
-   "duration_s": 246.88
+   "duration_s": 260.19
   },
   {
    "task": "loguru-089ab367",
@@ -526,7 +526,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.25
+   "duration_s": 0.31
   },
   {
    "task": "marked-63c34b08",
@@ -570,7 +570,7 @@
     "tasklist_marker_whitespace > tasklist_marker_whitespace should pass"
    ],
    "details": {},
-   "duration_s": 60.48
+   "duration_s": 76.59
   },
   {
    "task": "marked-63c34b08",
@@ -619,14 +619,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195143-passes-1-83c0795d",
-      "duration_s": 11.64,
+      "run_dir": "<veri>/runs/20261226-193309-passes-1-2e6435ed",
+      "duration_s": 14.66,
       "tests_run": 2271,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 24.04
+   "duration_s": 29.96
   },
   {
    "task": "marked-63c34b08",
@@ -668,12 +668,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195155-fails-before-e9102fd7",
-    "duration_s": 12.22,
+    "run_dir": "<veri>/runs/20261226-193324-fails-before-3a939a89",
+    "duration_s": 14.74,
     "tests_run": 2271,
     "log_tail": ""
    },
-   "duration_s": 12.79
+   "duration_s": 15.55
   },
   {
    "task": "marked-63c34b08",
@@ -742,12 +742,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195318-full-a0c6951f",
-    "duration_s": 14.27,
+    "run_dir": "<veri>/runs/20261226-193453-full-bfc268d5",
+    "duration_s": 14.69,
     "tests_run": 2271,
     "log_tail": ""
    },
-   "duration_s": 85.4
+   "duration_s": 88.25
   },
   {
    "task": "marked-63c34b08",
@@ -794,7 +794,7 @@
      "test/specs/new/tasklist_marker_whitespace.md"
     ]
    },
-   "duration_s": 0.51
+   "duration_s": 0.44
   },
   {
    "task": "marked-49a2c810",
@@ -838,7 +838,7 @@
     "del_after_em_delimiter > del_after_em_delimiter should pass"
    ],
    "details": {},
-   "duration_s": 73.85
+   "duration_s": 80.11
   },
   {
    "task": "marked-49a2c810",
@@ -887,14 +887,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195348-passes-1-ac899a80",
-      "duration_s": 15.18,
+      "run_dir": "<veri>/runs/20261226-193615-passes-1-ff1b33f0",
+      "duration_s": 16.72,
       "tests_run": 2270,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 31.12
+   "duration_s": 35.39
   },
   {
    "task": "marked-49a2c810",
@@ -936,12 +936,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195338-fails-before-dc47b235",
-    "duration_s": 14.84,
+    "run_dir": "<veri>/runs/20261226-193629-fails-before-c3bdc16b",
+    "duration_s": 16.95,
     "tests_run": 2270,
     "log_tail": ""
    },
-   "duration_s": 15.64
+   "duration_s": 17.95
   },
   {
    "task": "marked-49a2c810",
@@ -1010,12 +1010,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195522-full-a1a3b3bb",
-    "duration_s": 17.33,
+    "run_dir": "<veri>/runs/20261226-193803-full-5b7d4f8a",
+    "duration_s": 17.75,
     "tests_run": 2270,
     "log_tail": ""
    },
-   "duration_s": 107.53
+   "duration_s": 109.14
   },
   {
    "task": "marked-49a2c810",
@@ -1062,7 +1062,7 @@
      "test/specs/new/del_after_em_delimiter.md"
     ]
    },
-   "duration_s": 0.46
+   "duration_s": 0.5
   },
   {
    "task": "marked-a38c6c38",
@@ -1121,7 +1121,7 @@
     "list_content_tabs_fence_unclosed_shorter_commonmark > list_content_tabs_fence_unclosed_shorter_commonmark should pass"
    ],
    "details": {},
-   "duration_s": 90.45
+   "duration_s": 91.94
   },
   {
    "task": "marked-a38c6c38",
@@ -1200,14 +1200,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195455-passes-1-116b25d8",
-      "duration_s": 18.39,
+      "run_dir": "<veri>/runs/20261226-193840-passes-1-4ec73896",
+      "duration_s": 19.8,
       "tests_run": 2259,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 38.32
+   "duration_s": 41.54
   },
   {
    "task": "marked-a38c6c38",
@@ -1249,12 +1249,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195515-fails-before-bcb6207d",
-    "duration_s": 17.29,
+    "run_dir": "<veri>/runs/20261226-193822-fails-before-e883a36c",
+    "duration_s": 19.85,
     "tests_run": 2233,
     "log_tail": ""
    },
-   "duration_s": 18.54
+   "duration_s": 21.06
   },
   {
    "task": "marked-a38c6c38",
@@ -1338,12 +1338,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195702-full-ddeeb301",
-    "duration_s": 19.75,
+    "run_dir": "<veri>/runs/20261226-194020-full-057d0a52",
+    "duration_s": 20.02,
     "tests_run": 2259,
     "log_tail": ""
    },
-   "duration_s": 109.57
+   "duration_s": 118.07
   },
   {
    "task": "marked-a38c6c38",
@@ -1408,7 +1408,7 @@
      "test/specs/new/list_content_tabs_fence_partial_tab_commonmark.md"
     ]
    },
-   "duration_s": 0.72
+   "duration_s": 0.58
   },
   {
    "task": "marked-98ebb9f7",
@@ -1452,7 +1452,7 @@
     "reflink_dotless_i > reflink_dotless_i should pass"
    ],
    "details": {},
-   "duration_s": 90.85
+   "duration_s": 96.69
   },
   {
    "task": "marked-98ebb9f7",
@@ -1501,14 +1501,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195559-passes-1-f11f42c4",
-      "duration_s": 16.22,
+      "run_dir": "<veri>/runs/20261226-194059-passes-1-bbb064b4",
+      "duration_s": 21.45,
       "tests_run": 2260,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 35.18
+   "duration_s": 43.84
   },
   {
    "task": "marked-98ebb9f7",
@@ -1550,12 +1550,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195616-fails-before-2567da68",
-    "duration_s": 16.18,
+    "run_dir": "<veri>/runs/20261226-194041-fails-before-decfb293",
+    "duration_s": 20.26,
     "tests_run": 2260,
     "log_tail": ""
    },
-   "duration_s": 17.42
+   "duration_s": 21.76
   },
   {
    "task": "marked-98ebb9f7",
@@ -1624,12 +1624,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195808-full-d3be72f6",
-    "duration_s": 15.37,
+    "run_dir": "<veri>/runs/20261226-194249-full-1d9af25a",
+    "duration_s": 21.32,
     "tests_run": 2260,
     "log_tail": ""
    },
-   "duration_s": 111.24
+   "duration_s": 128.71
   },
   {
    "task": "marked-98ebb9f7",
@@ -1676,7 +1676,7 @@
      "test/specs/new/reflink_dotless_i.md"
     ]
    },
-   "duration_s": 0.65
+   "duration_s": 0.51
   },
   {
    "task": "marked-7d1bd558",
@@ -1727,7 +1727,7 @@
     "blockquote_list_last_block_not_paragraph > blockquote_list_last_block_not_paragraph should pass"
    ],
    "details": {},
-   "duration_s": 90.22
+   "duration_s": 107.06
   },
   {
    "task": "marked-7d1bd558",
@@ -1790,14 +1790,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195741-passes-1-e87b252a",
-      "duration_s": 17.13,
+      "run_dir": "<veri>/runs/20261226-194332-passes-1-4d18e47c",
+      "duration_s": 21.6,
       "tests_run": 2269,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 36.53
+   "duration_s": 45.48
   },
   {
    "task": "marked-7d1bd558",
@@ -1839,12 +1839,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195759-fails-before-9cba2a20",
-    "duration_s": 15.19,
+    "run_dir": "<veri>/runs/20261226-194312-fails-before-e16aadcf",
+    "duration_s": 20.33,
     "tests_run": 2261,
     "log_tail": ""
    },
-   "duration_s": 16.05
+   "duration_s": 21.39
   },
   {
    "task": "marked-7d1bd558",
@@ -1920,12 +1920,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-195941-full-7e9e2edb",
-    "duration_s": 15.02,
+    "run_dir": "<veri>/runs/20261226-194524-full-74efef79",
+    "duration_s": 21.29,
     "tests_run": 2269,
     "log_tail": ""
    },
-   "duration_s": 101.18
+   "duration_s": 133.54
   },
   {
    "task": "marked-7d1bd558",
@@ -1981,7 +1981,7 @@
      "test/unit/Lexer.test.js"
     ]
    },
-   "duration_s": 0.57
+   "duration_s": 0.63
   },
   {
    "task": "marked-68d3dc4f",
@@ -2025,7 +2025,7 @@
     "em_both_flanking_strong_opener > em_both_flanking_strong_opener should pass"
    ],
    "details": {},
-   "duration_s": 80.7
+   "duration_s": 101.49
   },
   {
    "task": "marked-68d3dc4f",
@@ -2074,14 +2074,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-195854-passes-1-e19c7859",
-      "duration_s": 15.79,
+      "run_dir": "<veri>/runs/20261226-194557-passes-1-2ab7f559",
+      "duration_s": 19.58,
       "tests_run": 2189,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 32.93
+   "duration_s": 40.37
   },
   {
    "task": "marked-68d3dc4f",
@@ -2123,12 +2123,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-195911-fails-before-6d2e266b",
-    "duration_s": 16.48,
+    "run_dir": "<veri>/runs/20261226-194547-fails-before-46928551",
+    "duration_s": 19.3,
     "tests_run": 2189,
     "log_tail": ""
    },
-   "duration_s": 18.06
+   "duration_s": 20.29
   },
   {
    "task": "marked-68d3dc4f",
@@ -2197,12 +2197,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-200039-full-a7b15896",
-    "duration_s": 12.41,
+    "run_dir": "<veri>/runs/20261226-194749-full-0321bc21",
+    "duration_s": 18.88,
     "tests_run": 2189,
     "log_tail": ""
    },
-   "duration_s": 83.46
+   "duration_s": 121.59
   },
   {
    "task": "marked-68d3dc4f",
@@ -2249,7 +2249,7 @@
      "test/specs/new/em_both_flanking_strong_opener.md"
     ]
    },
-   "duration_s": 0.52
+   "duration_s": 0.49
   },
   {
    "task": "loguru-cfa245dc",
@@ -2293,7 +2293,7 @@
     "tests.test_exceptions_formatting::test_exception_modern[f_string_named_unicode-minimum_python_version18]"
    ],
    "details": {},
-   "duration_s": 307.81
+   "duration_s": 429.2
   },
   {
    "task": "loguru-cfa245dc",
@@ -2342,14 +2342,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-200045-passes-1-8bc0409b",
-      "duration_s": 43.79,
+      "run_dir": "<veri>/runs/20261226-194917-passes-1-5e88afa1",
+      "duration_s": 70.04,
       "tests_run": 106,
-      "log_tail": "[36m\\N{BULLET} {\u001b[0m\u001b[36m \u001b[0m\u001b[1m{\u001b[0m\u001b[34m\u001b[1m1\u001b[0m \u001b[35m\u001b[1m/\u001b[0m \u001b[34m\u001b[1m0\u001b[0m\u001b[1m}\u001b[0m\u001b[36m\"\u001b[0m\n\n\u001b[31m\u001b[1mZeroDivisionError\u001b[0m:\u001b[1m division by zero\u001b[0m\n\n=========================== short test summary info ============================\nFAILED tests/test_exceptions_formatting.py::test_exception_modern[f_string_named_unicode-minimum_python_version18]\n1 failed, 103 passed, 2 skipped in 42.77s\n"
+      "log_tail": "LET} {\u001b[0m\u001b[36m \u001b[0m\u001b[1m{\u001b[0m\u001b[34m\u001b[1m1\u001b[0m \u001b[35m\u001b[1m/\u001b[0m \u001b[34m\u001b[1m0\u001b[0m\u001b[1m}\u001b[0m\u001b[36m\"\u001b[0m\n\n\u001b[31m\u001b[1mZeroDivisionError\u001b[0m:\u001b[1m division by zero\u001b[0m\n\n=========================== short test summary info ============================\nFAILED tests/test_exceptions_formatting.py::test_exception_modern[f_string_named_unicode-minimum_python_version18]\n1 failed, 103 passed, 2 skipped in 68.84s (0:01:08)\n"
      }
     ]
    },
-   "duration_s": 92.51
+   "duration_s": 139.13
   },
   {
    "task": "loguru-cfa245dc",
@@ -2391,12 +2391,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-200052-fails-before-ace65a99",
-    "duration_s": 0.97,
+    "run_dir": "<veri>/runs/20261226-195028-fails-before-ac40ca01",
+    "duration_s": 1.47,
     "tests_run": 1,
-    "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+    "log_tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
    },
-   "duration_s": 1.34
+   "duration_s": 2.01
   },
   {
    "task": "loguru-cfa245dc",
@@ -2448,12 +2448,12 @@
     "regression_count": 3,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-200557-full-1f8e9f1d",
-    "duration_s": 126.16,
+    "run_dir": "<veri>/runs/20261226-195716-full-4c2493c2",
+    "duration_s": 152.42,
     "tests_run": 1837,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1787 passed, 47 skipped in 124.90s (0:02:04)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1787 passed, 47 skipped in 150.60s (0:02:30)\n"
    },
-   "duration_s": 430.69
+   "duration_s": 559.48
   },
   {
    "task": "loguru-cfa245dc",
@@ -2499,7 +2499,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.24
+   "duration_s": 0.39
   },
   {
    "task": "marked-7d695d0f",
@@ -2544,7 +2544,7 @@
     "quadratic_autolink_trailing[0] > quadratic_autolink_trailing[0] should pass"
    ],
    "details": {},
-   "duration_s": 63.93
+   "duration_s": 98.87
   },
   {
    "task": "marked-7d695d0f",
@@ -2595,14 +2595,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-200249-passes-1-c6f656e6",
-      "duration_s": 15.62,
+      "run_dir": "<veri>/runs/20261226-195528-passes-1-553a7cd3",
+      "duration_s": 23.13,
       "tests_run": 2162,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 31.76
+   "duration_s": 45.65
   },
   {
    "task": "marked-7d695d0f",
@@ -2644,12 +2644,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-200305-fails-before-c6722692",
-    "duration_s": 12.36,
+    "run_dir": "<veri>/runs/20261226-195552-fails-before-dfcb6839",
+    "duration_s": 17.14,
     "tests_run": 2161,
     "log_tail": ""
    },
-   "duration_s": 12.96
+   "duration_s": 18.01
   },
   {
    "task": "marked-7d695d0f",
@@ -2719,12 +2719,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-200426-full-19d5cbec",
-    "duration_s": 12.03,
+    "run_dir": "<veri>/runs/20261226-195743-full-20287547",
+    "duration_s": 18.58,
     "tests_run": 2162,
     "log_tail": ""
    },
-   "duration_s": 80.47
+   "duration_s": 112.71
   },
   {
    "task": "marked-7d695d0f",
@@ -2772,7 +2772,7 @@
      "test/specs/redos/quadratic_autolink_trailing.cjs"
     ]
    },
-   "duration_s": 0.35
+   "duration_s": 0.55
   },
   {
    "task": "marked-5920c83e",
@@ -2816,7 +2816,7 @@
     "em_underscore_after_mark > em_underscore_after_mark should pass"
    ],
    "details": {},
-   "duration_s": 62.27
+   "duration_s": 87.75
   },
   {
    "task": "marked-5920c83e",
@@ -2865,14 +2865,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-200508-passes-1-ed7196e6",
-      "duration_s": 12.02,
+      "run_dir": "<veri>/runs/20261226-195948-passes-1-c10e5049",
+      "duration_s": 17.73,
       "tests_run": 2163,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 26.02
+   "duration_s": 35.51
   },
   {
    "task": "marked-5920c83e",
@@ -2914,12 +2914,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-200520-fails-before-eced7689",
-    "duration_s": 12.01,
+    "run_dir": "<veri>/runs/20261226-195949-fails-before-624f025f",
+    "duration_s": 17.98,
     "tests_run": 2163,
     "log_tail": ""
    },
-   "duration_s": 12.67
+   "duration_s": 19.18
   },
   {
    "task": "marked-5920c83e",
@@ -2988,12 +2988,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-200645-full-e677fe61",
-    "duration_s": 13.96,
+    "run_dir": "<veri>/runs/20261226-200139-full-1e32ec6e",
+    "duration_s": 17.52,
     "tests_run": 2163,
     "log_tail": ""
    },
-   "duration_s": 87.04
+   "duration_s": 111.4
   },
   {
    "task": "marked-5920c83e",
@@ -3040,7 +3040,7 @@
      "test/specs/new/em_underscore_after_mark.md"
     ]
    },
-   "duration_s": 0.31
+   "duration_s": 0.55
   },
   {
    "task": "marked-e9e66277",
@@ -3084,7 +3084,7 @@
     "link_text_escaped_brackets > link_text_escaped_brackets should pass"
    ],
    "details": {},
-   "duration_s": 72.81
+   "duration_s": 91.08
   },
   {
    "task": "marked-e9e66277",
@@ -3133,14 +3133,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-200708-passes-1-060dc559",
-      "duration_s": 12.86,
+      "run_dir": "<veri>/runs/20261226-200158-passes-1-a2c80693",
+      "duration_s": 16.35,
       "tests_run": 2155,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 27.72
+   "duration_s": 35.44
   },
   {
    "task": "marked-e9e66277",
@@ -3182,12 +3182,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-200700-fails-before-14b3944b",
-    "duration_s": 13.56,
+    "run_dir": "<veri>/runs/20261226-200158-fails-before-5d80d6fb",
+    "duration_s": 16.46,
     "tests_run": 2155,
     "log_tail": ""
    },
-   "duration_s": 14.27
+   "duration_s": 17.61
   },
   {
    "task": "marked-e9e66277",
@@ -3256,12 +3256,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-200817-full-6162921e",
-    "duration_s": 13.13,
+    "run_dir": "<veri>/runs/20261226-200332-full-81e04057",
+    "duration_s": 15.87,
     "tests_run": 2155,
     "log_tail": ""
    },
-   "duration_s": 76.95
+   "duration_s": 93.21
   },
   {
    "task": "marked-e9e66277",
@@ -3308,7 +3308,7 @@
      "test/specs/new/link_text_escaped_brackets.md"
     ]
    },
-   "duration_s": 0.4
+   "duration_s": 0.49
   },
   {
    "task": "marked-75b6610d",
@@ -3355,7 +3355,7 @@
     "marked unit > walkTokens > should walk childTokens from per-call extensions (async: true)"
    ],
    "details": {},
-   "duration_s": 62.1
+   "duration_s": 76.14
   },
   {
    "task": "marked-75b6610d",
@@ -3410,14 +3410,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-200818-passes-1-42595197",
-      "duration_s": 13.01,
+      "run_dir": "<veri>/runs/20261226-200348-passes-1-a58d0032",
+      "duration_s": 16.78,
       "tests_run": 2154,
       "log_tail": ""
      }
     ]
    },
-   "duration_s": 27.32
+   "duration_s": 33.88
   },
   {
    "task": "marked-75b6610d",
@@ -3459,12 +3459,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-200824-fails-before-77427ec9",
-    "duration_s": 12.0,
+    "run_dir": "<veri>/runs/20261226-200349-fails-before-b543d122",
+    "duration_s": 16.72,
     "tests_run": 2151,
     "log_tail": ""
    },
-   "duration_s": 12.63
+   "duration_s": 17.87
   },
   {
    "task": "marked-75b6610d",
@@ -3536,12 +3536,12 @@
     "regression_count": 22,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-200933-full-ac3e95cd",
-    "duration_s": 12.67,
+    "run_dir": "<veri>/runs/20261226-200529-full-ec895b41",
+    "duration_s": 15.27,
     "tests_run": 2154,
     "log_tail": ""
    },
-   "duration_s": 75.23
+   "duration_s": 98.82
   },
   {
    "task": "marked-75b6610d",
@@ -3587,7 +3587,7 @@
      "test/unit/marked.test.js"
     ]
    },
-   "duration_s": 0.34
+   "duration_s": 0.61
   },
   {
    "task": "loguru-0c9c8141",
@@ -3631,7 +3631,7 @@
     "tests.test_opt::test_exception_falsy_instance"
    ],
    "details": {},
-   "duration_s": 132.65
+   "duration_s": 155.93
   },
   {
    "task": "loguru-0c9c8141",
@@ -3680,14 +3680,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-200839-passes-1-e1cbaa7f",
-      "duration_s": 1.97,
+      "run_dir": "<veri>/runs/20261226-200547-passes-1-c6ed4f90",
+      "duration_s": 2.42,
       "tests_run": 172,
-      "log_tail": "syError = <class 'tests.test_opt.test_exception_falsy_instance.<locals>.FalsyError'>\nlines      = ['failed']\nwriter     = <function writer.<locals>.w at 0x7f347adb3920>\n\ntests/test_opt.py:124: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_opt.py::test_exception_falsy_instance - AssertionError: ass...\n1 failed, 171 passed in 1.03s\n"
+      "log_tail": "syError = <class 'tests.test_opt.test_exception_falsy_instance.<locals>.FalsyError'>\nlines      = ['failed']\nwriter     = <function writer.<locals>.w at 0x7f0c37d3f920>\n\ntests/test_opt.py:124: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_opt.py::test_exception_falsy_instance - AssertionError: ass...\n1 failed, 171 passed in 1.25s\n"
      }
     ]
    },
-   "duration_s": 4.52
+   "duration_s": 5.62
   },
   {
    "task": "loguru-0c9c8141",
@@ -3729,12 +3729,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-200841-fails-before-29b5d025",
-    "duration_s": 0.97,
+    "run_dir": "<veri>/runs/20261226-200550-fails-before-4c3b6e9c",
+    "duration_s": 1.17,
     "tests_run": 1,
-    "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+    "log_tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
    },
-   "duration_s": 1.35
+   "duration_s": 1.71
   },
   {
    "task": "loguru-0c9c8141",
@@ -3786,12 +3786,12 @@
     "regression_count": 3,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-201056-full-306c9f13",
-    "duration_s": 116.49,
+    "run_dir": "<veri>/runs/20261226-200823-full-9fb10add",
+    "duration_s": 137.8,
     "tests_run": 1825,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1775 passed, 47 skipped in 115.44s (0:01:55)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1775 passed, 47 skipped in 136.34s (0:02:16)\n"
    },
-   "duration_s": 250.75
+   "duration_s": 288.98
   },
   {
    "task": "loguru-0c9c8141",
@@ -3837,7 +3837,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.3
+   "duration_s": 0.44
   },
   {
    "task": "loguru-5a371fa0",
@@ -3886,7 +3886,7 @@
     "tests.test_string_parsers::test_parse_time[5:30pm-expected7]"
    ],
    "details": {},
-   "duration_s": 504.65
+   "duration_s": 551.6
   },
   {
    "task": "loguru-5a371fa0",
@@ -3945,14 +3945,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-201117-passes-1-db8ac99d",
-      "duration_s": 32.76,
+      "run_dir": "<veri>/runs/20261226-201116-passes-1-33e65be5",
+      "duration_s": 33.93,
       "tests_run": 249,
-      "log_tail": "_time_rotation[1:30pm-hours9] - V...\nFAILED tests/test_string_parsers.py::test_parse_time[12am-expected5] - ValueE...\nFAILED tests/test_string_parsers.py::test_parse_time[5:30pm-expected7] - Valu...\nFAILED tests/test_string_parsers.py::test_parse_time[11:04:05pm-expected9] - ...\nFAILED tests/test_string_parsers.py::test_parse_time[11:04:05.6PM-expected11]\n6 failed, 240 passed, 3 skipped in 31.80s\n"
+      "log_tail": "_time_rotation[1:30pm-hours9] - V...\nFAILED tests/test_string_parsers.py::test_parse_time[12am-expected5] - ValueE...\nFAILED tests/test_string_parsers.py::test_parse_time[5:30pm-expected7] - Valu...\nFAILED tests/test_string_parsers.py::test_parse_time[11:04:05pm-expected9] - ...\nFAILED tests/test_string_parsers.py::test_parse_time[11:04:05.6PM-expected11]\n6 failed, 240 passed, 3 skipped in 32.52s\n"
      }
     ]
    },
-   "duration_s": 66.1
+   "duration_s": 69.22
   },
   {
    "task": "loguru-5a371fa0",
@@ -3994,12 +3994,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-201150-fails-before-3d0c73c1",
-    "duration_s": 0.92,
+    "run_dir": "<veri>/runs/20261226-201150-fails-before-d89f65e3",
+    "duration_s": 1.37,
     "tests_run": 1,
-    "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+    "log_tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
    },
-   "duration_s": 1.29
+   "duration_s": 2.0
   },
   {
    "task": "loguru-5a371fa0",
@@ -4077,12 +4077,12 @@
      "tests.test_filesink_rotation::test_time_rotation[monday at 13:00-hours21]",
      "tests.test_filesink_rotation::test_time_rotation[monthly-hours39]"
     ],
-    "run_dir": "<veri>/runs/20261225-201607-full-498e0512",
-    "duration_s": 131.15,
+    "run_dir": "<veri>/runs/20261226-201635-full-bc928bc8",
+    "duration_s": 150.4,
     "tests_run": 1821,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1771 passed, 47 skipped in 130.02s (0:02:10)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1771 passed, 47 skipped in 148.88s (0:02:28)\n"
    },
-   "duration_s": 512.95
+   "duration_s": 568.58
   },
   {
    "task": "loguru-5a371fa0",
@@ -4128,7 +4128,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.26
+   "duration_s": 0.35
   },
   {
    "task": "loguru-38eea314",
@@ -4172,7 +4172,7 @@
     "tests.test_exceptions_formatting::test_exception_others[falsy_exception_chaining]"
    ],
    "details": {},
-   "duration_s": 307.18
+   "duration_s": 364.64
   },
   {
    "task": "loguru-38eea314",
@@ -4221,14 +4221,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-201850-passes-1-19f39a4e",
-      "duration_s": 44.85,
+      "run_dir": "<veri>/runs/20261226-202211-passes-1-ad5aea2e",
+      "duration_s": 51.31,
       "tests_run": 105,
-      "log_tail": "line 32, in <module>\n    context()\n  File \"/work/tests/exceptions/source/others/falsy_exception_chaining.py\", line 25, in context\n    raise FalsyError(\"Implicit\")\nFalsyError: Implicit\n\n=========================== short test summary info ============================\nFAILED tests/test_exceptions_formatting.py::test_exception_others[falsy_exception_chaining]\n1 failed, 102 passed, 2 skipped in 43.91s\n"
+      "log_tail": "line 32, in <module>\n    context()\n  File \"/work/tests/exceptions/source/others/falsy_exception_chaining.py\", line 25, in context\n    raise FalsyError(\"Implicit\")\nFalsyError: Implicit\n\n=========================== short test summary info ============================\nFAILED tests/test_exceptions_formatting.py::test_exception_others[falsy_exception_chaining]\n1 failed, 102 passed, 2 skipped in 50.02s\n"
      }
     ]
    },
-   "duration_s": 93.98
+   "duration_s": 102.28
   },
   {
    "task": "loguru-38eea314",
@@ -4270,12 +4270,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-201811-fails-before-5a6624fe",
-    "duration_s": 1.07,
+    "run_dir": "<veri>/runs/20261226-202200-fails-before-4b55b177",
+    "duration_s": 1.12,
     "tests_run": 1,
     "log_tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
    },
-   "duration_s": 1.49
+   "duration_s": 1.61
   },
   {
    "task": "loguru-38eea314",
@@ -4327,12 +4327,12 @@
     "regression_count": 3,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-202321-full-9ff301c5",
-    "duration_s": 126.6,
+    "run_dir": "<veri>/runs/20261226-202724-full-ed996aff",
+    "duration_s": 126.04,
     "tests_run": 1814,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1764 passed, 47 skipped in 125.49s (0:02:05)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1764 passed, 47 skipped in 124.74s (0:02:04)\n"
    },
-   "duration_s": 435.52
+   "duration_s": 448.78
   },
   {
    "task": "loguru-38eea314",
@@ -4378,7 +4378,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.23
+   "duration_s": 0.35
   },
   {
    "task": "loguru-b5efa30e",
@@ -4437,7 +4437,7 @@
     "tests.test_opt::test_colors_with_indexing_in_field_name[{} {[1]}-args2-a 8-True]"
    ],
    "details": {},
-   "duration_s": 375.39
+   "duration_s": 387.72
   },
   {
    "task": "loguru-b5efa30e",
@@ -4516,14 +4516,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-202027-passes-1-9824e6e5",
-      "duration_s": 2.92,
+      "run_dir": "<veri>/runs/20261226-202933-passes-1-59049b9a",
+      "duration_s": 2.77,
       "tests_run": 168,
-      "log_tail": "tomatic_to_manual_indexing[{} {0}-args0-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]\n16 failed, 152 passed in 1.84s\n"
+      "log_tail": "tomatic_to_manual_indexing[{} {0}-args0-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{} {0}-args0-False]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-True]\nFAILED tests/test_opt.py::test_colors_cannot_switch_from_automatic_to_manual_indexing[{[0]} {1}-args1-False]\n16 failed, 152 passed in 1.72s\n"
      }
     ]
    },
-   "duration_s": 6.11
+   "duration_s": 6.29
   },
   {
    "task": "loguru-b5efa30e",
@@ -4565,12 +4565,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-202031-fails-before-5925829d",
-    "duration_s": 0.97,
+    "run_dir": "<veri>/runs/20261226-202931-fails-before-94c87534",
+    "duration_s": 1.07,
     "tests_run": 1,
     "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
    },
-   "duration_s": 1.35
+   "duration_s": 1.52
   },
   {
    "task": "loguru-b5efa30e",
@@ -4642,12 +4642,12 @@
      "tests.test_opt::test_colors_with_invalid_indexing[{} {0}-False]",
      "tests.test_opt::test_colors_with_invalid_indexing[{} {0}-True]"
     ],
-    "run_dir": "<veri>/runs/20261225-202245-full-3fb4e1f8",
-    "duration_s": 122.78,
+    "run_dir": "<veri>/runs/20261226-203145-full-9b2ba47a",
+    "duration_s": 121.01,
     "tests_run": 1813,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1763 passed, 47 skipped in 121.74s (0:02:01)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1763 passed, 47 skipped in 119.77s (0:01:59)\n"
    },
-   "duration_s": 372.98
+   "duration_s": 376.49
   },
   {
    "task": "loguru-b5efa30e",
@@ -4693,7 +4693,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.25
+   "duration_s": 0.3
   },
   {
    "task": "loguru-b2e6ac85",
@@ -4738,7 +4738,7 @@
     "tests.test_filesink_rotation::test_time_rotation[12 am-hours7]"
    ],
    "details": {},
-   "duration_s": 494.72
+   "duration_s": 497.33
   },
   {
    "task": "loguru-b2e6ac85",
@@ -4789,14 +4789,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-202623-passes-1-f379d7fc",
-      "duration_s": 32.56,
+      "run_dir": "<veri>/runs/20261226-203622-passes-1-2491d907",
+      "duration_s": 32.93,
       "tests_run": 188,
-      "log_tail": "400), ('h|hours?', 3600), ('min(?:ute)?s?', 60), ...]\nvalue      = 12.0\n\nloguru/_string_parsers.py:194: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_filesink_rotation.py::test_time_rotation[1 PM-hours6] - Val...\nFAILED tests/test_filesink_rotation.py::test_time_rotation[12 am-hours7] - Va...\n2 failed, 183 passed, 3 skipped in 31.63s\n"
+      "log_tail": "400), ('h|hours?', 3600), ('min(?:ute)?s?', 60), ...]\nvalue      = 12.0\n\nloguru/_string_parsers.py:194: ValueError\n=========================== short test summary info ============================\nFAILED tests/test_filesink_rotation.py::test_time_rotation[1 PM-hours6] - Val...\nFAILED tests/test_filesink_rotation.py::test_time_rotation[12 am-hours7] - Va...\n2 failed, 183 passed, 3 skipped in 31.87s\n"
      }
     ]
    },
-   "duration_s": 65.71
+   "duration_s": 66.59
   },
   {
    "task": "loguru-b2e6ac85",
@@ -4838,12 +4838,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-202645-fails-before-6bcf4376",
-    "duration_s": 0.97,
+    "run_dir": "<veri>/runs/20261226-203656-fails-before-8adcce7d",
+    "duration_s": 1.02,
     "tests_run": 1,
     "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
    },
-   "duration_s": 1.34
+   "duration_s": 1.47
   },
   {
    "task": "loguru-b2e6ac85",
@@ -4917,12 +4917,12 @@
      "tests.test_filesink_rotation::test_time_rotation[monday at 13:00-hours19]",
      "tests.test_filesink_rotation::test_time_rotation[monthly-hours37]"
     ],
-    "run_dir": "<veri>/runs/20261225-203102-full-dc45b553",
-    "duration_s": 126.21,
+    "run_dir": "<veri>/runs/20261226-204113-full-7cade7a0",
+    "duration_s": 122.07,
     "tests_run": 1791,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1741 passed, 47 skipped in 124.83s (0:02:04)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1741 passed, 47 skipped in 120.91s (0:02:00)\n"
    },
-   "duration_s": 501.86
+   "duration_s": 500.87
   },
   {
    "task": "loguru-b2e6ac85",
@@ -4968,7 +4968,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.26
+   "duration_s": 0.31
   },
   {
    "task": "loguru-58e8b731",
@@ -5015,7 +5015,7 @@
     "tests.test_string_parsers::test_parse_size[1e-1EB-1e+17]"
    ],
    "details": {},
-   "duration_s": 123.29
+   "duration_s": 128.56
   },
   {
    "task": "loguru-58e8b731",
@@ -5070,14 +5070,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-202901-passes-1-deccd96c",
+      "run_dir": "<veri>/runs/20261226-204004-passes-1-64fbb49e",
       "duration_s": 1.17,
       "tests_run": 54,
-      "log_tail": "t test summary info ============================\nFAILED tests/test_string_parsers.py::test_parse_size[1.5e1EB-1.5e+19] - Value...\nFAILED tests/test_string_parsers.py::test_parse_size[1e-1EB-1e+17] - ValueErr...\nFAILED tests/test_string_parsers.py::test_parse_size[1EB-1e+18] - ValueError:...\nFAILED tests/test_string_parsers.py::test_parse_size[1EiB-1152921504606846976]\n4 failed, 50 passed in 0.13s\n"
+      "log_tail": "t test summary info ============================\nFAILED tests/test_string_parsers.py::test_parse_size[1.5e1EB-1.5e+19] - Value...\nFAILED tests/test_string_parsers.py::test_parse_size[1e-1EB-1e+17] - ValueErr...\nFAILED tests/test_string_parsers.py::test_parse_size[1EB-1e+18] - ValueError:...\nFAILED tests/test_string_parsers.py::test_parse_size[1EiB-1152921504606846976]\n4 failed, 50 passed in 0.14s\n"
      }
     ]
    },
-   "duration_s": 2.84
+   "duration_s": 3.01
   },
   {
    "task": "loguru-58e8b731",
@@ -5119,12 +5119,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-202902-fails-before-8f85a57a",
+    "run_dir": "<veri>/runs/20261226-204006-fails-before-c0e5441c",
     "duration_s": 1.07,
     "tests_run": 1,
     "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
    },
-   "duration_s": 1.49
+   "duration_s": 1.52
   },
   {
    "task": "loguru-58e8b731",
@@ -5179,12 +5179,12 @@
     "regression_count": 3,
     "flaky": [],
     "removed_by_test_patch": [],
-    "run_dir": "<veri>/runs/20261225-203112-full-b490c1e7",
-    "duration_s": 124.49,
+    "run_dir": "<veri>/runs/20261226-204215-full-fd72af7b",
+    "duration_s": 122.08,
     "tests_run": 1789,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1739 passed, 47 skipped in 123.28s (0:02:03)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1739 passed, 47 skipped in 120.81s (0:02:00)\n"
    },
-   "duration_s": 252.65
+   "duration_s": 249.82
   },
   {
    "task": "loguru-58e8b731",
@@ -5230,7 +5230,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.27
+   "duration_s": 0.3
   },
   {
    "task": "loguru-a3cdbeb0",
@@ -5274,7 +5274,7 @@
     "tests.test_exceptions_formatting::test_exception_modern[grouped_base_exception-minimum_python_version10]"
    ],
    "details": {},
-   "duration_s": 513.66
+   "duration_s": 556.63
   },
   {
    "task": "loguru-a3cdbeb0",
@@ -5323,14 +5323,14 @@
     ],
     "runs": [
      {
-      "run_dir": "<veri>/runs/20261225-203428-passes-1-1a89ee32",
-      "duration_s": 44.94,
+      "run_dir": "<veri>/runs/20261226-204604-passes-1-0aff46f9",
+      "duration_s": 47.58,
       "tests_run": 104,
-      "log_tail": "    └ \u001b[0m\u001b[36m\u001b[1m[ValueError('data failed'), CancelledError('worker stopped')]\u001b[0m\n\n\u001b[31m\u001b[1mBaseExceptionGroup\u001b[0m:\u001b[1m mixed failures (2 sub-exceptions)\u001b[0m\n\n=========================== short test summary info ============================\nFAILED tests/test_exceptions_formatting.py::test_exception_modern[grouped_base_exception-minimum_python_version10]\n1 failed, 101 passed, 2 skipped in 44.01s\n"
+      "log_tail": "    └ \u001b[0m\u001b[36m\u001b[1m[ValueError('data failed'), CancelledError('worker stopped')]\u001b[0m\n\n\u001b[31m\u001b[1mBaseExceptionGroup\u001b[0m:\u001b[1m mixed failures (2 sub-exceptions)\u001b[0m\n\n=========================== short test summary info ============================\nFAILED tests/test_exceptions_formatting.py::test_exception_modern[grouped_base_exception-minimum_python_version10]\n1 failed, 101 passed, 2 skipped in 46.53s\n"
      }
     ]
    },
-   "duration_s": 90.57
+   "duration_s": 94.43
   },
   {
    "task": "loguru-a3cdbeb0",
@@ -5372,12 +5372,12 @@
    ],
    "repro_tests": [],
    "details": {
-    "run_dir": "<veri>/runs/20261225-203508-fails-before-80c66a9a",
-    "duration_s": 0.97,
+    "run_dir": "<veri>/runs/20261226-204652-fails-before-77ff30a1",
+    "duration_s": 1.07,
     "tests_run": 1,
     "log_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
    },
-   "duration_s": 1.38
+   "duration_s": 1.57
   },
   {
    "task": "loguru-a3cdbeb0",
@@ -5437,12 +5437,12 @@
      "tests.test_exceptions_formatting::test_exception_modern[grouped_nested-minimum_python_version10]",
      "tests.test_exceptions_formatting::test_exception_modern[grouped_with_cause_and_context-minimum_python_version11]"
     ],
-    "run_dir": "<veri>/runs/20261225-203948-full-a4916421",
-    "duration_s": 112.38,
+    "run_dir": "<veri>/runs/20261226-205204-full-b09775a4",
+    "duration_s": 121.23,
     "tests_run": 1714,
-    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1664 passed, 47 skipped in 111.39s (0:01:51)\n"
+    "log_tail": "AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests] - AssertionEr...\nFAILED tests/test_add_option_filter.py::test_filtered_in[tests.test_add_option_filter]\nFAILED tests/test_pickling.py::test_pickling_filter_name[tests] - AssertionEr...\n3 failed, 1664 passed, 47 skipped in 119.99s (0:01:59)\n"
    },
-   "duration_s": 504.43
+   "duration_s": 551.57
   },
   {
    "task": "loguru-a3cdbeb0",
@@ -5488,7 +5488,7 @@
      "tests/conftest.py"
     ]
    },
-   "duration_s": 0.27
+   "duration_s": 0.29
   }
  ],
  "summary": {
@@ -5542,8 +5542,8 @@
   }
  },
  "meta": {
-  "created": "2026-12-25T20:43:34Z",
-  "workers": 3,
+  "created": "2026-12-26T20:56:05Z",
+  "workers": 2,
   "recipes": {
    "loguru": {
     "repo_url": "https://github.com/Delgan/loguru",

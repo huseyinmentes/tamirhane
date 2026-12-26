@@ -6,6 +6,7 @@ Kapının sınavı 26 Aralık'ta teslim edilen kodla yeniden koşarken aynı mak
 |---|---|---|---|---|---|
 | Yüklü makine, 4 işçi (`yuklu/`) | 100 | 16 | 80 | 0 | 4 |
 | Yanlış çıkan dört görev, boş makine, 2 işçi (`yinele/`) | 20 | 4 | 16 | 0 | 0 |
+| Sınavın tamamı, aynı kod, boş makine, 2 işçi (`data/exam/`) | 100 | 20 | 80 | 0 | 0 |
 
 **Neden:** dört yanlış kararın dördünde de kalan test, marked'ın `quadratic_…` adlı testlerinden biridir. marked'ın test aracı, bir saniyeyi aşan her örneği kalmış sayar (`@markedjs/testutils`, `run-tests.js`). Yük altında bu görevlerin bir kararı ortanca 71 saniye sürdü, boş makinede 30 saniye. Onarım doğruydu, makine yavaştı.
 
