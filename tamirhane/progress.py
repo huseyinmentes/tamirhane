@@ -12,7 +12,7 @@ STATE_LABELS = {
     "approved": "Onaylandı", "stuck": "Takıldı",
 }
 ROLE_LABELS = {"planner": "Planlayıcı", "test_author": "Test yazarı", "coder": "Kodlayıcı", "reviewer": "Gözden geçirici",
-               "solo": "Tek ajan", "gate": "Kapı", "system": "Sistem", "human": "İnsan"}
+               "solo": "Tek ajan", "second": "İkinci göz", "gate": "Kapı", "system": "Sistem", "human": "İnsan"}
 LINE = 160  # most characters of a tool call or a result shown
 
 
@@ -69,6 +69,17 @@ def describe(event: Event) -> str | None:
             return f"{who} GEÇTİ {took}"
         failed = next((c for c in report["checks"] if c["status"] in ("fail", "error")), {"id": "?", "reason": ""})
         return f"{who} RET: {failed['id']} ({failed['reason']}) {took}"
+    if kind == "second_gate":
+        report = data["report"]
+        said = "kendi testiyle kapıdan geçti" if report["verdict"] == "pass" else "kendi testiyle kapıdan geçemedi"
+        return f"{who} {said} ({report.get('duration_s', 0):.0f} sn)"
+    if kind == "second_eye":
+        count = len(data["tests"])
+        if data["verdict"] == "objects":
+            return f"{who} UYARI: {data['model']} modelinin yazdığı {count} testten {len(data['failing'])} tanesi bu onarımla kalıyor: {_clip(', '.join(data['failing']), 300)}"
+        if data["verdict"] == "agrees":
+            return f"{who} {data['model']} modelinin yazdığı {count} test bu onarımla geçiyor"
+        return f"{who} yanıt yok: {_clip(data['reason'], 300)}"
     if kind == "review":
         return f"{who} karar: {data.get('verdict')}. {_clip(data.get('reasons', ''), 300)}"
     if kind == "note":

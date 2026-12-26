@@ -2,12 +2,12 @@
 
 import {origin, strip} from "./board.js";
 import {diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_IDS, DELIVERED, DISPUTE, REVIEW, ROLE, STATE_TEXT, STATION_NAME, STOP, examplePart, forShow, reasonText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_IDS, DELIVERED, DISPUTE, REVIEW, ROLE, SECOND, STATE_TEXT, STATION_NAME, STOP, examplePart, forShow, reasonText} from "./labels.js";
 import {api, clip, count, duration, expandable, h, inline, plain, stopwatch, tokens} from "./util.js";
 
 const FILTERS = [
   ["all", "Hepsi"], ["planner", "Planlayıcı"], ["test_author", "Test yazarı"], ["coder", "Kodlayıcı"],
-  ["reviewer", "Gözden geçirici"], ["gate", "Kanıt kapısı"], ["refused", "Kuralın durdurdukları"],
+  ["reviewer", "Gözden geçirici"], ["second", "İkinci göz"], ["gate", "Kanıt kapısı"], ["refused", "Kuralın durdurdukları"],
 ];
 const NOTE = {
   no_plan: "Plan çıkmadı. Plan kanıt değil öneridir; iş plansız sürüyor.",
@@ -159,6 +159,14 @@ class Stream {
           : gone.length && !failed ? `Beş denetimin beşi de geçti (${duration(report.duration_s)}), ama test değişikliği var olan ${count(gone.length)} testi kaldırıyor; bu yüzden geçti sayılmadı.`
           : `“${CHECK[failed?.id]?.name || "?"}” denetimi geçmedi (${duration(report.duration_s)}). ${reasonText(failed?.reason)}`,
         data.attempt > 1 ? ` ${data.attempt}. deneme.` : ""));
+    } else if (kind === "second_gate") {
+      const ok = data.report.verdict === "pass";
+      const failed = data.report.checks.find((c) => c.status === "fail" || c.status === "error");
+      this.put(row(event, this.start, [], ok ? `Kendi testi ve kendi onarımı kapıdan geçti (${duration(data.report.duration_s)}). Testi şimdi teslim edilecek onarıma karşı koşulacak; onarımı atılır.`
+        : `Kendi testi ve kendi onarımı kapıdan döndü: “${CHECK[failed?.id]?.name || "?"}” (${duration(data.report.duration_s)}). ${reasonText(failed?.reason)}`));
+    } else if (kind === "second_eye") {
+      this.put(row(event, this.start, [data.verdict === "objects" ? "gate-fail" : data.verdict === "agrees" ? "gate-pass" : "trouble"],
+        h("strong", null, `${SECOND[data.verdict]}. `), data.verdict === "none" ? data.reason : "Ayrıntısı kanıt sayfasında."));
     } else if (kind === "patch") {
       const what = data.kind === "test" && data.revised ? "İtirazdan sonra düzeltilen test kayda geçti" : PATCH[data.kind] || data.kind;
       this.put(row(event, this.start, [], `${what}. `, lazy("Değişikliği aç", () => diff(data.diff))));
@@ -199,7 +207,7 @@ export async function backstagePage(main, ctx, jobId) {
   const spend = h("div");
   const status = h("span", {role: "status"});
   const replayButton = h("button", {type: "button", class: "button"}, "Baştan oynat");
-  const chips = FILTERS.map(([id, label]) => h("button", {type: "button", class: "chip", "aria-pressed": id === "all" ? "true" : "false", dataset: {filter: id}}, label));
+  const chips = FILTERS.filter(([id]) => id !== "second" || job.asked_second).map(([id, label]) => h("button", {type: "button", class: "chip", "aria-pressed": id === "all" ? "true" : "false", dataset: {filter: id}}, label));
 
   const stream = new Stream(list, job, () => { dirty = true; });
   let dirty = true;

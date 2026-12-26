@@ -156,6 +156,17 @@ export async function browse(base, address) {
     await settle();
   }
 
+  // Picks an option of the select with this id, as a hand does: one that is greyed out cannot be picked.
+  function choose(id, value) {
+    const select = document.getElementById(id);
+    const options = select.querySelectorAll("option");
+    const wanted = options.find((one) => one.value === value);
+    if (!wanted || wanted.disabled) throw new Error(`${id}: ${value} cannot be chosen`);
+    for (const one of options) delete one.attrs.selected;
+    wanted.setAttribute("selected", "");
+    select.fire("change");
+  }
+
   // Everything that a page keeps folded, to the last fold.
   async function unfold() {
     for (let one; (one = body.within().find((el) => (el.tag === "details" && !el.opened) || (el.tag === "button" && el.attrs.class === "link")));) {
@@ -187,7 +198,7 @@ export async function browse(base, address) {
 
   await import(new URL("app.js", STATIC));
   await settle();
-  return {press, unfold, until, seen};
+  return {press, choose, unfold, until, seen};
 }
 
 // The pages keep looking for news, so node has to be told that the test has seen enough.

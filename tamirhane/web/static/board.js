@@ -47,13 +47,17 @@ export function tone(job) {
   return ACTIVE.includes(job.state) ? "is-running" : "";
 }
 
+const SECOND_LOOK = "ikinci göz";  // the detail of a job whose change waits for the second model's test
+
 function says(row) {
   // The gate counts the fixes it has judged; while the coder is at it again, the fix in the making is one more.
   const attempt = row.rounds.gate + (row.state === "fixing" || row.state === "gating" ? 1 : 0);
   const again = !ACTIVE.includes(row.state) ? "" : row.state === "reviewing"
     ? (row.rounds.review > 1 ? `, ${row.rounds.review}. tur` : "") : attempt > 1 && row.state !== "planning" ? `, ${attempt}. deneme` : "";
   const said = row.state === "stuck" ? row.detail : row.state === "awaiting_approval" && row.mode === "solo" ? "Kanıt yok: tek ajanın sözü." : "";
-  return h("span", {class: "job-says"}, h("b", {class: "state"}, stateText(row), again), said ? h("span", {class: "said", title: said}, clip(said, 150)) : null);
+  const look = row.state === "reviewing" && row.detail === SECOND_LOOK ? `, ${SECOND_LOOK}` : "";
+  const objects = row.state === "awaiting_approval" && row.second === "objects" ? h("b", {class: "objects"}, "ikinci göz itiraz ediyor") : null;
+  return h("span", {class: "job-says"}, h("b", {class: "state"}, stateText(row), again, look), objects, said ? h("span", {class: "said", title: said}, clip(said, 150)) : null);
 }
 
 function cost(row, now) {

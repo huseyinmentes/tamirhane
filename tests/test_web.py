@@ -22,7 +22,7 @@ from tamirhane.tasks import save_task
 from tamirhane.web.app import create_app, engine_verdict
 from tests.conftest import git
 from tests.test_miner import make_task
-from tests.test_orchestrator import FIX, GIVE_UP, REJECT, STATEMENT, SUBMIT_FIX, WRONG_FIX, Kit, script
+from tests.test_orchestrator import FIX, GIVE_UP, NEW_TEST, REJECT, STATEMENT, SUBMIT_FIX, WRONG_FIX, Kit, script
 
 MODELS = {"script": ModelSpec(id="script", label="Senaryo", runner="scripted", model="script", script="unused.json"),
           "keyed": ModelSpec(id="keyed", label="Anahtarlı", runner="openai", model="m", base_url="http://127.0.0.1:9/v1", api_key_env="SOME_KEY")}
@@ -50,7 +50,7 @@ class Site:
         self.built: list[str] = []
         if before:
             before(self)
-        self.app = create_app(rt=self.rt, store=self.store, data=self.data, models=MODELS, runner_factory=self.runner_for,
+        self.app = create_app(rt=self.rt, store=self.store, data=self.data, models=MODELS, runner_factory=lambda spec: self.runner_for(spec),
                               docker_check=lambda: {"ok": True, "version": "29.0-test"}, poll_s=0.02, hosts=hosts)
         self.client = TestClient(self.app, base_url="http://localhost:8321")
 
@@ -526,3 +526,32 @@ def test_every_reason_the_hygiene_check_gives_has_words_in_the_interface():
     labels = (STATIC / "labels.js").read_text(encoding="utf-8")
     block = re.search(r"const REASON = \{(.*?)\};", labels, re.S).group(1)
     assert reasons <= set(re.findall(r"(\w+):", block))
+
+
+def test_a_second_model_looks_at_the_change_when_the_owner_asked_for_it(site):
+    site.steps = {**script(), "second": [NEW_TEST, FIX, SUBMIT_FIX]}
+    _, page = site.delivered(second="keyed")
+    assert (page["second"]["model"], page["second"]["verdict"]) == ("keyed", "agrees")
+    assert "keyed" in site.built and page["job"]["second"] == "agrees"
+    assert next(row for row in site.client.get("/api/jobs").json() if row["id"] == page["job"]["id"])["second"] == "agrees"
+    _, page = site.delivered()
+    assert page["second"] is None
+
+
+def test_a_second_model_that_cannot_be_built_costs_nobody_the_job(site):
+    ready = site.runner_for
+
+    def broken(spec):
+        if spec.id == "keyed":
+            raise RuntimeError("no key")
+        return ready(spec)
+
+    site.runner_for = broken
+    _, page = site.delivered(second="keyed")
+    assert page["job"]["state"] == "awaiting_approval" and page["second"]["verdict"] == "none" and "no key" in page["second"]["reason"]
+
+
+@pytest.mark.parametrize("second, words", [("nobody", "model tanınmıyor: nobody"), ("script", "başka bir model")])
+def test_the_second_model_has_to_be_a_known_and_another_one(site, second, words):
+    answer = site.client.post("/api/jobs", json={"task_id": "toy-1", "model": "script", "second": second})
+    assert answer.status_code == 400 and words in answer.json()["detail"]

@@ -107,6 +107,8 @@ ROLES: dict[str, RoleSpec] = {role.id: role for role in (
     _role("coder", "coder", (*_READ, *_WRITE, *_RUN, "dispute_test"), "source", "submit_fix", 60, _CODER),
     _role("reviewer", "reviewer", (*_READ, *_RUN), "none", "submit_review", 30, _REVIEWER),
     _role("solo", "engineer", (*_READ, *_WRITE, *_RUN), "all", "submit_fix", 80, _SOLO, team=False),
+    # The second eye does the whole job once more. It is not told that somebody has done it already.
+    _role("second", "engineer", (*_READ, *_WRITE, *_RUN), "all", "submit_fix", 80, _SOLO, team=False),
 )}
 
 

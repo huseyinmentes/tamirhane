@@ -343,12 +343,17 @@ def cmd_run(args: argparse.Namespace) -> int:
     task = _find_task(args)
     spec = _model(args.model)
     rt: Runtime = build_runtime()
+    second = _model(args.second) if args.second else None
+    if second and second.model == spec.model:
+        raise CliError("ikinci göz, işi yapandan başka bir model olmalı")
+    runners = {"second": build_runner(second)} if second else {}
     runner = build_runner(spec)
     store = Store(rt.settings.home / "events.db")
     job = store.create_job(title=task.subject, recipe=task.recipe, base_commit=task.base_commit, statement=task.statement, task_id=task.id,
                            mode=args.mode,
-                           config={"model": spec.id, "planner": not args.no_planner, "reviewer": not args.no_reviewer})
-    orchestrator = Orchestrator(rt, store, lambda role_id: runner, use_planner=not args.no_planner, use_reviewer=not args.no_reviewer)
+                           config={"model": spec.id, "planner": not args.no_planner, "reviewer": not args.no_reviewer, "second": second.id if second else None})
+    orchestrator = Orchestrator(rt, store, lambda role_id: runners.get(role_id, runner), use_planner=not args.no_planner, use_reviewer=not args.no_reviewer,
+                                second_model=second.id if second else None)
     _say(f"iş {job.id}: {task.id}, model {spec.id} ({spec.model}), {MODE_NAMES[args.mode]}")
     with _following(store, job.id):
         outcome = orchestrator.run(job.id) if args.mode == "team" else orchestrator.run_solo(job.id)
@@ -594,6 +599,8 @@ def _parser() -> argparse.ArgumentParser:
     alone.add_argument("--solo", dest="mode", action="store_const", const="solo", help="ekip yerine tek ajan; kapı ve inceleme yok (karşılaştırma tabanı)")
     p.add_argument("--no-planner", action="store_true", help="planlayıcıyı atla")
     p.add_argument("--no-reviewer", action="store_true", help="gözden geçiriciyi atla")
+    p.add_argument("--second", metavar="MODEL", help="ikinci göz: bu model hatayı onarımı görmeden yakalar, testi teslim edilecek onarıma karşı koşulur; "
+                   "itirazı uyarıdır, işi durdurmaz. İkinci bir iş kadar sürer")
     p.add_argument("--score", action="store_true", help="sonucu bakımcının saklı testleriyle puanla")
     data(p)
 

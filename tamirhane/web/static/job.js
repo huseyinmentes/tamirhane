@@ -2,7 +2,7 @@
 
 import {fact, modelName, origin, tone} from "./board.js";
 import {changed, diff} from "./diff.js";
-import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, askedAfterwards, examplePart, exampleTrouble, reasonText, stateText} from "./labels.js";
+import {ACTIVE, CHECK, CHECK_STATUS, DISPUTE, MODE, REVIEW, ROLE, SECOND, askedAfterwards, examplePart, exampleTrouble, reasonText, stateText} from "./labels.js";
 import {ApiError, api, count, duration, expandable, h, inline, plain, post, prose, tokens, usd, when} from "./util.js";
 
 function found(check) {
@@ -133,6 +133,38 @@ function example(page) {
       : error ? null : h("p", {class: "no-proof"}, "Örnek iki kodda da koştu, ama hiç çıktı vermedi."));
 }
 
+const objects = (page) => page.second?.verdict === "objects";
+
+// A failing test tells what it expected at the end of its output, so that end is open and what comes before it is folded.
+function lastLines(log, shown = 22) {
+  const lines = log.trimEnd().split("\n");
+  return h("details", {open: true}, h("summary", null, "Ne bekledi, ne geldi: test çıktısının sonu"),
+    lines.length > shown ? h("details", null, h("summary", null, "Önceki satırlar"), h("pre", {class: "text mono"}, lines.slice(0, -shown).join("\n"))) : null,
+    h("pre", {class: "text mono"}, lines.slice(-shown).join("\n")));
+}
+
+// Another model caught the bug without having seen this change, and its test was run against it. A warning, not a check of the gate.
+function secondEye(page, models) {
+  const look = page.second;
+  if (!look) return null;
+  const who = models.get(look.model) || look.model;
+  const all = count(look.tests.length);
+  const failed = look.failing.length < look.tests.length ? `Yazdığı ${all} testten ${count(look.failing.length)} tanesi` : look.tests.length > 1 ? `Yazdığı ${all} testin hepsi` : "Yazdığı test";
+  const line = {
+    objects: `${who} aynı hata kaydını, bu onarımı görmeden, kendi testiyle yakaladı. ${failed} bu onarımla kalıyor; iki koşuda da.`,
+    agrees: `${who} aynı hata kaydını, bu onarımı görmeden, kendi testiyle yakaladı. Yazdığı ${all} test bu onarımla da geçiyor.`,
+    none: `${who} aynı hatayı bu onarımı görmeden kendi testiyle yakalamayı denedi, ama onarıma karşı koşulacak bir sonuç çıkmadı. Bu, onarım hakkında bir şey söylemez.`,
+  }[look.verdict];
+  return h("section", {class: `proof second ${look.verdict}`, "aria-labelledby": "second-title"},
+    h("div", {class: "proof-head"}, h("h2", {id: "second-title"}, SECOND[look.verdict]), h("p", null, line)),
+    look.verdict === "objects" ? [
+      h("p", {class: "warning"}, "Bu bir uyarıdır, hüküm değil: ikinci model de kaydı yanlış anlamış olabilir. Kalan testin beklediğini hata kaydıyla karşılaştırın. Kayıt onu istiyorsa onarım eksiktir."),
+      h("p", {class: "small"}, "Bu onarımla kalan:"), h("ul", {class: "names"}, look.failing.map((name) => h("li", {class: "mono"}, name)))] : null,
+    look.reason ? h("div", {class: "said"}, h("p", {class: "muted"}, "Nedeni:"), prose(look.reason)) : null,
+    look.log ? lastLines(look.log) : null,
+    look.test_diff ? h("details", null, h("summary", null, "İkinci modelin yazdığı test"), diff(look.test_diff)) : null);
+}
+
 // A change can pass all five checks and go back all the same. What sent it back stands with the attempt.
 function whatSentItBack(attempt, team) {
   if (attempt.returned === "removed_tests") {
@@ -210,7 +242,8 @@ function story(page) {
   return parts;
 }
 
-const SPENT = {setup: "Deponun çalışma kopyası", model: "Modelin yanıtı", runs: "Ajanların testleri ve komutları", gate: "Kanıt kapısı", example: "Kaydın kendi örneği"};
+const SPENT = {setup: "Deponun çalışma kopyası", model: "Modelin yanıtı", runs: "Ajanların testleri ve komutları", gate: "Kanıt kapısı", example: "Kaydın kendi örneği",
+  second: "İkinci göz"};
 
 function time(spent) {
   const parts = Object.keys(SPENT).filter((part) => spent[part] >= 0.5);
@@ -275,6 +308,7 @@ function decide(page, reload) {
       signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} ${examplePart(page.example)} artık hata veriyor. Önce o bölüme bakın.`) : null,
       unmoved(page) ? h("p", {class: "warning"}, "Kaydın kendi örneğinde hiçbir yanıt değişmedi: onarım o hataya dokunmuyor olabilir ya da hata bu kodda zaten yoktur. Önce o bölüme bakın.") : null,
       signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} ${examplePart(page.example)} hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
+      objects(page) ? h("p", {class: "warning"}, "İkinci modelin testi bu onarımla kalıyor. İtiraz boş da olabilir; önce “İkinci göz itiraz ediyor” bölümüne bakın.") : null,
       note,
       h("div", {class: "actions"},
         touched(page) ? h("button", {type: "button", class: "button primary", onclick: (event) => act("approve", event.currentTarget)}, "Onayla") : null,
@@ -307,7 +341,7 @@ function why(page) {
   if (delivered) {
     const tries = page.attempts.length;
     const reviewed = page.reviews.length ? " Gözden geçirici uygun buldu." : "";
-    return `Değişiklik kanıt kapısından ${tries > 1 ? `${count(tries)}. denemede ` : ""}geçti.${reviewed}`;
+    return `Değişiklik kanıt kapısından ${tries > 1 ? `${count(tries)}. denemede ` : ""}geçti.${reviewed}${objects(page) ? " İkinci göz itiraz ediyor." : ""}`;
   }
   if (job.detail === "interrupted" && job.stuck_at === "queued") return "Sunucu yeniden başladığı için iş başlamadan kaldı. Aynı işi yeniden açabilirsiniz.";
   if (job.detail === "interrupted") return "Sunucu yeniden başladığı için iş yarıda kaldı.";
@@ -326,7 +360,8 @@ function render(main, page, ctx, reload) {
         job.task_id ? fact("görev ", h("span", {class: "mono"}, job.task_id)) : null),
       h("div", {class: `verdict ${tone(job)}`.trim()}, h("span", {class: "state"}, stateText(job)), h("p", {class: "why"}, why(page)))),
     job.mode === "solo" ? null : proof(page),
-    h("div", {class: "cols"}, h("div", {class: "story"}, job.mode === "solo" ? proof(page) : null, hidden(page), example(page), story(page)),
+    h("div", {class: "cols"}, h("div", {class: "story"}, job.mode === "solo" ? proof(page) : null, hidden(page), objects(page) ? secondEye(page, ctx.models) : null, example(page), story(page),
+      objects(page) ? null : secondEye(page, ctx.models)),
       h("aside", {class: "desk", "aria-label": "Karar ve harcama"}, decide(page, reload), spend(page),
         h("section", null, h("h2", null, "Perde arkası"),
           h("p", null, "Her rolün gördüğü, çağırdığı her araç ve kuralların durdurduğu her adım."),

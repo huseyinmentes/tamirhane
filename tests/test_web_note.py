@@ -84,3 +84,16 @@ def test_the_page_has_words_for_every_note_the_flow_leaves():
     codes = set(re.findall(r'"note", {"code": "(\w+)"', (package / "orchestrator.py").read_text(encoding="utf-8")))
     page = (package / "web" / "static" / "backstage.js").read_text(encoding="utf-8")
     assert "no_plan" in codes and not [code for code in sorted(codes) if f"  {code}: " not in page]
+
+
+def test_an_objection_of_the_second_eye_travels_along(tmp_path):
+    play = delivered(tmp_path)
+    look = {"model": "other", "verdict": "objects", "tests": ["t::a", "t::b"], "failing": ["t::b"], "test_diff": "", "log": "", "reason": "", "seconds": 1.0}
+    assert "İkinci göz" not in note_of(play)
+    play.add("second", "second_eye", **look)
+    note = note_of(play)
+    assert "### İkinci göz" in note and "`other`" in note and "**Dikkat:**" in note and "```text\nt::b\n```" in note
+    play.add("second", "second_eye", **{**look, "verdict": "agrees", "failing": []})
+    assert "**Dikkat:**" not in note_of(play) and "2 test bu onarımla da geçti" in note_of(play)
+    play.add("second", "second_eye", **{**look, "verdict": "none", "tests": [], "failing": [], "reason": "gave up"})
+    assert "yanıt çıkmadı" in note_of(play) and "gave up" not in note_of(play)  # a model's words, and they are on the page

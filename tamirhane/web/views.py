@@ -38,14 +38,15 @@ def time_spent(events: Sequence[Event]) -> dict[str, float]:
     """Seconds of a job by what they went into: the time between two events belongs to what the later one reports.
 
     "runs" are the tests and commands that the agents asked for, "model" is everything that waits for an answer of a model,
+    "second" is all that the second eye did, whatever it did.
     "setup" is what the job did before its first event: it copied the repository.
     """
-    spent = {"setup": 0.0, "model": 0.0, "runs": 0.0, "gate": 0.0, "example": 0.0}
+    spent = {"setup": 0.0, "model": 0.0, "runs": 0.0, "gate": 0.0, "example": 0.0, "second": 0.0}
     clock = None  # it starts when the job leaves the queue
     for event in events:
         if clock is not None:
             ran = event.kind == "tool_result" and event.data.get("tool") in ("run_tests", "run_command")
-            spent[event.kind if event.kind in ("gate", "example") else "runs" if ran else "model"] += event.ts - clock
+            spent["second" if event.role == "second" else event.kind if event.kind in ("gate", "example") else "runs" if ran else "model"] += event.ts - clock
         if clock is not None or (event.kind == "state" and event.data["to"] != "queued"):
             clock = event.ts
         if event.kind == "outcome":
@@ -93,7 +94,7 @@ def board_row(job: Job, events: Sequence[Event]) -> dict:
         path.append({"station": station, "status": status})
     full, repro = _last(events, "gate", stage="full"), _last(events, "gate", stage="repro")
     started = next((e.ts for e in events if e.kind == "state" and e.data["to"] != "queued"), None)
-    outcome = _last(events, "outcome")
+    outcome, second = _last(events, "outcome"), _last(events, "second_eye")
     return {
         "id": job.id, "title": job.title, "recipe": job.recipe, "task_id": job.task_id, "mode": job.mode,
         "model": job.config.get("model"), "state": job.state, "detail": job.detail, "created": job.created, "updated": job.updated,
@@ -102,6 +103,7 @@ def board_row(job: Job, events: Sequence[Event]) -> dict:
         "checks": [{"id": c["id"], "status": c["status"]} for c in _checks(full.data["report"] if full else None, repro.data["check"] if repro else None)],
         "rounds": {"gate": sum(e.kind == "gate" and e.data.get("stage") == "full" for e in events), "review": sum(e.kind == "review" for e in events)},
         "usage": _usage(events), "refusals": sum(e.kind == "hook" and not e.data.get("allowed") for e in events),
+        "second": second.data["verdict"] if second else None, "asked_second": bool(job.config.get("second") or second),
         "started": started, "ended": outcome.ts if outcome else None, "seconds": outcome.data.get("seconds") if outcome else None,
     }
 
@@ -161,7 +163,7 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
                          **_returned(job, report, [e for e in events if event.seq < e.seq < until])})
     # The team's test has a stage of its own; one agent's test is seen by the gate together with its fix.
     caught = repro.data.get("repro_tests", []) if repro else attempts[-1]["repro_tests"] if attempts else []
-    decision, outcome, example = _last(events, "decision"), _last(events, "outcome"), _last(events, "example")
+    decision, outcome, example, second = (_last(events, kind) for kind in ("decision", "outcome", "example", "second_eye"))
     return {
         "job": board_row(job, events), "statement": job.statement, "base_commit": job.base_commit,
         "plan": _submission(events, "planner", "submit_plan", "plan"),
@@ -176,6 +178,7 @@ def evidence(job: Job, events: Sequence[Event]) -> dict:
         "said": _last_word(events) if job.mode == "solo" else None,
         "example": {**example.data, "steps": [{**step, "missed": missed(step)} for step in example.data["steps"]],
                     "later": bool(outcome and example.seq > outcome.seq)} if example else None,
+        "second": second.data if second else None,
         "decision": {"action": decision.data.get("action"), "note": decision.data.get("note", ""), "ts": decision.ts} if decision else None,
         "outcome": {key: outcome.data.get(key) for key in ("state", "detail", "seconds", "fault")} if outcome else None,
         "time": time_spent(events) if outcome else None,

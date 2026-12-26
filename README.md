@@ -148,6 +148,8 @@ Kapıdan geçen onarımla hata kaydının kendi örneği de koşulur: aynı sat�
 
 Kapılı tek ajan daha hızlıdır. Ekipte testi, onarımı hiç görmeyen biri yazar, işi bir başkası gözden geçirir; [ölçümde](#ölçülen-sonuçlar) ikisi çıkardıkları doğru iş sayısıyla ayrışmadı. Kapısız tek ajan ölçümün karşılaştırma tabanıdır; kanıt sayfası sözünün arkasında kanıt olmadığını açıkça yazar.
 
+İsterseniz her düzene bir **ikinci göz** eklersiniz: işi yapandan başka bir model aynı hata kaydını, onarımı görmeden, baştan çalışır ve kendi testiyle kapıdan geçer. Onarımı atılır, testi teslim edilecek onarıma karşı koşulur. Test iki koşuda da kalırsa onay ekranında uyarı görürsünüz. Bu bir denetim değildir ve işi durdurmaz: ikinci model de kaydı yanlış anlamış olabilir. Karşılığı, ikinci bir iş kadar süre ve token'dır. Arayüzde “İkinci göz” alanından, komut satırında `tamirhane run ... --second MODEL` ile seçilir.
+
 Birlikte çalışan bileşenler:
 
 | Bileşen | Ne yapar | Kod |

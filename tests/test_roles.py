@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from tamirhane.roles import (ROLES, dispute_answer, dispute_prompt, gate_feedback, last_call, look_again_answer, look_again_prompt, repro_feedback,
@@ -8,12 +10,13 @@ WRITE_TOOLS = {"write_file", "replace_in_file", "delete_file"}
 
 
 def test_the_team_and_the_solo_agent_are_defined():
-    assert set(ROLES) == {"planner", "test_author", "coder", "reviewer", "solo"}
+    assert set(ROLES) == {"planner", "test_author", "coder", "reviewer", "solo", "second"}
     assert {r.id: r.writes for r in ROLES.values()} == {
-        "planner": "none", "test_author": "tests", "coder": "source", "reviewer": "none", "solo": "all"}
+        "planner": "none", "test_author": "tests", "coder": "source", "reviewer": "none", "solo": "all", "second": "all"}
     assert {r.id: r.submit for r in ROLES.values()} == {
         "planner": "submit_plan", "test_author": "submit_test", "coder": "submit_fix", "reviewer": "submit_review",
-        "solo": "submit_fix"}
+        "solo": "submit_fix", "second": "submit_fix"}
+    assert replace(ROLES["second"], id="solo") == ROLES["solo"]  # it is measured as a job of its own: same words, same tools
 
 
 @pytest.mark.parametrize("role", list(ROLES.values()), ids=lambda r: r.id)

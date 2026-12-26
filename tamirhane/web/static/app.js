@@ -140,6 +140,19 @@ async function openDialog() {
 
   const modelSelect = h("select", {id: "nj-model"}, models.map((model) =>
     h("option", {value: model.id, disabled: !model.ready, selected: ready[0] && model.id === ready[0].id}, model.ready ? model.label : `${model.label} (anahtarı yok)`)));
+  const secondSelect = h("select", {id: "nj-second"});
+  const listSecond = () => {  // the same model would read the report the same way
+    const own = models.find((model) => model.id === modelSelect.value);
+    const kept = secondSelect.value;
+    secondSelect.replaceChildren(h("option", {value: ""}, "Olmasın"), ...models.map((model) => {
+      const same = own && model.model === own.model;
+      return h("option", {value: model.id, disabled: !model.ready || same, selected: model.id === kept && !same},
+        same ? `${model.label} (işi yapan model)` : model.ready ? model.label : `${model.label} (anahtarı yok)`);
+    }));
+  };
+  modelSelect.addEventListener("change", listSecond);
+  listSecond();
+
   const mode = h("fieldset", null, h("legend", null, "Kim çalışsın?"),
     h("label", {class: "choice"}, h("input", {type: "radio", name: "mode", value: "team", checked: true}),
       h("span", null, "Ekip", h("br"), h("small", null, "Planlayıcı, test yazarı, kodlayıcı, gözden geçirici. İş kanıt kapısından geçmeden önünüze gelmez."))),
@@ -159,13 +172,17 @@ async function openDialog() {
       ready.length
         ? (needs.length ? h("small", null, `Öbür modeller için .env dosyasında şunlardan biri gerekli: ${needs.join("; ")}.`) : null)
         : h("small", {class: "form-error"}, `Hazır model yok. .env dosyasına bir model anahtarı yazıp Tamirhane’yi yeniden başlatın: ${needs.join("; ")}.`)),
-    mode, error,
+    mode,
+    h("label", {class: "field"}, h("span", null, "İkinci göz"), secondSelect,
+      h("small", null, "Başka bir model aynı hatayı onarımı görmeden yakalar; testi, teslim edilecek onarıma karşı koşulur. İtiraz ederse onay ekranında uyarı görürsünüz, iş durmaz. İkinci bir iş kadar süre ve token ister.")),
+    error,
     h("div", {class: "form-actions"},
       h("button", {type: "button", class: "button", onclick: () => dialog.close()}, "Vazgeç"), submit));
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const body = {model: modelSelect.value, mode: mode.querySelector("input:checked").value};
+    if (secondSelect.value) body.second = secondSelect.value;
     if (sources.querySelector("input:checked").value === "task") body.task_id = taskSelect.value;
     else Object.assign(body, {recipe: recipeSelect.value, base_commit: commit.value, title: title.value, statement: statement.value});
     if (!body.task_id) {

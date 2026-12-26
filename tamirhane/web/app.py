@@ -50,6 +50,7 @@ class NewJob(BaseModel):
     mode: str = "team"
     planner: bool = True
     reviewer: bool = True
+    second: str | None = None  # a second model that looks at the change that stands
     task_id: str | None = None  # either a task of the measurement set ...
     recipe: str | None = None  # ... or any report on a repository that has a recipe
     base_commit: str | None = None
@@ -99,8 +100,13 @@ class JobQueue:
         except Exception as exc:
             self.store.set_state(job_id, "stuck", f"Model çalıştırıcısı kurulamadı: {type(exc).__name__}: {exc}"[:DETAIL_CHARS])
             return
-        orchestrator = Orchestrator(self.rt, self.store, lambda role_id: runner, use_planner=bool(job.config.get("planner", True)),
-                                    use_reviewer=bool(job.config.get("reviewer", True)))
+        second = job.config.get("second")
+
+        def runner_for(role_id: str) -> Runner:  # the second model is only reached for when it is its turn
+            return self._runner(self.models[second]) if role_id == "second" else runner
+
+        orchestrator = Orchestrator(self.rt, self.store, runner_for, use_planner=bool(job.config.get("planner", True)),
+                                    use_reviewer=bool(job.config.get("reviewer", True)), second_model=second)
         (orchestrator.run if job.mode == "team" else orchestrator.run_solo)(job_id)
 
 
@@ -233,13 +239,17 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
 
     @app.get("/api/jobs")
     def job_list() -> list[dict]:
-        return [as_shown(board_row(job, store.events(job.id, limit=-1, kinds=("state", "gate", "usage", "hook", "outcome", "review"))))
+        return [as_shown(board_row(job, store.events(job.id, limit=-1, kinds=("state", "gate", "usage", "hook", "outcome", "review", "second_eye"))))
                 for job in store.jobs() if not on_the_card(job)]
 
     @app.post("/api/jobs", status_code=201)
     def open_job(body: NewJob) -> dict:
         if body.model not in models:
             raise HTTPException(400, f"model tanınmıyor: {body.model}. Tanınanlar: {', '.join(models)}")
+        if body.second and body.second not in models:
+            raise HTTPException(400, f"model tanınmıyor: {body.second}. Tanınanlar: {', '.join(models)}")
+        if body.second and models[body.second].model == models[body.model].model:
+            raise HTTPException(400, "ikinci göz, işi yapandan başka bir model olmalı")
         if body.mode not in MODES:
             raise HTTPException(400, f"mode {body.mode!r} olamaz; şunlardan biri olmalı: {', '.join(MODES)}")
         if body.task_id:
@@ -261,7 +271,8 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
             except GitError as exc:
                 raise HTTPException(400, f"commit bulunamadı: {body.base_commit} ({exc})") from None
             fields = dict(title=body.title.strip(), recipe=recipe.name, base_commit=commit, statement=body.statement.strip(), task_id=None)
-        job = store.create_job(**fields, mode=body.mode, config={"model": body.model, "planner": body.planner, "reviewer": body.reviewer})
+        job = store.create_job(**fields, mode=body.mode, config={"model": body.model, "planner": body.planner, "reviewer": body.reviewer,
+                                                                    "second": body.second or None})
         jobs.submit(job.id)
         return board_row(job, store.events(job.id, limit=-1))
 

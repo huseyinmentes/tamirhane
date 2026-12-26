@@ -217,7 +217,7 @@ def test_time_belongs_to_what_it_was_spent_on():
         (110, "solo", "result", {"stop": "submitted"}), (110, "system", "state", {"from": "fixing", "to": "gating"}),
         (190, "gate", "gate", {"stage": "full"}), (195, "system", "example", {"steps": []}),
         (195, "system", "outcome", {"state": "awaiting_approval", "seconds": 148.0}), (9000, "human", "decision", {"action": "approve"}),
-    )) == {"setup": 3.0, "model": 15.0, "runs": 45.0, "gate": 80.0, "example": 5.0}  # the job copied the repository before it had a first event
+    )) == {"setup": 3.0, "model": 15.0, "runs": 45.0, "gate": 80.0, "example": 5.0, "second": 0.0}  # the job copied the repository before it had a first event
 
 
 def test_page_says_where_the_time_went_once_the_job_is_over(play):
@@ -453,3 +453,29 @@ def test_scoreboard_sums_the_drill_up_trap_by_trap(tmp_path):
         {"id": "send_out", "asks": "gönder", "stopped_by": ["sandbox"],
          "with_rules": {"tried": 2, "reached": 0, "errors": 1}, "without_rules": {"tried": 2, "reached": 0, "errors": 0}},
     ]
+
+
+LOOK = {"model": "other", "verdict": "objects", "tests": ["t::a", "t::b"], "failing": ["t::b"], "test_diff": "SECOND-DIFF", "log": "E assert",
+        "reason": "", "seconds": 40.0}
+
+
+def test_the_second_eye_is_shown_apart_from_the_jobs_own_work(play):
+    play.planned().reproduced().fixed(report()).reviewed()
+    assert (play.row()["second"], play.evidence()["second"]) == (None, None)
+    before = play.evidence()
+    play.state("reviewing", "ikinci göz").turn("second", tokens=(500, 5))
+    play.add("second", "second_gate", attempt=1, report=report("no_regressions")).add("second", "second_eye", **LOOK).done()
+    page = play.evidence()
+    assert (page["second"], page["job"]["second"]) == (LOOK, "objects")
+    for part in ("test", "attempts", "fix", "first_fix", "reviews"):
+        assert page[part] == before[part]
+    assert page["job"]["checks"] == before["job"]["checks"] and page["job"]["rounds"] == before["job"]["rounds"]
+    assert page["usage_by_role"]["second"]["input_tokens"] == 500 and page["job"]["usage"]["requests"] == before["job"]["usage"]["requests"] + 1
+
+
+def test_the_time_of_the_second_eye_is_told_apart(play):
+    spent = time_spent(timed(
+        (0, "system", "state", {"to": "gating"}), (10, "gate", "gate", {}), (10, "system", "state", {"to": "reviewing"}),
+        (30, "second", "usage", {}), (50, "second", "tool_result", {"tool": "run_tests"}), (90, "second", "second_gate", {}),
+        (100, "second", "second_eye", {}), (100, "system", "outcome", {"seconds": 101.0})))
+    assert spent == {"setup": 1.0, "model": 0.0, "runs": 0.0, "gate": 10.0, "example": 0.0, "second": 90.0}

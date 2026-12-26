@@ -42,6 +42,17 @@ def _seen(check: dict) -> str:
     return ""
 
 
+def _second_eye(look: dict) -> list[str]:
+    about = f"Başka bir model (`{look['model']}`) hatayı bu onarımı görmeden kendi testiyle yakalamayı denedi"
+    if look["verdict"] == "none":
+        return [about + "; yanıt çıkmadı."]
+    if look["verdict"] == "agrees":
+        return [f"{about}. Yazdığı {len(look['tests'])} test bu onarımla da geçti."]
+    failed = f"{len(look['tests'])} testten {len(look['failing'])} tanesi" if len(look["tests"]) > 1 else "test"
+    return [f"{about}. Yazdığı {failed} bu onarımla kaldı:", _fenced("\n".join(look["failing"])),
+            "**Dikkat:** Bu itiraz bir uyarıdır; ikinci modelin testi de kaydı yanlış anlamış olabilir. Değişikliğin sahibi buna rağmen onayladı."]
+
+
 def evidence_note(page: dict) -> str:
     """`page` is what `views.evidence` says about the job."""
     job, last = page["job"], page["attempts"][-1] if page["attempts"] else None
@@ -63,6 +74,8 @@ def evidence_note(page: dict) -> str:
         parts += ["### Kaydın kendi örneği", "Hata kaydındaki örnek, onarımdan önceki ve sonraki kodda koştu:", _fenced(in_words(page["example"]["steps"]))]
         if look := warning(page["example"]):
             parts.append(f"**Dikkat:** {look}")
+    if page["second"]:
+        parts += ["### İkinci göz", *_second_eye(page["second"])]
     if page["reviews"]:
         parts += ["### İnceleme", _quoted(page["reviews"][-1]["reasons"] or "")]
     parts.append(f"Tamirhane işi `{job['id']}`, model `{job['model']}`, taban commit `{page['base_commit']}`.")

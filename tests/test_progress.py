@@ -77,3 +77,13 @@ def test_a_sandbox_fault_is_named_as_one():
     fault = "EnvError: prepare for loguru failed (exit code 1): Permission denied: '/env/include'"
     assert line("test_author", "result", {"stop": "fault", "submission": None, "error": fault, "usage": {}}) == \
         f"[Test yazarı] durduruldu, kum havuzu çalışmadı: {fault}"
+
+
+def test_the_second_eye_is_told_in_a_terminal():
+    def told(**data):
+        return line("second", "second_eye", {"model": "other", "verdict": "none", "tests": [], "failing": [], "reason": "", **data})
+
+    assert told(verdict="objects", tests=["t::a", "t::b"], failing=["t::b"]) == "[İkinci göz] UYARI: other modelinin yazdığı 2 testten 1 tanesi bu onarımla kalıyor: t::b"
+    assert told(verdict="agrees", tests=["t::a"]) == "[İkinci göz] other modelinin yazdığı 1 test bu onarımla geçiyor"
+    assert told(reason="no key") == "[İkinci göz] yanıt yok: no key"
+    assert line("second", "second_gate", {"attempt": 1, "report": {"verdict": "pass", "checks": [], "duration_s": 4}}) == "[İkinci göz] kendi testiyle kapıdan geçti (4 sn)"

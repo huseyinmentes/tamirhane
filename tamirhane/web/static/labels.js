@@ -77,6 +77,7 @@ export function askedAfterwards(proof) {
 
 export const ROLE = {
   planner: "Planlayıcı", test_author: "Test yazarı", coder: "Kodlayıcı", reviewer: "Gözden geçirici", solo: "Tek ajan",
+  second: "İkinci göz",
   gate: "Kanıt kapısı", system: "Tamirhane", human: "Siz",
 };
 
@@ -103,3 +104,6 @@ export const exampleTrouble = (error) => EXAMPLE_TROUBLE[error] || `Örnek koşu
 
 // What the test author made of the coder's objection to a test.
 export const DISPUTE = {changed: "Test yazarı testi değiştirdi", kept: "Test yazarı testi olduğu gibi bıraktı"};
+
+// What came of holding the change against a second model's test.
+export const SECOND = {objects: "İkinci göz itiraz ediyor", agrees: "İkinci göz itiraz etmedi", none: "İkinci göz yanıt veremedi"};

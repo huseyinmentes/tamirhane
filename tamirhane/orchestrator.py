@@ -10,6 +10,10 @@ fix exists, and the reviewer gets the change and the gate's evidence only.
 
 One agent can also do all of it: "solo+gate" puts its work to the same gate,
 "solo" takes its word for it and is what the other two are compared with.
+
+A second model may look at a change that stands: it catches the same bug on its
+own, and its test is run against the change. What comes of it is a warning for
+the owner, never a reason to stop: such a test can be wrong too.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from pathlib import Path
 
 from tamirhane.envs import EnvError
 from tamirhane.example import before_and_after, in_words, stands_out, told_to_a_role
-from tamirhane.gate import Check
+from tamirhane.gate import Check, GateReport
 from tamirhane.llm.base import Runner, Session, SessionResult, Usage
 from tamirhane.patches import patch_files
 from tamirhane.policy import Policy
@@ -33,6 +37,7 @@ from tamirhane.runtime import Runtime
 from tamirhane.sandbox import SandboxError
 from tamirhane.store import Job, Store
 from tamirhane.tools import ToolBox
+from tamirhane.testrun import TestRun
 from tamirhane.tree import GitError, Tree, temp_tree
 from tamirhane.workspace import Workspace
 
@@ -40,7 +45,8 @@ MODES = ("team", "solo+gate", "solo")
 DETAIL_CHARS = 600  # most text a job's detail line holds
 LIST_SHOWN = 5  # most names listed in a detail line
 
-TITLES = {"planner": "Planlayıcı", "test_author": "Test yazarı", "coder": "Kodlayıcı", "reviewer": "Gözden geçirici", "solo": "Tek ajan"}
+TITLES = {"planner": "Planlayıcı", "test_author": "Test yazarı", "coder": "Kodlayıcı", "reviewer": "Gözden geçirici", "solo": "Tek ajan",
+          "second": "İkinci göz"}
 
 
 @dataclass(frozen=True)
@@ -102,9 +108,10 @@ def _names(items: list[str]) -> str:
 
 class Orchestrator:
     def __init__(self, rt: Runtime, store: Store, runner_for: Callable[[str], Runner], limits: Limits = Limits(), *,
-                 use_planner: bool = True, use_reviewer: bool = True):
+                 use_planner: bool = True, use_reviewer: bool = True, second_model: str | None = None):
+        """`second_model` names the model that `runner_for("second")` gives; without a name nobody takes a second look."""
         self.rt, self.store, self.runner_for, self.limits = rt, store, runner_for, limits
-        self.use_planner, self.use_reviewer = use_planner, use_reviewer
+        self.use_planner, self.use_reviewer, self.second_model = use_planner, use_reviewer, second_model
 
     def run(self, job_id: str) -> Outcome:
         """The team: planner, test author, coder, gate, reviewer."""
@@ -128,6 +135,8 @@ class Orchestrator:
             tree = Tree.create(self.rt.cache, recipe, job.base_commit, self.rt.settings.home / "jobs" / job.id / "tree")
             run = _Run(job, recipe, tree)
             flow(run)
+            if self.second_model and run.fix_patch:
+                self._second_eye(run)
             state, detail = "awaiting_approval", run.detail
         except Stuck as stop:
             state, detail, fault = "stuck", str(stop), stop.fault
@@ -296,6 +305,15 @@ class Orchestrator:
         if check.reason.startswith("baseline_"):
             raise Stuck(f"Taban koşusu tamamlanamadı ({check.reason.removeprefix('baseline_')}): deponun testleri değişiklik olmadan da koşmuyor.", "infra")
 
+    @staticmethod
+    def _first_against(report: GateReport) -> Check | None:
+        """The first check that an agent's change did not pass, or None."""
+        against = next((check for check in report.checks if check.id == report.first_failed), None)
+        if against is None and (removed := [name for check in report.checks for name in check.details.get("removed_by_test_patch", [])]):
+            # The gate lists these and does not hold them against a maintainer's patch. An agent adds tests, it does not take any away.
+            against = Check("no_regressions", "fail", "removed_tests", {"removed": removed})
+        return against
+
     def _put_to_the_gate(self, run: _Run, attempt: int, summary: str) -> Check | None:
         """What stands against the change as it is now, or None when it may be handed over."""
         if run.first_fix_patch is None:
@@ -306,10 +324,7 @@ class Orchestrator:
         run.gate = report.to_json()
         self.store.add(run.job.id, "gate", "gate", {"stage": "full", "report": run.gate, "attempt": attempt, "diff": run.fix_patch,
                                                      "summary": summary})
-        against = next((check for check in report.checks if check.id == report.first_failed), None)
-        if against is None and (removed := [name for check in report.checks for name in check.details.get("removed_by_test_patch", [])]):
-            # The gate lists these and does not hold them against a maintainer's patch. An agent adds tests, it does not take any away.
-            against = Check("no_regressions", "fail", "removed_tests", {"removed": removed})
+        against = self._first_against(report)
         if against is not None:
             self._base_has_to_run(against)
         if run.first_gate is None:
@@ -460,6 +475,14 @@ class Orchestrator:
 
     # ------------------------------------------------------------ one agent on its own
 
+    @staticmethod
+    def _split(run: _Run) -> None:
+        """The change of an agent that may write anything, taken apart into its tests and its fix."""
+        changed = run.tree.changed_files()
+        run.test_files = [path for path in changed if run.recipe.is_test_path(path)]
+        run.test_patch = run.tree.diff(run.test_files)
+        run.fix_patch = run.tree.diff([path for path in changed if path not in run.test_files])
+
     def _solo(self, run: _Run) -> None:
         gated = run.job.mode == "solo+gate"
         message = task_prompt("solo", statement=run.job.statement, notes=run.recipe.notes, ask_for_test=gated)
@@ -469,10 +492,7 @@ class Orchestrator:
             attempt += 1
             self._state(run, "fixing", f"{attempt}. deneme" if attempt > 1 else "ikinci bakış" if passed else "")
             summary = str(self._send(run, "solo", message).get("summary", ""))
-            changed = run.tree.changed_files()
-            run.test_files = [path for path in changed if run.recipe.is_test_path(path)]
-            run.test_patch = run.tree.diff(run.test_files)
-            run.fix_patch = run.tree.diff([path for path in changed if path not in run.test_files])
+            self._split(run)
             stands = passed == (run.test_patch, run.fix_patch)  # the agent has looked again and stays with it: the gate's answer holds
             if (run.test_files or gated) and not stands:
                 self.store.add(run.job.id, "system", "patch", {"kind": "test", "diff": run.test_patch, "files": run.test_files})
@@ -490,3 +510,73 @@ class Orchestrator:
             why = f"{against.id}: {against.reason}"
             message = gate_feedback({"checks": [asdict(against)]}, alone=True, fixed=bool(run.fix_patch))
         raise Stuck(f"Tek ajan {self.limits.fix_attempts} denemede kapıdan geçemedi. Son ret: {why}")
+
+    # ------------------------------------------------------------ a second model's test against the change that stands
+
+    def _second_eye(self, run: _Run) -> None:
+        """Have another model catch the bug without knowing of the change, and run its test against the change.
+
+        The gate shows that a change passes the test that its own author's side wrote. Where both read the report the same
+        wrong way nobody notices; another model may read it differently. Its fix is only there to prove its test and is
+        thrown away. It never stops the job: whatever goes wrong here is told as "no answer".
+        """
+        self._state(run, "reviewing", "ikinci göz")
+        started = time.monotonic()
+        second: _Run | None = None
+        found = {"verdict": "none", "tests": [], "failing": [], "test_diff": None, "log": "", "reason": ""}
+        try:
+            tree = Tree.create(self.rt.cache, run.recipe, run.job.base_commit, run.tree.path.parent / "second" / "tree")
+            second = _Run(run.job, run.recipe, tree, usage=run.usage)
+            self._catch_the_bug_again(second)
+            found.update(tests=second.repro_tests, test_diff=second.test_patch)
+            found.update(self._hold_against(second, run.fix_patch))
+        except Stuck as stop:
+            found["reason"] = str(stop)
+        except Exception as exc:  # anything at all: the change stands without this look, and a warning must not cost the owner the job
+            found["reason"] = f"{type(exc).__name__}: {exc}"
+        finally:
+            for role_id in list(second.sessions if second else ()):
+                self._close(second, role_id)
+            shutil.rmtree(run.tree.path.parent / "second", ignore_errors=True)
+        found["reason"] = found["reason"][:DETAIL_CHARS]
+        self.store.add(run.job.id, "second", "second_eye", {"model": self.second_model, **found, "seconds": round(time.monotonic() - started, 2)})
+
+    def _catch_the_bug_again(self, second: _Run) -> None:
+        """A test that the gate accepts, from an agent that was given the report and nothing else."""
+        message, why = task_prompt("second", statement=second.job.statement, notes=second.recipe.notes, ask_for_test=True), ""
+        for attempt in range(1, self.limits.fix_attempts + 1):
+            self._send(second, "second", message)
+            self._split(second)
+            report = self.rt.gate.evaluate(second.recipe, second.job.base_commit, second.test_patch, second.fix_patch)
+            self.store.add(second.job.id, "second", "second_gate", {"attempt": attempt, "report": report.to_json()})
+            against = self._first_against(report)
+            if against is None:
+                second.repro_tests = report.repro_tests
+                return
+            why = f"{against.id}: {against.reason}"
+            message = gate_feedback({"checks": [asdict(against)]}, alone=True, fixed=bool(second.fix_patch))
+        raise Stuck(f"İkinci göz {self.limits.fix_attempts} denemede kendi testiyle kapıdan geçemedi. Son ret: {why}")
+
+    def _hold_against(self, second: _Run, fix_patch: str) -> dict:
+        """What the second model's tests say about the change. Only a test that fails twice in a row objects."""
+        failing, last = self._tests_not_passed(second, fix_patch, "second-eye-1")
+        if failing:
+            again, last = self._tests_not_passed(second, fix_patch, "second-eye-2")
+            failing = [name for name in failing if name in again]
+        if failing:
+            return {"verdict": "objects", "failing": failing, "log": last.log_tail}
+        return {"verdict": "agrees"}
+
+    def _tests_not_passed(self, second: _Run, fix_patch: str, label: str) -> tuple[list[str], TestRun]:
+        recipe, base = second.recipe, second.job.base_commit
+        files = recipe.select_files(second.test_files)
+        with temp_tree(self.rt.cache, recipe, base, self.rt.settings) as tree:
+            tree.apply(second.test_patch)
+            tree.apply(fix_patch)
+            done = self.rt.runner.run(recipe, tree, base, files=files, label=label)
+        if done.status != "completed":
+            raise Stuck(f"İkinci gözün testi bu değişiklikle koşarken koşu tamamlanmadı ({done.status}).")
+        failing = [name for name in second.repro_tests if name in done.failed]
+        if not failing and (silent := [name for name in second.repro_tests if name not in done.passed]):
+            raise Stuck(f"İkinci gözün testi bu değişiklikle sonuç vermedi ({_names(silent)}).")
+        return failing, done

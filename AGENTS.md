@@ -32,6 +32,7 @@ Komutlar: `recipes`, `prepare`, `mine`, `validate` (görev seti); `gate`, `score
 - `tamirhane/` ürün kodu. Her modül tek iş yapar; modülün başındaki açıklama ne yaptığını söyler.
   - `gate.py` kanıt kapısı, `patches.py` yama okuma, `tree.py` depo kopyaları, `sandbox.py` ve `testrun.py` kum havuzu.
   - `orchestrator.py` iş akışı, `roles.py` roller ve istemler, `tools.py` araçlar, `policy.py` kurallar, `workspace.py` bir işin dosyaları.
+    İsteğe bağlı ikinci göz (`_second_eye`) başka bir modelin testini teslim edilecek onarıma karşı koşar. Kapının parçası değildir, yalnız uyarır; ondan çıkan hiçbir arıza işi durdurmaz.
   - `example.py` hata kaydının kendi örneği; `players/` onu kum havuzunda satır satır koşan iki küçük program (Python ve JavaScript). Öbür dillerde kayıttaki program, tarifin `[example]` bölümündeki komutla bütün olarak koşar. Kapının parçası değildir ve hiçbir işi reddetmez; göze çarpan bir yanıt işi bir kez geri gönderir (`orchestrator.py`: ekipte `_look_again`, kapılı tek ajanda `_solo`).
   - `llm/` model çalıştırıcıları (Claude Agent SDK, OpenAI uyumlu, testler için senaryodan oynayan).
   - `web/` arayüz (FastAPI ve derleme adımı olmayan HTML, CSS, JS), `store.py` olay kaydı, `records.py` işlerin dosyaya yazılan kayıtları.

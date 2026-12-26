@@ -302,3 +302,48 @@ def test_the_page_asks_for_approval_only_when_something_changed(toy, tmp_path, s
     offered = [words(node) for node in every(main, "button") if words(node) in ("Onayla", "Geri gönder")]
     assert offered == (["Onayla", "Geri gönder"] if changed else ["Geri gönder"])
     assert ("hiçbir şey değiştirmeden" in words(main)) is not changed
+
+
+LOOK = {"model": "claude-haiku", "verdict": "objects", "tests": ["t::empty", "t::zero"], "failing": ["t::zero"], "log": "E  assert 1 == 0",
+        "test_diff": "diff --git a/t.py b/t.py\n--- a/t.py\n+++ b/t.py\n@@ -1 +1,2 @@\n a\n+second_test\n", "reason": "", "seconds": 40.0}
+
+
+@pytest.mark.parametrize("look, told, warned", [
+    ({}, "Yazdığı 2 testten 1 tanesi bu onarımla kalıyor", True),
+    ({"verdict": "agrees", "failing": []}, "Yazdığı 2 test bu onarımla da geçiyor", False),
+    ({"verdict": "none", "tests": [], "failing": [], "test_diff": None, "reason": "WHY it stopped"}, "WHY it stopped", False)])
+def test_the_owner_sees_what_the_second_eye_made_of_the_change(tmp_path, look, told, warned):
+    store = Store(tmp_path / "events.db")
+    job = store.create_job(title="Count", recipe="toy", base_commit="abc", statement="It counts wrong.", mode="solo+gate", config={"model": "strong"})
+    store.add(job.id, "system", "patch", {"kind": "fix", "diff": "FIX-DIFF", "files": ["app/count.py"]})
+    store.add(job.id, "second", "second_gate", {"attempt": 1, "report": {"verdict": "pass", "checks": [], "duration_s": 3.0}})
+    store.add(job.id, "second", "second_eye", {**LOOK, **look})
+    store.set_state(job.id, "awaiting_approval", "")
+    with served(app_of(tmp_path, store)) as base:
+        page, backstage, board = (sound(visit(base, address))["main"] for address in (f"#/is/{job.id}", f"#/is/{job.id}/perde-arkasi", "#/"))
+    part, = every(page, "section", of="second")
+    assert told in words(part) and "Haiku" in words(part)
+    assert ("second_test" in words(part)) == bool({**LOOK, **look}["test_diff"])
+    decision, = every(page, "section", of="decide")
+    assert ("İkinci modelin testi" in words(decision)) == warned and "Onayla" in words(decision)  # it warns; the decision stays with the person
+    assert ("ikinci göz itiraz ediyor" in words(board)) == warned
+    assert words(backstage).count("İkinci göz") >= 2 and "second_" not in words(backstage)
+
+
+def test_a_visitor_can_ask_a_second_model_and_not_the_same_one(toy, tmp_path, monkeypatch):
+    monkeypatch.setenv("SOME_KEY", "k")
+    site = Site(toy, tmp_path)
+    with served(site.app) as base:
+        dialog = visit(base, "#/", "Yeni iş aç")["dialog"]
+        select, = (node for node in every(dialog, "select") if node.get("id") == "nj-second")
+        assert [(option["value"], "disabled" in option) for option in every(select, "option")] == [("", False), ("script", True), ("keyed", False)]
+        sound(run("""
+const page = await dom.browse(args[0], "#/");
+await page.press("Yeni iş aç");
+page.choose("nj-second", "keyed");
+await page.press("İşi aç");
+await page.until("Karar sizin");
+dom.finish(page.seen());
+""", base))
+    job, = site.store.jobs()
+    assert job.config["second"] == "keyed"

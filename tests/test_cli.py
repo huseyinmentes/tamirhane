@@ -248,6 +248,27 @@ def test_stale_bench_opens_jobs_on_the_fixed_code_and_names_them(toy_cli, own_mo
     assert "ilk \"bitti\" kod değiştirdi" in out and "teslim edilen yok" in out and "saklı testler" not in out
 
 
+def test_run_can_ask_a_second_model(toy_cli, own_models, tmp_path, monkeypatch, capsys):
+    seen = {}
+
+    class Workshop:
+        def __init__(self, rt, store, runner_for, *, second_model, **__):
+            seen.update(second=second_model, runners=[runner_for("coder"), runner_for("second")], store=store)
+
+        def run(self, job_id):
+            seen["config"] = seen["store"].job(job_id).config
+            return Outcome(state="awaiting_approval", detail="", first_fix_patch="", test_patch="", fix_patch="", gate=None, usage={}, seconds=1.0)
+
+    monkeypatch.setattr("tamirhane.cli.Orchestrator", Workshop)
+    monkeypatch.setattr("tamirhane.cli.build_runner", lambda spec: spec.id)
+    save_task(make_task(toy_cli, id="toy-1"), tmp_path / "tasks")
+    command = ["run", "--task", "toy-1", "--model", "dead-end", "--data", str(tmp_path)]
+    assert main([*command, "--second", "claude-haiku"]) == 0
+    assert (seen["second"], seen["runners"], seen["config"]["second"]) == ("claude-haiku", ["dead-end", "claude-haiku"], "claude-haiku")
+    assert main([*command, "--second", "dead-end"]) == 2 and "başka bir model" in capsys.readouterr().err
+    assert main(command) == 0 and seen["second"] is None
+
+
 @pytest.mark.parametrize("option, mode, called, words", [
     ([], "team", "run", "ekip"), (["--solo"], "solo", "run_solo", "tek ajan"), (["--solo-gate"], "solo+gate", "run_solo", "tek ajan, kapılı")])
 def test_run_gives_the_task_to_the_team_or_to_one_agent(toy_cli, own_models, tmp_path, monkeypatch, capsys, option, mode, called, words):
