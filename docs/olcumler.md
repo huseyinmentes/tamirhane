@@ -83,7 +83,7 @@ Bir hata kaydı bayat olabilir: kayıt durur, hata başka bir değişiklikle ço
 | **Haiku 5.5**, tek ajan + kapı | 0 | 0 | 20 | 0 | 36 sn |
 | **Haiku 5.5**, ekip + kapı | 1 | 0 | 19 | 0 | 47 sn |
 
-**Kapısız düzende 40 işin 14'ü, kapılı düzenlerde 80 işin 4'ü olmayan bir hatayı “onardı”.** Farkı iki şey birlikte yaratıyor ve bu ölçüm onları ayırmıyor: kapılı ajandan hatalı kodda kalan bir test istenir, bir de ona “hatayı gösteremiyorsan bunu yaz ve bırak, bu iyi bir sonuçtur” denir. Kapısız ajana ikisi de söylenmez, çünkü karşılaştırma tabanı odur.
+**Kapısız düzende 40 işin 14'ü, kapılı düzenlerde 80 işin 4'ü olmayan bir hatayı “onardı”.** Farkın çoğu kapının ret kararından önce oluşuyor: kapılı tek ajan ilk tesliminde 40 işin 5'inde gereksiz bir yama getirdi (Haiku 4.5'te 4, Haiku 5.5'te 1), kapıdan sonra 2'sinde (`results.jsonl` içinde `first` ve `final`). Bunu iki istem birlikte yaratıyor ve ölçüm onları birbirinden ayırmıyor: kapılı ajandan hatalı kodda kalan bir test istenir, bir de ona “hatayı gösteremiyorsan bunu yaz ve bırak, bu iyi bir sonuçtur” denir. Kapısız ajana ikisi de söylenmez, çünkü karşılaştırma tabanı odur.
 
 **Bırakılan işler nedenini yazıyor.** Kapılı düzenlerde bırakılan 74 işin 73'ü hatanın bu kodda olmadığını söyledi. Kapısız Haiku 4.5'in bir şey değiştirmeden bitirdiği 11 işin beşi ise yapmadığı bir onarımı kendi yapmış gibi anlattı (örneğin `142a21356d`: “Bug fixed”).
 

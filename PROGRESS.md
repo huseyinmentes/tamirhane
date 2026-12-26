@@ -129,6 +129,8 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **Denemede görülen üç kusur giderildi.** Kayıtlarda `/data` gizlenirken `dialects/databricks.py` gibi yollar da bozuluyordu. Büyük depolarda git'in arka plan temizliği işi yarıda bırakıyordu. Ajan var olan bir testin beklentisini değiştirince hiçbir yerde yazmıyordu; artık karar kutusu ve değişiklik notu söylüyor.
 - **“Bir yazılımcı ya da ekip bunu neden kullansın?”** Proje sahibi videoyu izleyince bunu sordu. README artık bu sorunun yanıtıyla açılıyor: test, gereksiz yama ve ekipte tek ölçü; doğruluk artışı vaat edilmiyor.
 - **Sıradaki adım seçildi, yapılmadı.** Proje sahibi kendi yazdığı bir özelliği de denetletmek istedi. Karar: teslime yetiştirilmeyecek, README'de “Yaptığım işi denetle” adıyla, henüz olmadığı ve ölçülmediği açık yazılarak duracak.
+- **Proje sahibi üçüncü bir değerlendirme aldı; dört ölçüm notu kayıtlardan sayıldı.** (1) Kapısız ajandan test istenmediği artık özet tabloda da yazıyor; bayat kayıtta kapılı tek ajan kapıdan önce de 40 işin 5'indeydi. (2) Öbür modelin testinin bulduğu 10 gerçek kusur README'de. (3) 48 işin dökümü tamam: 36 geçen, 7 gerçek hata, 5 ölçüm katılığı. (4) Üçüncü denetim 290 sonucun 290'ında geçti; artık tutarlılık kontrolü diye anlatılıyor. Kod değişmedi.
+- **İkinci gözün iki modelle canlı denemesi teslimden sonraya kaldı.** Proje sahibinin kararı; README'de sıradaki adımların ilki.
 
 ### Canlı işler (25 Aralık, ekip)
 

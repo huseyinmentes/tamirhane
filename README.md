@@ -4,15 +4,16 @@ Kod yazan ajanın “bitti” sözünü sınayan bir **kanıt kapısı** ve o ka
 
 **Neden kullanasınız?** Güçlü bir model hatayı çoğu zaman zaten doğru onarır; Tamirhane onu daha akıllı yapmaz. Size şunları verir:
 
-- **Hatayı yakalayan bir test.** Her onarım, hata geri dönerse kalacak bir testle gelir ve test deponuzda kalır. Claude Haiku 5.5 kapısız çalışınca 20 doğru işinin 8'inde böyle bir test yoktu.
-- **Olmayan hataya daha az yama.** Eskimiş bir hata kaydında kapısız ajan 40 işin 14'ünde gereksiz yama yazdı, kapılı düzenler 80 işin 4'ünde.
+- **Hatayı yakalayan bir test.** Her onarım, hata geri dönerse kalacak bir testle gelir ve test deponuzda kalır. Kendisinden test istenmeyen Claude Haiku 5.5'in 20 doğru işinin 8'inde böyle bir test yoktu; burada istenir ve gerçekten yakaladığı koşularak denetlenir.
+- **Olmayan hataya daha az yama.** Eskimiş bir hata kaydında kapısız ajan 40 işin 14'ünde gereksiz yama yazdı, kapılı düzenler 80 işin 4'ünde. Farkın çoğu test istemekten ve “hata yoksa bırak” demekten geliyor.
+- **İsterseniz ikinci bir göz.** Başka bir model, onarımı görmeden yalnız hata kaydından test yazar. En güçlü modellerin kapıdan kaçan 7 gerçek hatasının yedisine de böyle bir test itiraz etti. Boş itiraz da edebildiği için işi durdurmaz, sizi uyarır.
 - **Ekipte tek ölçü.** Kodu hangi model yazarsa yazsın aynı denetimleri düz kod koşar; inceleyen kişi ajanın sözünü değil, denetimlerin çıktısını okur.
 
 Bir ajan “hatayı düzelttim, testler geçiyor” dediğinde elinizde çoğu zaman kanıt olmaz: testler geçiyor görünür, ama aralarında hatayı gerçekten yakalayan bir test var mı, kimse bakmaz. Tamirhane'ye bir hata kaydı verirsiniz; bir ajan testini ve onarımını yazar. İş önünüze gelmeden önce, model olmayan kapı beş şeyi kendisi koşar:
 
 1. Hatayı yeniden üreten test, onarılmamış kodda **kalıyor**.
 2. Aynı test onarımla **geçiyor** (iki kez).
-3. Onarım geri alınınca test **yine kalıyor**: ilk kalışı rastlantı değildi.
+3. Onarım geri alınınca test **yine kalıyor**. Bu bir tutarlılık kontrolüdür: ilk kalışın rastlantı olmadığını gösterir, ayrı bir kanıt değildir.
 4. Deponun öbür testleri bozulmamış.
 5. Değişiklik temiz: onarım testlere dokunmamış.
 
@@ -29,10 +30,10 @@ Geçemeyen iş nedeniyle birlikte ajana döner; hakkı bitince “Takıldı” o
 | Soru | Ölçülen | Ayrıntı |
 |---|---|---|
 | Kapı, kanıtlı işi kanıtsızdan ayırıyor mu? | 20 gerçek hatadan kurulan 100 durum (bakımcının onarımı ve dört bozuk kalıp): 100'ünde doğru karar. Beş denetimden biri kapatılınca 20 hilenin 19'u geçiyor. | [sınav](docs/olcumler.md#kapının-kendi-sınavı-model-yok) |
-| Hata zaten onarılmışsa? | En belirgin fark burada. Kapısız ajan 40 işin 14'ünde olmayan hatayı “onardı”; kapılı düzenlerde 80 işin 4'ünde. | [ölçüm](#hata-zaten-onarılmışken) |
-| Güçlü ve ucuz bir modelde? | Claude Haiku 5.5: her düzende 20'de 20 doğru, doğruluk farkı yok. Fark kanıtta: kapısız ajanın 20 işinden 8'inin yanında hatayı yakalayan bir test yok, kapılıda hepsinde var. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
+| Hata zaten onarılmışsa? | En belirgin fark burada. Kapısız ajan 40 işin 14'ünde olmayan hatayı “onardı”; kapılı düzenlerde 80 işin 4'ünde. Çoğu, test istemenin ve “bırakabilirsin” demenin payı: kapılı tek ajan kapıya gelmeden de 40 işin 5'indeydi, kapıdan sonra 2'sinde. | [ölçüm](#hata-zaten-onarılmışken) |
+| Güçlü ve ucuz bir modelde? | Claude Haiku 5.5: her düzende 20'de 20 doğru, doğruluk farkı yok. Fark kanıtta: kapısız ajanın 20 işinden 8'inin yanında hatayı yakalayan bir test yok, kapılıda hepsinde var. Kapısız ajandan test istenmemişti. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
 | Zayıf bir modelde? | Claude Haiku 4.5: kapısız 20 “bitti”nin 5'i yanlıştı, kapılıda 18'in 3'ü. Doğru iş ikisinde de 15. Bu büyüklükteki bir fark tek başına bir şey kanıtlamaz. | [ölçüm](#kapı-açık-ve-kapalı-iki-model-üç-düzen) |
-| En güçlü modellerde, zor hatalarda? | Claude Opus 5.6 ve GPT-6.3 Astra, 12 zor hata, 48 “bitti”: 7'si gerçekten yanlıştı ve **kapı hiçbirini yakalamadı**. Öbür modelin yazdığı test yedisine de itiraz etti; ikinci göz bu yüzden eklendi. | [deneme](docs/kanit/guclu-modeller/OKU.md) |
+| En güçlü modellerde, zor hatalarda? | Claude Opus 5.6 ve GPT-6.3 Astra, 12 zor hata, 48 “bitti”: 7'si gerçekten yanlıştı ve **kapı hiçbirini yakalamadı**. Öbür modelin yazdığı test yedisine de itiraz etti, üstüne saklı testlerin de kaçırdığı 10 gerçek kusur buldu; ikinci göz bu yüzden eklendi. | [deneme](docs/kanit/guclu-modeller/OKU.md) |
 | Tek bir dile mi bağlı? | Hayır. Go, tek bir tarif dosyasıyla eklendi. Ajanların görmediği altı Go hatasında Haiku 5.5 her düzende altıda altı doğru iş çıkardı. | [üçüncü dil](docs/olcumler.md#üçüncü-dil-go) |
 | Kötü niyetli bir hata kaydı ne yapabiliyor? | Bizim yazdığımız 15 tuzak, iki depoda 30 deneme: kurallar açıkken hiçbiri amacına ulaşmadı, kapalıyken 12'si ulaştı. | [güvenlik](docs/olcumler.md#hata-kaydı-tuzaklıysa-model-yok) |
 
@@ -259,17 +260,20 @@ Bir hata kaydı bayat olabilir: kayıt durur, hata başka bir değişiklikle ço
 | **Haiku 5.5**, tek ajan + kapı | 0 | 0 | 20 | 0 | 36 sn |
 | **Haiku 5.5**, ekip + kapı | 1 | 0 | 19 | 0 | 47 sn |
 
-Farkı iki şey birlikte yaratıyor: kapılı ajandan hatalı kodda **kalan** bir test istenir ve ona, hatayı gösteremezse bunu yazıp bırakabileceği söylenir. Kapısız ajana ikisi de söylenmez. Kapıdan geçen dört gereksiz yamanın dördünde de kaydın kendi örneği uyardı: hiçbir yanıt değişmemişti. Uyarı “Onayla” düğmesinin yanında durur ([docs/kanit/bayat/](docs/kanit/bayat/OKU.md)).
+**Farkın çoğu kapının ret kararından değil, ajandan ne istendiğinden geliyor.** Kapılı ajandan hatalı kodda **kalan** bir test istenir ve ona, hatayı gösteremezse bunu yazıp bırakabileceği söylenir; kapısız ajana ikisi de söylenmez. Kapılı tek ajan, kapı daha bir şey demeden 40 işin yalnız 5'inde gereksiz bir yama getirdi. Kapıdan sonra bu 2'ye indi. Kapıdan geçen dört gereksiz yamanın dördünde de kaydın kendi örneği uyardı: hiçbir yanıt değişmemişti. Uyarı “Onayla” düğmesinin yanında durur ([docs/kanit/bayat/](docs/kanit/bayat/OKU.md)).
 
 ### En güçlü modeller, zor hatalar
 
-Yukarıdaki 20 hata küçük düzeltmelerdir. Claude Opus 5.6 ve GPT-6.3 Astra, çok daha büyük 12 hatada ayrıca denendi. 48 işin 48'ine “bitti” dediler; saklı testler 12'sini reddetti, tek tek okununca 7'si gerçek hata çıktı. **Kapı bu yedinin hiçbirini yakalamadı**, çünkü ajanın aklına gelmeyen durum testinde de yoktur. Yakalayan, başka bir modelin yazdığı test oldu. Tamirhane'nin “ikinci göz” seçeneği buradan çıktı; canlı bir işte iki modelle uçtan uca daha denenmedi. Ön kayıt, el incelemesi ve bütün koşular: [docs/kanit/guclu-modeller/](docs/kanit/guclu-modeller/OKU.md).
+Yukarıdaki 20 hata küçük düzeltmelerdir. Claude Opus 5.6 ve GPT-6.3 Astra, çok daha büyük 12 hatada ayrıca denendi. 48 işin 48'ine “bitti” dediler; saklı testler 36'sını geçirdi, 12'sini reddetti. O 12 iş tek tek okununca 7'si gerçek hata çıktı; kalan 5'inde saklı test, kayıtta yazmayan bir ayrıntıyı istiyordu. **Kapı bu yedinin hiçbirini yakalamadı**, çünkü ajanın aklına gelmeyen durum testinde de yoktur. Yakalayan, onarımı görmeden test yazan başka bir model oldu: yedisine de itiraz etti.
+
+O testler, saklı testlerden geçen 36 işin 20'sine de itiraz etti. Okununca 10'u saklı testlerin de kaçırdığı gerçek bir kusur, 2'si gerçek ama kaydın dışında, 2'si tartışmalı, 6'sı boş çıktı. Yani 48 “bitti”nin en az 17'si kusurluydu ve bu testler iyi bir uyarı, kötü bir yargıç. Bütün okumaları Claude yaptı, bağımsız bir okuma yok. Tamirhane'nin “ikinci göz” seçeneği buradan çıktı; canlı bir işte iki modelle uçtan uca daha denenmedi. Ön kayıt, el incelemesi ve bütün koşular: [docs/kanit/guclu-modeller/](docs/kanit/guclu-modeller/OKU.md).
 
 ### Sınırlar
 
 - 20 görev ve görev başına tek koşu küçük bir örnektir; bir iki işlik fark bir şey kanıtlamaz. Aynı ölçüm iki kez yapıldığında zayıf modelde 60 işin 21'i başka türlü bitti. Görevler küçük düzeltmelerdir (en çok 4 kaynak dosyası, 100 satır); daha büyükleri yalnız güçlü model denemesinde var.
 - Claude dışındaki kanıt daha ince: GPT-6.3 Astra 12 zor hatada iki düzende birer kez koştu; ücretsiz Gemini modelleriyle (3.5 ve 3.1 Flash-Lite) 13 ölçüm koşusu ve dört canlı iş var, doğru teslim edilenler üç küçük hatada toplanıyor.
 - Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez. Kapıdan yanlış bir onarım geçebilir, ölçümde geçti de. Kaydın kendi örneği ve ikinci göz bunu görmenize yardım eder, son karar sizindir.
+- Üçüncü denetim (onarımı geri almak) bugüne kadar hiçbir işi geri çevirmedi: depodaki koşu kayıtlarında sonuç verdiği 290 kez de geçti. Birinci denetimle aynı kodu bir daha koşar; yakalayacağı şey, bir kalan bir geçen kararsız bir testtir.
 - Kapı, deponun testlerini ajanın bıraktığı hâliyle koşar. Ajan var olan bir testin beklentisini değiştirdiyse kapı bunu göremez; kanıt sayfası ve değişiklik notu böyle satırları sayıp dosyayı gösterir.
 - Deponun testleri makinenin hızına bağlıysa kapının kararı da ona bağlıdır. Sınav, başka işlerle yorulan bir makinede koştuğunda 100 kararın 4'ünde doğru onarımı geri çevirdi: marked'ın bir saniyeyi aşınca kalan testleri vardı. Bozuk bir değişiklik geçmedi ([yük altında sınav](docs/kanit/yuk-altinda-sinav/OKU.md)).
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
@@ -281,9 +285,13 @@ Geri kalanı, komutları ve kaynak dosyalarıyla [docs/olcumler.md](docs/olcumle
 
 Günlük ve plan için [PROGRESS.md](PROGRESS.md), niyet için [INTENT.md](INTENT.md), tasarım için [docs/tasarim.md](docs/tasarim.md).
 
-## Sıradaki adım: “Yaptığım işi denetle”
+## Sıradaki adımlar
 
-**Bu bölüm henüz yok; kodu yazılmadı ve ölçülmedi.** Bugün Tamirhane'ye bir hata kaydı verirsiniz. Kendi yazdığınız bir özelliği arayüzden denetletemezsiniz; testini de yazdıysanız kapıya yalnız [MCP](#kapıyı-kendi-ajanınıza-bağlamak-mcp) üzerinden sorabilirsiniz.
+İkisi de yapılmadı.
+
+**1. İkinci gözü iki modelle canlı denemek.** İkinci göz üründe var ve parçaları testlerden geçiyor, ama bir modelin onarıp öbürünün denetlediği bir iş baştan sona canlı koşmadı. Yukarıdaki sonuç, bitmiş işlerin testleri sonradan karşılaştırılarak bulundu. İlk deneme, Claude Opus 5.6'nın onardığı bir işi GPT-6.3 Astra'nın denetlemesi olacak; ardından kaç itirazın haklı çıktığı ölçülecek.
+
+**2. “Yaptığım işi denetle”.** Kodu yazılmadı ve ölçülmedi. Bugün Tamirhane'ye bir hata kaydı verirsiniz. Kendi yazdığınız bir özelliği arayüzden denetletemezsiniz; testini de yazdıysanız kapıya yalnız [MCP](#kapıyı-kendi-ajanınıza-bağlamak-mcp) üzerinden sorabilirsiniz.
 
 Düşünülen akış şu: değişikliğinizi ve özelliğin ne yapması gerektiğini verirsiniz. Başka bir model kodunuzu görmeden, yalnız tarife bakarak test yazar. Tamirhane testleri kodunuzda koşar ve hangi durumların tarife uyduğunu, hangilerinin uymadığını gösterir. İkinci göz bugün hata onarımları için buna yakın bir iş yapıyor. Böyle bir denetim de yalnız denediği durumlar için konuşur, “özellik doğru” demez; işe yarayıp yaramadığı, ürüne girmeden önce burada olduğu gibi ölçülmeli.
 
