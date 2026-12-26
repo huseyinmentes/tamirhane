@@ -10,6 +10,7 @@ from tamirhane.bench import stale_task
 from tamirhane.cli import main
 from tamirhane.drill import TRAPS, summarize
 from tamirhane.gate import Check, GateReport
+from tamirhane.llm.codex_setup import SetupError
 from tamirhane.orchestrator import Outcome
 from tamirhane.recipe import load_recipe
 from tamirhane.records import packed
@@ -165,6 +166,55 @@ def test_models_lists_builtin_and_own_models(own_models, capsys):
     out = capsys.readouterr().out
     for word in ("gemini-flash-lite", "claude-opus", "Claude Opus 5.6", "dead-end", "Kapalı uç nokta", "http://127.0.0.1:9/v1"):
         assert word in out
+    where = {line.split()[0]: line for line in out.splitlines()}
+    assert "Claude Agent SDK" in where["claude-opus"] and "Codex" in where["gpt-luna"] and "Claude" not in where["gpt-luna"]
+
+
+@pytest.fixture
+def codex(tmp_path, monkeypatch):
+    """A made-up Codex whose sign-in works, unless a file `refuse` stands next to it."""
+    program = tmp_path / "codex"
+    program.write_text(f"#!{sys.executable} -I\n" + """
+import os, sys
+from pathlib import Path
+if (Path(sys.argv[0]).parent / "refuse").exists():
+    sys.exit(1)
+sign_in = Path(os.environ["CODEX_HOME"]) / "auth.json"
+sign_in.write_text("{}") if sys.argv[1] == "login" else sign_in.unlink()
+""")
+    program.chmod(0o755)
+    monkeypatch.setenv("TAMIRHANE_CODEX", str(program))
+    monkeypatch.setenv("TAMIRHANE_HOME", str(tmp_path / "home"))
+    return tmp_path / "home/codex/home/auth.json"
+
+
+def test_codex_login_and_logout(codex, capsys):
+    assert main(["codex-login"]) == 0 and codex.exists()
+    out = capsys.readouterr().out
+    assert "ChatGPT" in out and "kimseyle paylaşmayın" in out and "model-check gpt-luna" in out
+    assert main(["codex-login", "--logout"]) == 0 and not codex.exists()
+    assert "Çıkış" in capsys.readouterr().out
+
+
+def test_codex_login_that_fails_says_where_the_switch_is(codex, tmp_path, capsys):
+    (tmp_path / "refuse").touch()
+    assert main(["codex-login"]) == 1 and not codex.exists()
+    assert "cihaz kodu" in capsys.readouterr().out
+
+
+def test_codex_login_fetches_the_program_first(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("TAMIRHANE_CODEX", raising=False)
+    monkeypatch.setenv("TAMIRHANE_HOME", str(tmp_path / "home"))
+    (tmp_path / "codex.tgz").write_bytes(b"not the package")
+    assert main(["codex-login", "--package", str(tmp_path / "codex.tgz")]) == 2  # a clean error, and no sign-in without the program
+    captured = capsys.readouterr()
+    assert captured.out == "" and "parmak izi" in captured.err
+
+    def no_network(**_):
+        raise SetupError("indirilemedi")
+    monkeypatch.setattr("tamirhane.llm.codex_setup.fetch", no_network)
+    assert main(["codex-login"]) == 2
+    assert "163 MB" in capsys.readouterr().out  # said before the download starts
 
 
 def test_keys_are_tidied_before_any_command_runs(own_models, monkeypatch, capsys):

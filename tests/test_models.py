@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from tamirhane.llm.openai_compat import OpenAICompatRunner
-from tamirhane.models import CLAUDE_KEYS, ModelError, ModelSpec, build_runner, load_models, tidy_keys
+from tamirhane.models import CLAUDE_KEYS, ModelError, ModelSpec, build_runner, load_models, tidy_keys, wants
 
 EXTRA = '''
 [local-qwen]
@@ -30,7 +30,7 @@ def test_builtin_models_cover_an_open_endpoint_and_claude():
     models = load_models()
     assert {"gemini-flash-lite", "gemini-flash", "claude-opus", "claude-haiku"} <= set(models)
     for spec in models.values():
-        assert spec.label and spec.model and spec.runner in ("openai", "claude"), spec.id  # no script among the built-in ones
+        assert spec.label and spec.model and spec.runner in ("openai", "claude", "codex"), spec.id  # no script among the built-in ones
         assert (spec.runner == "openai") == bool(spec.base_url), spec.id
     assert models["gemini-flash-lite"].api_key_env == "GEMINI_API_KEY"
     assert models["claude-opus"].model == "claude-opus-5-6" and models["claude-haiku"].model == "claude-haiku-5-5"
@@ -134,6 +134,45 @@ def test_claude_model_is_run_through_the_agent_sdk(tmp_path):
     path = tmp_path / "models.toml"
     path.write_text('[claude-deep]\nlabel = "Claude, derin"\nrunner = "claude"\nmodel = "claude-opus-5-6"\neffort = "high"\n', encoding="utf-8")
     assert build_runner(load_models(path)["claude-deep"]).effort == "high"
+
+
+@pytest.fixture
+def codex_env(tmp_path):
+    """Codex is there and signed in to."""
+    (tmp_path / "codex").write_text("a program")
+    (tmp_path / "home/codex/home").mkdir(parents=True)
+    (tmp_path / "home/codex/home/auth.json").write_text("{}")
+    return {"TAMIRHANE_HOME": str(tmp_path / "home"), "TAMIRHANE_CODEX": str(tmp_path / "codex"), "PATH": "/bin"}
+
+
+def test_gpt_model_is_run_through_codex(codex_env, tmp_path):
+    models = load_models()
+    assert (models["gpt-luna"].runner, models["gpt-luna"].model, models["gpt-sol"].model) == ("codex", "gpt-6-luna", "gpt-6.2-sol")
+    runner = build_runner(models["gpt-luna"], codex_env)
+    assert (type(runner).__name__, runner.name, runner.model, runner.effort) == ("CodexRunner", "gpt-luna", "gpt-6-luna", None)
+    assert runner.program == [str(tmp_path / "codex")] and runner.home == tmp_path / "home/codex/home" and runner.env is codex_env
+
+
+def test_gpt_model_without_codex_or_without_a_sign_in_says_what_to_do(codex_env, tmp_path):
+    spec = load_models()["gpt-luna"]
+    (tmp_path / "home/codex/home/auth.json").unlink()
+    with pytest.raises(ModelError, match="not signed in.*codex-login"):
+        build_runner(spec, codex_env)
+    (tmp_path / "codex").unlink()
+    with pytest.raises(ModelError, match="Codex.*codex-login"):
+        build_runner(spec, codex_env)
+
+
+def test_what_a_model_wants_before_it_can_work(codex_env, tmp_path):
+    models = load_models()
+    assert wants(models["claude-opus"], {}) == ("key", "CLAUDE_CODE_OAUTH_TOKEN ya da ANTHROPIC_API_KEY")
+    assert wants(models["claude-opus"], {"ANTHROPIC_API_KEY": "k"}) is None
+    assert wants(models["gemini-flash"], {}) == ("key", "GEMINI_API_KEY") and wants(models["gemini-flash"], {"GEMINI_API_KEY": "k"}) is None
+    assert wants(ModelSpec(id="own", label="Own", runner="openai", model="m", base_url="http://x/v1"), {}) is None
+    assert wants(models["gpt-luna"], codex_env) is None
+    (tmp_path / "home/codex/home/auth.json").unlink()
+    assert wants(models["gpt-luna"], codex_env) == ("login", "tamirhane codex-login")
+    assert wants(models["gpt-luna"], {**codex_env, "TAMIRHANE_VOLUME": "tamirhane-data"}) == ("login", "docker compose run --rm tamirhane codex-login")
 
 
 def test_effort_must_be_a_level_the_models_know(tmp_path):

@@ -100,7 +100,8 @@ async function openDialog() {
     return;
   }
   const ready = models.filter((model) => model.ready);
-  const needs = [...new Set(models.filter((model) => !model.ready && model.needs).map((model) => model.needs))];
+  const needs = [...new Set(models.map((model) => model.needs).filter(Boolean))];
+  const login = models.map((model) => model.login).find(Boolean);
 
   const taskSelect = h("select", {id: "nj-task", name: "task"}, recipes.map((recipe) => {
     const own = tasks.filter((task) => task.recipe === recipe.name);
@@ -138,8 +139,9 @@ async function openDialog() {
   };
   sources.addEventListener("change", sync);
 
+  const labelled = (model) => model.ready ? model.label : `${model.label} (${model.login ? "giriş yapılmamış" : "anahtarı yok"})`;
   const modelSelect = h("select", {id: "nj-model"}, models.map((model) =>
-    h("option", {value: model.id, disabled: !model.ready, selected: ready[0] && model.id === ready[0].id}, model.ready ? model.label : `${model.label} (anahtarı yok)`)));
+    h("option", {value: model.id, disabled: !model.ready, selected: ready[0] && model.id === ready[0].id}, labelled(model))));
   const secondSelect = h("select", {id: "nj-second"});
   const listSecond = () => {  // the same model would read the report the same way
     const own = models.find((model) => model.id === modelSelect.value);
@@ -147,7 +149,7 @@ async function openDialog() {
     secondSelect.replaceChildren(h("option", {value: ""}, "Olmasın"), ...models.map((model) => {
       const same = own && model.model === own.model;
       return h("option", {value: model.id, disabled: !model.ready || same, selected: model.id === kept && !same},
-        same ? `${model.label} (işi yapan model)` : model.ready ? model.label : `${model.label} (anahtarı yok)`);
+        same ? `${model.label} (işi yapan model)` : labelled(model));
     }));
   };
   modelSelect.addEventListener("change", listSecond);
@@ -169,9 +171,10 @@ async function openDialog() {
       : "Docker’a ulaşılamıyor. İş açılır ama Docker gelene kadar çalışamaz: ajanlar yalnızca kum havuzunda çalışır."),
     sources, fromSet, own,
     h("label", {class: "field"}, h("span", null, "Model"), modelSelect,
-      ready.length
-        ? (needs.length ? h("small", null, `Öbür modeller için .env dosyasında şunlardan biri gerekli: ${needs.join("; ")}.`) : null)
-        : h("small", {class: "form-error"}, `Hazır model yok. .env dosyasına bir model anahtarı yazıp Tamirhane’yi yeniden başlatın: ${needs.join("; ")}.`)),
+      !needs.length ? null : ready.length
+        ? h("small", null, `Öbür modeller için .env dosyasında şunlardan biri gerekli: ${needs.join("; ")}.`)
+        : h("small", {class: "form-error"}, `Hazır model yok. .env dosyasına bir model anahtarı yazıp Tamirhane’yi yeniden başlatın: ${needs.join("; ")}.`),
+      login ? h("small", null, "GPT modelleri ChatGPT planınızla çalışır. Bir kez giriş yapmanız yeter; terminalde: ", h("code", null, login)) : null),
     mode,
     h("label", {class: "field"}, h("span", null, "İkinci göz"), secondSelect,
       h("small", null, "Başka bir model aynı hatayı onarımı görmeden yakalar; testi, teslim edilecek onarıma karşı koşulur. İtiraz ederse onay ekranında uyarı görürsünüz, iş durmaz. İkinci bir iş kadar süre ve token ister.")),

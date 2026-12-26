@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from tamirhane.llm.base import Runner
-from tamirhane.models import CLAUDE_KEYS, ModelSpec, build_runner, load_models
+from tamirhane.models import ModelSpec, build_runner, load_models, wants
 from tamirhane.orchestrator import MODES, Orchestrator
 from tamirhane.recipe import RecipeError
 from tamirhane.records import ARCHIVE, unpack
@@ -230,11 +230,9 @@ def create_app(*, rt: Runtime, store: Store, data: Path, models: Mapping[str, Mo
     def model_list() -> list[dict]:
         listed = []
         for spec in models.values():
-            if spec.runner == "claude":
-                needs, ready = " ya da ".join(CLAUDE_KEYS), any(os.environ.get(key) for key in CLAUDE_KEYS)
-            else:
-                needs, ready = spec.api_key_env or None, not spec.api_key_env or bool(os.environ.get(spec.api_key_env))
-            listed.append({"id": spec.id, "label": spec.label, "runner": spec.runner, "model": spec.model, "needs": needs, "ready": ready})
+            missing = dict([wanted]) if (wanted := wants(spec)) else {}
+            listed.append({"id": spec.id, "label": spec.label, "runner": spec.runner, "model": spec.model, "ready": not missing,
+                           "needs": missing.get("key"), "login": missing.get("login")})
         return listed
 
     @app.get("/api/jobs")

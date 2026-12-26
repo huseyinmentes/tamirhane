@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from tamirhane.config import load_settings
-from tamirhane.models import load_models
+from tamirhane.models import CLAUDE_KEYS, load_models
 from tamirhane.runtime import build_runtime
 from tamirhane.store import Store
 from tamirhane.web.app import create_app
@@ -134,6 +134,32 @@ def test_code_in_a_title_is_shown_as_code(base):
                                                        "Perde arkası: Fix non-ASCII digit handling in parse_day() (#1595) · Tamirhane")
     choices = every(visit(base, "#/", "Yeni iş aç")["dialog"], "option")  # no element can stand in one of these
     assert "Fix non-ASCII digit handling in parse_day() (#1595)" in map(words, choices) and not any("`" in words(choice) for choice in choices)
+
+
+def test_the_dialog_says_what_each_model_still_wants(base, tmp_path, monkeypatch):
+    for name in (*CLAUDE_KEYS, "GEMINI_API_KEY", "TAMIRHANE_CODEX"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("TAMIRHANE_HOME", str(tmp_path))
+
+    def dialog():
+        seen = visit(base, "#/", "Yeni iş aç")["dialog"]
+        return [words(option) for option in every(seen, "option")], words(seen)
+
+    options, text = dialog()
+    assert "Claude Opus 5.6 (anahtarı yok)" in options and "GPT-6 Luna (giriş yapılmamış)" in options
+    assert "Hazır model yok" in text and "GEMINI_API_KEY" in text and "tamirhane codex-login" in text
+
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    options, text = dialog()
+    assert "Gemini 3.8 Flash" in options and "GPT-6 Luna (giriş yapılmamış)" in options
+    assert "Hazır model yok" not in text and "GEMINI_API_KEY" not in text and "CLAUDE_CODE_OAUTH_TOKEN" in text and "tamirhane codex-login" in text
+
+    (tmp_path / "codex/home").mkdir(parents=True)
+    (tmp_path / "codex/home/auth.json").write_text("{}")
+    (tmp_path / "codex/program").write_text("codex")
+    monkeypatch.setenv("TAMIRHANE_CODEX", str(tmp_path / "codex/program"))
+    options, text = dialog()  # a sign-in made in a terminal is seen without a restart
+    assert "GPT-6 Luna" in options and "codex-login" not in text
 
 
 def test_an_example_of_whole_programs_is_told_as_programs_and_a_long_one_is_folded(tmp_path):

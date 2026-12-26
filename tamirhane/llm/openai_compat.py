@@ -16,7 +16,7 @@ from collections.abc import Callable
 
 import httpx
 
-from tamirhane.llm.base import OnEvent, SessionResult, Usage, handed_in, reminder
+from tamirhane.llm.base import HANDED_IN, OnEvent, SessionResult, Usage, handed_in, reminder
 from tamirhane.roles import RoleSpec
 from tamirhane.tools import ToolBox
 
@@ -162,7 +162,7 @@ class OpenAICompatSession:
 
     def _run(self, call: dict) -> str:
         if self.toolbox.submission is not None:
-            return "not run: you had already handed in your work in this turn"
+            return HANDED_IN
         function = call.get("function") or {}
         name, raw = str(function.get("name", "")), function.get("arguments")
         try:
