@@ -461,7 +461,7 @@ def test_every_script_and_font_the_page_asks_for_is_served(site):
         elif name.endswith(".css"):
             wanted += [folder + found for found in re.findall(r'url\("([\w./-]+)"\)', answer.text)]
     assert {"board.js", "job.js", "backstage.js", "karne.js", "diff.js", "util.js", "labels.js"} <= seen
-    assert sum(name.endswith(".woff2") for name in seen) == 4
+    assert sum(name.endswith(".woff2") for name in seen) == 6
 
 
 def test_page_never_builds_markup_from_text():

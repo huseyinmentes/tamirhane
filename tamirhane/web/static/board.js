@@ -1,12 +1,7 @@
-// The board: every job on the same line of seven stations.
+// The board: every job on the same line of seven stations, sorted by what it needs.
 
-import {ACTIVE, CHECK, CHECK_IDS, CHECK_STATUS, MODE, STATION_NAME, STATIONS, forShow, stateText} from "./labels.js";
-import {api, clip, count, duration, h, inline, s, tokens} from "./util.js";
-
-const CROSS = () => s("svg", {viewBox: "0 0 22 22", "aria-hidden": "true"},
-  s("path", {d: "M6.5 6.5l9 9M15.5 6.5l-9 9", stroke: "#fff", "stroke-width": "2.6", "stroke-linecap": "square", fill: "none"}));
-const TICK = () => s("svg", {viewBox: "0 0 22 22", "aria-hidden": "true"},
-  s("path", {d: "M5.5 11.5l3.8 3.8 7.4-8", stroke: "#fff", "stroke-width": "2.6", "stroke-linecap": "square", fill: "none"}));
+import {ACTIVE, CHECK, CHECK_STATUS, MODE, STATION_NAME, STATIONS, forShow, stateText} from "./labels.js";
+import {api, clip, count, duration, h, inline, tokens} from "./util.js";
 
 export function strip(checks) {
   const passed = checks.filter((c) => c.status === "pass").length;
@@ -23,26 +18,22 @@ export function modelName(row, models) {
 // One small fact about a job, such as its repository or its model.
 export const fact = (...what) => h("span", {class: "fact"}, what);
 
-function stops(row) {
-  const approved = row.state === "approved";
+const CHECK_CELLS = (row) => row.checks.map((c) => h("i", {class: c.status, title: `${CHECK[c.id].name}: ${CHECK_STATUS[c.status]}`}));
+
+// The way a job has come: the seven stations as one bar. The gate's part of it is cut into its five checks.
+function rail(row) {
   const at = row.path.findIndex((step) => step.status === "current" || step.status === "stuck");
-  const reached = at === -1 ? row.path.length - 1 : at;
-  // The gate counts the fixes it has judged; while the coder is at it again, the fix in the making is one more.
-  const attempt = row.rounds.gate + (row.state === "fixing" || row.state === "gating" ? 1 : 0);
-  return row.path.map((step, index) => {
-    const last = index === row.path.length - 1;
-    const classes = ["stop", index === 0 && "first", last && "last", index <= reached && "in", index < reached && "out"];
-    let mark = h("span", {class: `mark ${step.status}`});
-    if (step.status === "stuck") mark = h("span", {class: "mark stuck"}, CROSS());
-    else if (approved && last) mark = h("span", {class: "mark approved"}, TICK());
-    else if (step.status === "current" && last && forShow(row)) mark = h("span", {class: "mark done"});  // nobody's decision is waited for
-    else if (step.status === "current" && ACTIVE.includes(row.state)) mark = h("span", {class: "mark current working"});
-    let under = null;
-    if (step.station === "gating" && row.mode !== "solo" && row.checks.some((c) => c.status !== "none")) under = strip(row.checks);
-    else if (step.station === "fixing" && attempt > 1) under = h("span", {class: "round"}, `${attempt}. deneme`);
-    else if (step.station === "reviewing" && row.rounds.review > 1) under = h("span", {class: "round"}, `${row.rounds.review}. tur`);
-    return h("span", {class: classes.filter(Boolean).join(" "), role: "cell"}, mark, under);
+  const parts = row.path.map((step, index) => {
+    const gate = step.station === "gating" && row.mode !== "solo";
+    let status = step.status;
+    if (status === "current" && ACTIVE.includes(row.state)) status = "working";
+    if (index === row.path.length - 1 && (row.state === "approved" || (status === "current" && forShow(row)))) status = "done";  // decided, or nobody's to decide
+    return h("span", {class: `part ${gate ? "gate" : ""} ${status}`, title: STATION_NAME[step.station]}, gate ? CHECK_CELLS(row) : null);
   });
+  const passed = row.checks.filter((c) => c.status === "pass").length;
+  const place = at === -1 ? "hattın sonunda" : `${STATION_NAME[row.path[at].station]} durağında`;
+  return h("span", {class: "rail", role: "img",
+    "aria-label": `Yeri: ${place}.${row.mode === "solo" ? " Kanıt kapısı yok." : ` Kapının beş denetiminden ${passed} tanesi geçti.`}`}, parts);
 }
 
 // Where a job's pages lead back to: a run of a measurement was opened from the report card.
@@ -57,54 +48,71 @@ export function tone(job) {
 }
 
 function says(row) {
-  const state = h("span", {class: "state"}, stateText(row));
-  if (row.state === "stuck") return [state, row.detail ? h("span", {class: "said", title: row.detail}, clip(row.detail, 150)) : null];
-  if (row.state === "awaiting_approval" && row.mode === "solo") return [state, h("span", {class: "said"}, "Kanıt yok: tek ajanın sözü.")];
-  return [state];
+  // The gate counts the fixes it has judged; while the coder is at it again, the fix in the making is one more.
+  const attempt = row.rounds.gate + (row.state === "fixing" || row.state === "gating" ? 1 : 0);
+  const again = !ACTIVE.includes(row.state) ? "" : row.state === "reviewing"
+    ? (row.rounds.review > 1 ? `, ${row.rounds.review}. tur` : "") : attempt > 1 && row.state !== "planning" ? `, ${attempt}. deneme` : "";
+  const said = row.state === "stuck" ? row.detail : row.state === "awaiting_approval" && row.mode === "solo" ? "Kanıt yok: tek ajanın sözü." : "";
+  return h("span", {class: "job-says"}, h("b", {class: "state"}, stateText(row), again), said ? h("span", {class: "said", title: said}, clip(said, 150)) : null);
 }
 
 function cost(row, now) {
   const running = ACTIVE.includes(row.state);
   const seconds = row.seconds ?? (row.started ? ((running ? now : row.ended || row.updated) - row.started) : null);
   const spent = row.usage.input_tokens + row.usage.output_tokens;
-  return h("span", {class: "job-cost", role: "cell"},
+  return h("span", {class: "job-cost"},
     h("b", null, seconds == null ? "" : duration(seconds)),
-    spent ? `${tokens(spent)} token` : "");
+    spent ? h("span", null, `${tokens(spent)} token`) : "");
 }
 
 function jobRow(row, models, now) {
   const shown = row.bench ? ["ölçüm", "Bir ölçüm koşusu"] : row.recorded ? ["kayıt", "Daha önce koşmuş bir işin kaydı"] : null;
-  return h("a", {class: `job ${tone(row)}`.trim(), href: `#/is/${row.id}`, role: "row"},
-    h("span", {class: "job-what", role: "cell"},
+  return h("a", {class: `job ${tone(row)}`.trim(), href: `#/is/${row.id}`},
+    h("span", {class: "job-what"},
       h("span", {class: "job-title"}, inline(row.title)),
       h("span", {class: "facts"}, fact(row.recipe), fact(modelName(row, models)), fact(MODE[row.mode] || row.mode),
-        shown ? h("span", {class: "fact recorded", title: shown[1]}, shown[0]) : null),
-      h("span", {class: "job-says"}, says(row)),
-      h("span", {class: "job-narrow"}, row.mode !== "solo" && row.checks.some((c) => c.status !== "none") ? strip(row.checks) : null)),
-    stops(row), cost(row, now));
+        shown ? h("span", {class: "fact", title: shown[1]}, shown[0]) : null)),
+    h("span", {class: "job-way"}, rail(row), says(row)), cost(row, now));
 }
 
+// The board is read from what needs somebody down to what is over.
+const SHELVES = [
+  ["yours", "Kararınızı bekleyenler", (job) => job.state === "awaiting_approval" && !forShow(job)],
+  ["running", "Çalışanlar", (job) => ACTIVE.includes(job.state) || job.state === "queued"],
+  ["done", "Kapıdan geçenler", (job) => job.mode !== "solo" && (job.state === "approved" || job.state === "awaiting_approval")],
+  ["unproven", "Kanıtsız bitenler", (job) => job.state === "approved" || job.state === "awaiting_approval"],
+  ["stuck", "Takılanlar", () => true],
+];
+
 export async function boardPage(main, ctx) {
-  const list = h("div", {class: "line-board", role: "table", "aria-label": "İşler"});
-  const turn = h("div");
+  const turn = h("div", {class: "turn"});
   const trouble = h("div");
+  const list = h("div", {class: "shelves"});
   const elsewhere = h("div");
   main.replaceChildren(
-    h("div", {class: "board-head"},
+    h("header", {class: "wall board-head"},
       h("div", null,
         h("h1", null, "İş panosu"),
-        h("p", {class: "lede"}, "Her iş aynı hattan, aynı sırayla geçer. Kanıt kapısından geçemeyen iş önünüze “bitti” diye gelmez."))),
-    turn, trouble, list, elsewhere);
+        h("p", {class: "lede"}, "Her iş aynı hattan, aynı sırayla geçer. Kanıt kapısından geçemeyen iş önünüze “bitti” diye gelmez.")),
+      turn),
+    trouble, list, elsewhere);
   api("/api/health").then(({jobs}) => {
     if (jobs.measured) elsewhere.replaceChildren(h("p", {class: "elsewhere"}, `Bu bilgisayarda biten ${count(jobs.measured)} ölçüm koşusu burada durmaz; `,
       h("a", {href: "#/karne"}, "Karnede"), " sonuçlarıyla birlikte görünür."));
   }).catch(() => {});  // the board itself says when the server is gone
 
   const rows = new Map();  // job id -> [signature, element]
-  const head = h("div", {class: "stations", role: "row"},
-    h("span", {role: "columnheader"}, "İş"),
-    STATIONS.map((station) => h("span", {role: "columnheader", class: station === "gating" ? "gate-name" : null}, STATION_NAME[station])),
-    h("span", {role: "columnheader"}, "Süre ve harcama"));
+  const shelves = new Map(SHELVES.map(([id, name]) => {
+    const size = h("span", {class: "size"});
+    const jobs = h("ul");
+    return [id, {size, jobs, section: h("section", {class: `shelf ${id}`, "aria-label": name}, h("h2", null, name, " ", size), jobs)}];
+  }));
+  const head = h("div", {class: "stations", "aria-hidden": "true"}, h("span"),
+    h("span", {class: "rail"}, STATIONS.map((station) => h("span", {class: station === "gating" ? "gate" : null}, STATION_NAME[station]))), h("span"));
+
+  const settle = (box, wanted) => {
+    if (box.children.length !== wanted.length || wanted.some((element, index) => box.children[index] !== element)) box.replaceChildren(...wanted);
+  };
 
   async function refresh() {
     let jobs;
@@ -116,10 +124,10 @@ export async function boardPage(main, ctx) {
       return 4000;
     }
     const now = Date.now() / 1000;
-    const waiting = jobs.filter((job) => job.state === "awaiting_approval" && !job.recorded);
+    const waiting = jobs.filter((job) => job.state === "awaiting_approval" && !forShow(job));
     turn.replaceChildren(waiting.length
-      ? h("p", {class: "your-turn"}, `Onayınızı bekleyen ${count(waiting.length)} iş var.`,
-          h("a", {class: "button", href: `#/is/${waiting[0].id}`}, waiting.length === 1 ? "Kanıtına bakın" : "İlkinin kanıtına bakın"))
+      ? h("div", {class: "tag"}, h("p", {class: "tag-title"}, `${count(waiting.length)} iş kararınızı bekliyor`), h("p", null, inline(waiting[0].title)),
+          h("a", {class: "button primary", href: `#/is/${waiting[0].id}`}, waiting.length === 1 ? "Kanıtına bakın" : "İlkinin kanıtına bakın"))
       : "");
     if (!jobs.length) {
       list.replaceChildren(h("div", {class: "empty"},
@@ -128,19 +136,20 @@ export async function boardPage(main, ctx) {
       rows.clear();
       return 5000;
     }
-    const wanted = jobs.map((job) => {
-      const active = ACTIVE.includes(job.state);
-      const signature = JSON.stringify(job) + (active ? Math.floor(now) : "") + ctx.models.size;
+    const filled = new Map(SHELVES.map(([id]) => [id, []]));
+    for (const job of jobs) {
+      const signature = JSON.stringify(job) + (ACTIVE.includes(job.state) ? Math.floor(now) : "") + ctx.models.size;
       const kept = rows.get(job.id);
-      const element = kept && kept[0] === signature ? kept[1] : jobRow(job, ctx.models, now);
+      const element = kept && kept[0] === signature ? kept[1] : h("li", null, jobRow(job, ctx.models, now));
       rows.set(job.id, [signature, element]);
-      return element;
-    });
-    for (const id of [...rows.keys()]) if (!jobs.some((job) => job.id === id)) rows.delete(id);
-    const current = [...list.children];
-    if (current[0] !== head || current.length !== wanted.length + 1 || wanted.some((element, index) => current[index + 1] !== element)) {
-      list.replaceChildren(head, ...wanted);
+      filled.get(SHELVES.find(([, , holds]) => holds(job))[0]).push(element);
     }
+    for (const id of [...rows.keys()]) if (!jobs.some((job) => job.id === id)) rows.delete(id);
+    for (const [id, own] of filled) {
+      settle(shelves.get(id).jobs, own);
+      shelves.get(id).size.textContent = count(own.length);
+    }
+    settle(list, [head, ...SHELVES.filter(([id]) => filled.get(id).length).map(([id]) => shelves.get(id).section)]);
     return jobs.some((job) => ACTIVE.includes(job.state) || job.state === "queued") ? 1000 : 6000;
   }
 

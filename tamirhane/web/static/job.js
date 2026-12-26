@@ -25,11 +25,8 @@ function found(check) {
 function checkList(checks) {
   return h("ol", {class: "checks"}, checks.map((check) =>
     h("li", {class: `check ${check.status}`},
-      h("span", {class: "lamp", "aria-hidden": "true"}),
-      h("h3", null, CHECK[check.id].name),
-      h("div", {class: "result"}, CHECK_STATUS[check.status]),
-      h("p", null, CHECK[check.id].means),
-      found(check))));
+      h("div", {class: "plate"}, h("h3", null, CHECK[check.id].name), h("p", {class: "result"}, CHECK_STATUS[check.status])),
+      h("div", {class: "seen"}, h("p", null, CHECK[check.id].means), found(check)))));
 }
 
 function logOf(check) {
@@ -61,7 +58,7 @@ function proof(page) {
   else if (last && last.verdict === "pass") line = "Beş denetimin beşi de geçti. Kapı bir model değil, düz koddur: testleri kendisi koşar.";
   else if (last) line = `Kapı bu değişikliği geri çevirdi: beş denetimin ${count(passed)} tanesi geçti.`;
   else if (passed) line = over ? "Test hatayı yakalıyor, ama kapıya bir onarım gelmedi." : "Test hatayı yakalıyor. Öbür denetimler onarım gelince koşulacak.";
-  return h("section", {class: "proof", "aria-labelledby": "proof-title"},
+  return h("section", {class: "proof gate", "aria-labelledby": "proof-title"},
     h("div", {class: "proof-head"}, h("h2", {id: "proof-title"}, "Kanıt kapısı"), h("p", null, line)),
     checkList(checks));
 }
@@ -210,7 +207,7 @@ function story(page) {
         h("h3", null, `${page.reviews.length > 1 ? `${review.round}. tur: ` : ""}${REVIEW[review.verdict] || review.verdict}`),
         h("div", {class: "said"}, prose(review.reasons))))));
   }
-  return h("div", {class: "story"}, parts);
+  return parts;
 }
 
 const SPENT = {setup: "Deponun çalışma kopyası", model: "Modelin yanıtı", runs: "Ajanların testleri ve komutları", gate: "Kanıt kapısı", example: "Kaydın kendi örneği"};
@@ -272,7 +269,7 @@ function decide(page, reload) {
     const words = !touched(page) ? "Onaylanacak bir değişiklik yok. Ajan haklıysa, örneğin hata çoktan onarılmışsa, yapacak bir şey kalmamıştır; işi geri göndererek kapatın."
       : job.mode === "solo" ? "Bu değişikliğin arkasında kanıt yok. Onaylamadan önce kendiniz sınayın."
       : "Kanıta ve değişikliğe bakın. Siz onaylamadan yama dışarı verilmez.";
-    return h("section", {class: "decide yours"}, h("h2", null, "Karar sizin"),
+    return h("section", {class: "decide tag"}, h("h2", {class: "tag-title"}, "Karar sizin"),
       h("p", null, words),
       job.mode === "solo+gate" ? h("p", null, "Testi de onarımı da aynı ajan yazdı, gözden geçiren olmadı. Testin hata kaydında anlatılanı sınadığına siz bakın.") : null,
       signed(page, "broke") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "broke"))} ${examplePart(page.example)} artık hata veriyor. Önce o bölüme bakın.`) : null,
@@ -280,7 +277,7 @@ function decide(page, reload) {
       signed(page, "missed") ? h("p", {class: "warning"}, `Kaydın kendi örneğinde ${count(signed(page, "missed"))} ${examplePart(page.example)} hâlâ eski yanıtı veriyor. Önce o bölüme bakın.`) : null,
       note,
       h("div", {class: "actions"},
-        touched(page) ? h("button", {type: "button", class: "button go", onclick: (event) => act("approve", event.currentTarget)}, "Onayla") : null,
+        touched(page) ? h("button", {type: "button", class: "button primary", onclick: (event) => act("approve", event.currentTarget)}, "Onayla") : null,
         h("button", {type: "button", class: "button", onclick: (event) => act("return", event.currentTarget)}, "Geri gönder")),
       error);
   }
@@ -321,17 +318,15 @@ function render(main, page, ctx, reload) {
   const job = page.job;
   ctx.at(job);
   main.replaceChildren(h("article", {class: "job-page"},
-    h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("span", null, job.id)),
-    h("header", null,
+    h("header", {class: "wall"},
+      h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("span", null, job.id)),
       h("h1", null, inline(job.title)),
       h("p", {class: "facts"}, fact(job.recipe), fact("taban ", h("span", {class: "mono"}, page.base_commit.slice(0, 10))),
         fact(modelName(job, ctx.models)), fact(MODE[job.mode] || job.mode),
         job.task_id ? fact("görev ", h("span", {class: "mono"}, job.task_id)) : null),
       h("div", {class: `verdict ${tone(job)}`.trim()}, h("span", {class: "state"}, stateText(job)), h("p", {class: "why"}, why(page)))),
-    hidden(page),
-    proof(page),
-    example(page),
-    h("div", {class: "cols"}, story(page),
+    job.mode === "solo" ? null : proof(page),
+    h("div", {class: "cols"}, h("div", {class: "story"}, job.mode === "solo" ? proof(page) : null, hidden(page), example(page), story(page)),
       h("aside", {class: "desk", "aria-label": "Karar ve harcama"}, decide(page, reload), spend(page),
         h("section", null, h("h2", null, "Perde arkası"),
           h("p", null, "Her rolün gördüğü, çağırdığı her araç ve kuralların durdurduğu her adım."),

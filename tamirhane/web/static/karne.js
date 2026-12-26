@@ -203,8 +203,8 @@ export async function karnePage(main, ctx) {
   }
   const stale = board.runs.filter((one) => one.summary.stale), ordinary = board.runs.filter((one) => !one.summary.stale);
   main.replaceChildren(h("article", {class: "karne"},
-    h("h1", null, "Karne"),
-    h("p", {class: "lede"}, "Tamirhane’nin kendi ölçümleri. Rakamlar depodaki sonuç dosyalarından okunur; her biri README’deki komutla yeniden üretilebilir."),
+    h("header", {class: "wall"}, h("h1", null, "Karne"),
+      h("p", {class: "lede"}, "Tamirhane’nin kendi ölçümleri. Rakamlar depodaki sonuç dosyalarından okunur; her biri README’deki komutla yeniden üretilebilir.")),
     exam(board.exam, board.cases || []),
     h("section", {"aria-labelledby": "runs-title"},
       h("h2", {id: "runs-title"}, "“Bitti” doğruluğu"),

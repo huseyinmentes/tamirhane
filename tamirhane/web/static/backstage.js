@@ -215,7 +215,7 @@ export async function backstagePage(main, ctx, jobId) {
       refused.length
         ? h("ul", {class: "hooks"}, refused.map((hook) => h("li", null,
             h("b", null, `${ROLE[hook.role] || hook.role}: `, h("span", {class: "mono"}, hook.tool)),
-            `${stopwatch(hook.at)} · modele dönen yanıt: `, h("span", {class: "mono"}, hook.reason))))
+            `${stopwatch(hook.at)}, modele dönen yanıt: `, h("span", {class: "mono"}, hook.reason))))
         : h("p", {class: "small"}, "Her araç çağrısı çalışmadan önce rolün kurallarından geçer. Bu işte durdurulan çağrı olmadı."));
     const roles = [...stream.usage.entries()];
     const total = roles.reduce((sum, [, usage]) => ({requests: sum.requests + usage.requests, tokens: sum.tokens + usage.input_tokens + usage.output_tokens}), {requests: 0, tokens: 0});
@@ -229,10 +229,11 @@ export async function backstagePage(main, ctx, jobId) {
   }
 
   main.replaceChildren(h("article", {class: "backstage"},
-    h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("a", {href: `#/is/${job.id}`}, inline(job.title)), h("span", null, "Perde arkası")),
-    h("h1", null, "Perde arkası"),
-    h("p", {class: "lede"}, "Rollerin gördüğü bağlam, çağırdıkları her araç, kuralların durdurduğu her adım ve kapının her kararı; oluş sırasıyla."),
-    h("div", {class: "tools", role: "group", "aria-label": "Akışı süz"}, chips, h("span", {class: "gap"}), status, replayButton),
+    h("header", {class: "wall"},
+      h("nav", {class: "crumbs", "aria-label": "Konum"}, origin(job), h("a", {href: `#/is/${job.id}`}, inline(job.title)), h("span", null, "Perde arkası")),
+      h("h1", null, "Perde arkası"),
+      h("p", {class: "lede"}, "Rollerin gördüğü bağlam, çağırdıkları her araç, kuralların durdurduğu her adım ve kapının her kararı; oluş sırasıyla."),
+      h("div", {class: "tools", role: "group", "aria-label": "Akışı süz"}, chips, h("span", {class: "gap"}), status, replayButton)),
     h("div", {class: "cols"},
       h("div", null, list),
       h("aside", {class: "desk", "aria-label": "Kurallar ve harcama"},
