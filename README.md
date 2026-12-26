@@ -2,6 +2,12 @@
 
 Kod yazan ajanın “bitti” sözünü sınayan bir **kanıt kapısı** ve o kapıya bağlı çalışan bir onarım tezgâhı.
 
+**Neden kullanasınız?** Güçlü bir model hatayı çoğu zaman zaten doğru onarır; Tamirhane onu daha akıllı yapmaz. Size şunları verir:
+
+- **Hatayı yakalayan bir test.** Her onarım, hata geri dönerse kalacak bir testle gelir ve test deponuzda kalır. Claude Haiku 5.5 kapısız çalışınca 20 doğru işinin 8'inde böyle bir test yoktu.
+- **Olmayan hataya daha az yama.** Eskimiş bir hata kaydında kapısız ajan 40 işin 14'ünde gereksiz yama yazdı, kapılı düzenler 80 işin 4'ünde.
+- **Ekipte tek ölçü.** Kodu hangi model yazarsa yazsın aynı denetimleri düz kod koşar; inceleyen kişi ajanın sözünü değil, denetimlerin çıktısını okur.
+
 Bir ajan “hatayı düzelttim, testler geçiyor” dediğinde elinizde çoğu zaman kanıt olmaz: testler geçiyor görünür, ama aralarında hatayı gerçekten yakalayan bir test var mı, kimse bakmaz. Tamirhane'ye bir hata kaydı verirsiniz; bir ajan testini ve onarımını yazar. İş önünüze gelmeden önce, model olmayan kapı beş şeyi kendisi koşar:
 
 1. Hatayı yeniden üreten test, onarılmamış kodda **kalıyor**.
@@ -265,6 +271,7 @@ Yukarıdaki 20 hata küçük düzeltmelerdir. Claude Opus 5.6 ve GPT-6.3 Astra, 
 - Claude dışındaki kanıt daha ince: GPT-6.3 Astra 12 zor hatada iki düzende birer kez koştu; ücretsiz Gemini modelleriyle (3.5 ve 3.1 Flash-Lite) 13 ölçüm koşusu ve dört canlı iş var, doğru teslim edilenler üç küçük hatada toplanıyor.
 - Kapı, testin hata kaydıyla aynı şeyi söylediğini ölçmez. Kapıdan yanlış bir onarım geçebilir, ölçümde geçti de. Kaydın kendi örneği ve ikinci göz bunu görmenize yardım eder, son karar sizindir.
 - Kapı, deponun testlerini ajanın bıraktığı hâliyle koşar. Ajan var olan bir testin beklentisini değiştirdiyse kapı bunu göremez; kanıt sayfası ve değişiklik notu böyle satırları sayıp dosyayı gösterir.
+- Deponun testleri makinenin hızına bağlıysa kapının kararı da ona bağlıdır. Sınav, başka işlerle yorulan bir makinede koştuğunda 100 kararın 4'ünde doğru onarımı geri çevirdi: marked'ın bir saniyeyi aşınca kalan testleri vardı. Bozuk bir değişiklik geçmedi ([yük altında sınav](docs/kanit/yuk-altinda-sinav/OKU.md)).
 - Görev metinlerini, GitHub'daki hata kayıtlarına erişilemediği için, düzeltme ve testlerinden yola çıkarak Claude yazdı. Gerçek kayıtlardan daha derli toplu olabilirler.
 - Sınavdaki bozuk durumları ve güvenlik denemesinin tuzaklarını da biz kurduk. Bu kalıpların durdurulduğunu gösterirler, akla gelmeyen bir kalıbın durdurulacağını göstermezler.
 - Otomatik testi olmayan bir depoda işe yaramaz; testi az olan bir depoda ise yalnız düzeltilen hata kanıtlanır, gerisi için söz zayıflar ([ne gerekiyor](#kendi-deponuz)).
@@ -273,6 +280,12 @@ Yukarıdaki 20 hata küçük düzeltmelerdir. Claude Opus 5.6 ve GPT-6.3 Astra, 
 Geri kalanı, komutları ve kaynak dosyalarıyla [docs/olcumler.md](docs/olcumler.md) içinde: kapının sınavı, Go denemesi, güvenlik denemesi, kaydın kendi örneği, ölçümün değiştirdikleri ve sınırların tamamı.
 
 Günlük ve plan için [PROGRESS.md](PROGRESS.md), niyet için [INTENT.md](INTENT.md), tasarım için [docs/tasarim.md](docs/tasarim.md).
+
+## Sıradaki adım: “Yaptığım işi denetle”
+
+**Bu bölüm henüz yok; kodu yazılmadı ve ölçülmedi.** Bugün Tamirhane'ye bir hata kaydı verirsiniz. Kendi yazdığınız bir özelliği arayüzden denetletemezsiniz; testini de yazdıysanız kapıya yalnız [MCP](#kapıyı-kendi-ajanınıza-bağlamak-mcp) üzerinden sorabilirsiniz.
+
+Düşünülen akış şu: değişikliğinizi ve özelliğin ne yapması gerektiğini verirsiniz. Başka bir model kodunuzu görmeden, yalnız tarife bakarak test yazar. Tamirhane testleri kodunuzda koşar ve hangi durumların tarife uyduğunu, hangilerinin uymadığını gösterir. İkinci göz bugün hata onarımları için buna yakın bir iş yapıyor. Böyle bir denetim de yalnız denediği durumlar için konuşur, “özellik doğru” demez; işe yarayıp yaramadığı, ürüne girmeden önce burada olduğu gibi ölçülmeli.
 
 ## Lisans
 

@@ -127,6 +127,8 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **Yeni görünüm.** Proje sahibi ilk arayüzü eski bulmuştu; iş panosu, kanıt sayfası, perde arkası ve karne yeniden tasarlandı.
 - **Dışarıdan iki değerlendirme.** Proje sahibi projeyi iki başka yapay zekâya da okuttu, itirazlar kod ve kayıtlarla tek tek karşılaştırıldı. Kabul edilenler: README kapıyla başlar, ekiple değil; varsayılan kapılı tek ajandır; üçüncü denetim için “testin onarımı sınadığını kanıtlar” denmez, “ilk kalışı rastlantı değildi” denir; belgelerdeki tablolar sonuç dosyalarıyla testte karşılaştırılır; koşu klasörlerine künye, depoya lisans eklendi.
 - **Denemede görülen üç kusur giderildi.** Kayıtlarda `/data` gizlenirken `dialects/databricks.py` gibi yollar da bozuluyordu. Büyük depolarda git'in arka plan temizliği işi yarıda bırakıyordu. Ajan var olan bir testin beklentisini değiştirince hiçbir yerde yazmıyordu; artık karar kutusu ve değişiklik notu söylüyor.
+- **“Bir yazılımcı ya da ekip bunu neden kullansın?”** Proje sahibi videoyu izleyince bunu sordu. README artık bu sorunun yanıtıyla açılıyor: test, gereksiz yama ve ekipte tek ölçü; doğruluk artışı vaat edilmiyor.
+- **Sıradaki adım seçildi, yapılmadı.** Proje sahibi kendi yazdığı bir özelliği de denetletmek istedi. Karar: teslime yetiştirilmeyecek, README'de “Yaptığım işi denetle” adıyla, henüz olmadığı ve ölçülmediği açık yazılarak duracak.
 
 ### Canlı işler (25 Aralık, ekip)
 
