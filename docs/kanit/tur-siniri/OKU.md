@@ -13,7 +13,7 @@ Sınır yüzünden biten bir iş ne kadar uzaktaydı? Modeli yeniden koşturmada
 | `1166e75f59` | `marked-63c34b08` | ekip | test yazarı (40) | henüz yok | **doğru** |
 | `e14ef253c2` | `loguru-cfa245dc` | ekip | test yazarı (40) | henüz yok | yanlış çıktı bekliyor |
 | `fda2343799` | `loguru-a3cdbeb0` | ekip | test yazarı (40) | henüz yok | yanlış çıktı bekliyor |
-| `d9537480bb` | `marked-a38c6c38` | ekip | kodlayıcı (60) | **doğru** | yanlış çıktı bekliyor |
+| `d9537480bb` | `marked-a38c6c38` | ekip | kodlayıcı (60) | doğru değil \* | yanlış çıktı bekliyor |
 | `7d56f42a2d` | `loguru-a3cdbeb0` | tek ajan | tek ajan (80) | **doğru** | yanlış çıktı bekliyor |
 | `ab0f63906b` | `loguru-a3cdbeb0` | tek ajan, kapılı | tek ajan (80) | **doğru** | yanlış çıktı bekliyor |
 | `e38ff4b783` | `marked-49a2c810` | tek ajan, kapılı | tek ajan (80) | doğru değil | **doğru** |
@@ -23,6 +23,8 @@ Sınır yüzünden biten bir iş ne kadar uzaktaydı? Modeli yeniden koşturmada
 | `d0130a132a` | `marked-a38c6c38` | tek ajan, kapılı | tek ajan (80) | doğru değil | yok |
 | `ea3ddedc17` | `marked-7d1bd558` | ekip | test yazarı (40) | oynatılamadı | oynatılamadı |
 | `84dfa5e3fe` | `marked-7d695d0f` | ekip | test yazarı (40) | oynatılamadı | oynatılamadı |
+
+\* 26 Aralık'ta düzeltildi: puanlayıcı o güne kadar bazı saklı testlere bakmıyordu ([atlanan testler](../atlanan-testler/OKU.md)).
 
 Son iki kayıtta 4.000 karakterden uzun bir dosya yazımı kısaltılmış durur; kısaltılmış bir yazım yeniden yapılamaz.
 
@@ -48,4 +50,4 @@ Docker ve hazırlanmış depolar ister, model istemez; yaklaşık 10 dakika sür
 
 ## Bu ne göstermez
 
-Değişiklikler bu işler okunduktan sonra yapıldı ve bu ölçümün kodunda yoktur. İşe yarayıp yaramadıklarını ancak onlarla koşan yeni bir ölçüm söyler. Doğru onarımı olan üç iş de o hâliyle kapıdan geçmezdi: testleri yanlıştı.
+Değişiklikler bu işler okunduktan sonra yapıldı ve bu ölçümün kodunda yoktur. İşe yarayıp yaramadıklarını ancak onlarla koşan yeni bir ölçüm söyler. Doğru onarımı olan iki iş de o hâliyle kapıdan geçmezdi: testleri yanlıştı.

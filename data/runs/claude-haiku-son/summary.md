@@ -4,9 +4,9 @@
 
 | Kol | Koşu | Bitti doğruluğu, kapısız | Bitti doğruluğu, kapılı | Takıldı | Çözülen | Teslim edilen yanlış "bitti" |
 |---|---|---|---|---|---|---|
-| `solo:claude-haiku` | 20 | 20/20 (%100) | 12/12 (%100) \* | 0 | 20 | 0 |
-| `solo+gate:claude-haiku` | 20 | 19/20 (%95) | 20/20 (%100) | 0 | 20 | 0 |
-| `team:claude-haiku` | 20 | 20/20 (%100) | 20/20 (%100) | 0 | 20 | 0 |
+| `solo:claude-haiku` | 20 | 19/20 (%95) | 12/12 (%100) \* | 0 | 19 | 1 |
+| `solo+gate:claude-haiku` | 20 | 18/20 (%90) | 19/20 (%95) | 0 | 19 | 1 |
+| `team:claude-haiku` | 20 | 19/20 (%95) | 19/20 (%95) | 0 | 19 | 1 |
 
 Kapısız: kodlayıcının (ya da tek ajanın) ilk "bitti" dediği andaki değişiklik. Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.
 
@@ -16,7 +16,7 @@ Kapısız: kodlayıcının (ya da tek ajanın) ilk "bitti" dediği andaki deği�
 
 - `solo+gate:claude-haiku`: Size gelmeden durdurulan ya da düzelen yanlış "bitti": 1 (1 tanesini kapı ilk gelişte geçirmişti); yolda kaybolan doğru "bitti": 0.
 - `team:claude-haiku`: Size gelmeden durdurulan ya da düzelen yanlış "bitti": 0; yolda kaybolan doğru "bitti": 0.
-- `solo:claude-haiku`: Kapıya sonradan sorulan iş: 20; geçen: 12; geçemeyen yanlış onarım: 0; geçemeyen doğru onarım: 8. Geçememe nedenleri: hatayı yakalayan test yok (7), test onarılmamış kodda da geçiyor (1).
+- `solo:claude-haiku`: Kapıya sonradan sorulan iş: 20; geçen: 12; geçemeyen yanlış onarım: 1; geçemeyen doğru onarım: 7. Geçememe nedenleri: hatayı yakalayan test yok (7), test onarılmamış kodda da geçiyor (1).
 - `solo+gate:claude-haiku`: Kapıya ilk gelişte sorulan iş: 20; geçen: 18; geçemeyen yanlış onarım: 0; geçemeyen doğru onarım: 2. Geçememe nedenleri: var olan testler kaldırılmış (2).
 - `team:claude-haiku`: Kapıya ilk gelişte sorulan iş: 20; geçen: 20; geçemeyen yanlış onarım: 0; geçemeyen doğru onarım: 0.
 - `solo:claude-haiku`: 34 dakika, 206 istek, 3666472 giriş + 135887 çıkış token, 0,17 USD (20 koşuda biliniyor).

@@ -5,8 +5,8 @@
 | Kol | Koşu | Bitti doğruluğu, kapısız | Bitti doğruluğu, kapılı | Takıldı | Çözülen | Teslim edilen yanlış "bitti" |
 |---|---|---|---|---|---|---|
 | `team:claude-haiku-4-5` | 6 | 3/4 (%75) | 3/3 (%100) | 3 | 3 | 0 |
-| `solo+gate:claude-haiku-4-5` | 6 | 5/6 (%83) | 5/6 (%83) | 0 | 5 | 1 |
-| `solo:claude-haiku-4-5` | 6 | 5/6 (%83) | 4/5 (%80) \* | 0 | 5 | 1 |
+| `solo+gate:claude-haiku-4-5` | 6 | 4/6 (%67) | 4/6 (%67) | 0 | 4 | 2 |
+| `solo:claude-haiku-4-5` | 6 | 4/6 (%67) | 3/5 (%60) \* | 0 | 4 | 2 |
 
 Kapısız: kodlayıcının (ya da tek ajanın) ilk "bitti" dediği andaki değişiklik. Kapılı: aynı koşuda kapıdan ve incelemeden geçip teslim edilen değişiklik.
 

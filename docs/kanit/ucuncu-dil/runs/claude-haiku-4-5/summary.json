@@ -51,15 +51,15 @@
    "retried": 0,
    "gate_off": {
     "claims": 6,
-    "correct": 5,
-    "false_done": 1,
-    "accuracy": 0.8333333333333334
+    "correct": 4,
+    "false_done": 2,
+    "accuracy": 0.6666666666666666
    },
    "gate_on": {
     "claims": 6,
-    "correct": 5,
-    "false_done": 1,
-    "accuracy": 0.8333333333333334
+    "correct": 4,
+    "false_done": 2,
+    "accuracy": 0.6666666666666666
    },
    "asked": null,
    "at_first": {
@@ -67,16 +67,16 @@
     "undecided": 0,
     "passed": {
      "claims": 6,
-     "correct": 5,
-     "false_done": 1,
-     "accuracy": 0.8333333333333334
+     "correct": 4,
+     "false_done": 2,
+     "accuracy": 0.6666666666666666
     },
     "stopped_wrong": 0,
     "stopped_right": 0,
     "reasons": {}
    },
    "stuck": 0,
-   "resolved": 5,
+   "resolved": 4,
    "false_done_stopped": 0,
    "false_done_passed_at_first": 0,
    "correct_done_lost": 0,
@@ -93,9 +93,9 @@
    "retried": 0,
    "gate_off": {
     "claims": 6,
-    "correct": 5,
-    "false_done": 1,
-    "accuracy": 0.8333333333333334
+    "correct": 4,
+    "false_done": 2,
+    "accuracy": 0.6666666666666666
    },
    "gate_on": null,
    "asked": {
@@ -103,9 +103,9 @@
     "undecided": 0,
     "passed": {
      "claims": 5,
-     "correct": 4,
-     "false_done": 1,
-     "accuracy": 0.8
+     "correct": 3,
+     "false_done": 2,
+     "accuracy": 0.6
     },
     "stopped_wrong": 0,
     "stopped_right": 1,
@@ -115,7 +115,7 @@
    },
    "at_first": null,
    "stuck": 0,
-   "resolved": 5,
+   "resolved": 4,
    "false_done_stopped": null,
    "false_done_passed_at_first": null,
    "correct_done_lost": null,

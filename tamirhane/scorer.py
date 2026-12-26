@@ -2,7 +2,8 @@
 
 The score comes from tests the system never saw, not from a model: a task is
 resolved when every fail-to-pass test passes and no test that passed both
-before and after the maintainer's own fix is broken.
+before and after the maintainer's own fix is broken. The tests that came with
+that fix count too, also those that check what must stay as it is.
 
 Only the source part of a candidate is scored. Its test files give way to the
 maintainer's, and a file that is neither source nor test (a conftest.py, a
@@ -28,7 +29,7 @@ class Score:
     status: str  # resolved | unresolved | patch_failed | run_error
     resolved: bool
     f2p_failed: list[str]  # hidden tests that should pass now and do not
-    p2p_broken: list[str]  # tests that passed before and are broken now
+    p2p_broken: list[str]  # tests that should have stayed as they were and are broken now
     duration_s: float
     left_out: list[str] = field(default_factory=list)  # paths the candidate changed that are not source: not scored
 
@@ -89,7 +90,8 @@ class Scorer:
         reference = self.reference(task, recipe)
         if reference.status != "completed":
             return done("run_error")
-        pass_to_pass = baseline.passed & reference.passed
+        # A test the maintainer added may check what must stay as it is: absent from the baseline, passing with the fix.
+        pass_to_pass = {t for t in reference.passed if baseline.results.get(t, "pass") == "pass"} - set(task.fail_to_pass)
         try:
             source_patch, changed = self.source_part(task, recipe, candidate_patch)
         except PatchError:

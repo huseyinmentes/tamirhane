@@ -58,6 +58,19 @@ def test_fix_that_breaks_another_test_does_not_resolve(kit):
     assert (score.resolved, score.f2p_failed, score.p2p_broken) == (False, [], [COUNT])
 
 
+def test_breaking_a_hidden_test_that_is_new_and_passed_all_along_does_not_resolve(kit, monkeypatch):
+    """The maintainer's test files often add checks of what must stay as it is: they pass before the fix and after it."""
+    with_guard = "test_farewell farewell bye\ntest_greeting greeting hello\ntest_guard count 3\n"
+    tree = Tree.create(kit.cache, kit.toy.recipe, kit.toy.base, kit.tmp / "hidden")
+    (tree.path / "checks/test_main.txt").write_text(with_guard)
+    hidden = tree.diff()
+    monkeypatch.setattr(type(kit.task), "test_patch", lambda self, cache, recipe: hidden)
+    guard = "test_main::test_guard"
+    assert kit.score(kit.task.fix_patch(kit.cache, kit.toy.recipe)).resolved
+    score = kit.score(kit.patch({"app/settings.txt": "greeting=hello\nfarewell=bye\ncount=4\n"}))
+    assert (score.resolved, score.f2p_failed, score.p2p_broken) == (False, [], [guard, COUNT])
+
+
 def test_one_off_failure_of_an_unrelated_test_is_retried(kit):
     kit.runner.script[COUNT] = ["pass", "pass", "fail"]  # baseline, reference, first scoring run
     score = kit.score(kit.task.fix_patch(kit.cache, kit.toy.recipe))

@@ -1,6 +1,6 @@
 # Geçen, ama hatayı görmeyen test
 
-25 Aralık 2026. Claude Haiku 5.5 ölçümünden, görev `marked-a38c6c38`: bir liste maddesinin içindeki kod bloğunda satır başındaki sekme boşluğa dönüyor. Aynı modelle bir tek ajan (`7dfa94f408`) ve bir ekip (`269b58bb23`) çalıştı. İki onarım da bakımcının saklı testlerinden geçti, ikisi de yanında yeni bir test getirdi.
+25 Aralık 2026. Claude Haiku 5.5 ölçümünden, görev `marked-a38c6c38`: bir liste maddesinin içindeki kod bloğunda satır başındaki sekme boşluğa dönüyor. Aynı modelle bir tek ajan (`7dfa94f408`) ve bir ekip (`269b58bb23`) çalıştı. İki onarım da bildirilen hatayı giderdi, ikisi de yanında yeni bir test getirdi. (İkisi de kaydın “kalsın” dediği bir durumu bozuyormuş; bu, 26 Aralık'ta görüldü: [atlanan testler](../atlanan-testler/OKU.md). Aşağıda anlatılan testle ilgisi yok.)
 
 | | Tek ajanın işi | Ekibin işi |
 |---|---|---|

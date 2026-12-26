@@ -72,8 +72,8 @@ Aynı görevler, aynı model ve aynı iki düzen önce ve sonra şöyle bitti:
 |---|---|---|---|
 | Claude Haiku 4.5, tek ajan (kapısız) | 15 | 8 / 4 / 3 | 10 / 4 / 1 |
 | Claude Haiku 4.5, ekip | 13 | 3 / 1 / 9 | 7 / 1 / 5 |
-| Claude Haiku 5.5, tek ajan (kapısız) | 20 | 19 / 0 / 1 | 20 / 0 / 0 |
-| Claude Haiku 5.5, ekip | 20 | 20 / 0 / 0 | 19 / 0 / 1 |
+| Claude Haiku 5.5, tek ajan (kapısız) | 20 | 18 / 1 / 1 | 20 / 0 / 0 |
+| Claude Haiku 5.5, ekip | 20 | 19 / 1 / 0 | 18 / 1 / 1 |
 
 Arada yalnız araçlar değişmedi: kapı sıkılaştı, kaydın kendi örneği gözden geçirene ve kapılı tek ajana gösterilmeye başladı. Görev başına da tek koşu var. Bu yüzden farkın ne kadarının araçlardan geldiği bu tablodan çıkmaz; çıkan şey, boşa giden adımların bittiğidir.
 

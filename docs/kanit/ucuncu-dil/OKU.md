@@ -52,10 +52,10 @@ Kapı ve kaydın örneği bu altı görevde model olmadan denenmişti (yukarıda
 
 | Claude Haiku 4.5, 6 hata | Tek ajan (kapısız) | Tek ajan, kapılı | Ekip |
 |---|---|---|---|
-| Önünüze gelen iş | 5 doğru, 1 yanlış | 5 doğru, 1 yanlış | 3 doğru |
-| Doğru ve yanında hatayı yakaladığı gösterilmiş bir test | 4 | 5 | 3 |
+| Önünüze gelen iş | 4 doğru, 2 yanlış | 4 doğru, 2 yanlış | 3 doğru |
+| Doğru ve yanında hatayı yakaladığı gösterilmiş bir test | 3 | 4 | 3 |
 | Takıldı | 0 | 0 | 3 |
-| İlk “bitti”nin doğrusu | 5/6 | 5/6 | 3/4 |
+| İlk “bitti”nin doğrusu | 4/6 | 4/6 | 3/4 |
 | Ortanca süre | 3 dakika 47 saniye | 7 dakika 8 saniye | 12 dakika 19 saniye |
 | 6 görevin toplam süresi | 33 dakika | 43 dakika | 78 dakika |
 
@@ -70,7 +70,7 @@ Kapı ve kaydın örneği bu altı görevde model olmadan denenmişti (yukarıda
 
 Kapısız düzende test istenmez ve iş kapıya sonradan sorulur; ikinci satırdaki sayı o yanıttır.
 
-### Kapı bir yanlış onarımı kaçırdı
+### Kapı iki yanlış onarımı kaçırdı
 
 Haiku 4.5, `chi-26b9ddf1` hatasını üç düzende de aynı biçimde yanlış onardı. Kapılı tek ajanın işi (`190c7dd70b`) beş denetimin beşinden de geçti ve kaydın örneği de beklenen yanıtı verdi.
 
@@ -78,14 +78,16 @@ Kayıtta şu beklenti yazılı: `HeaderRouter` haritasına doğrudan konan bir a
 
 Ekipte aynı görev “Takıldı” oldu ve yanlış onarım önünüze gelmedi. Bunu kapının başarısı saymıyoruz: iş, test yazarının iki testi yanlış bir varsayıma dayandığı için takıldı (`245e9775ce`). Ekibin testleri de o cümleyi sınamıyordu.
 
+İkinci yanlış `chi-29164f02`: kapısız tek ajanın (`bc281ee7cf`) ve kapılı tek ajanın (`935f323f18`) işi. Kayıt, yanında başka bir şey olmayan bir `Route` için `Routes()` listesinde tek satır istiyordu, “bugün olduğu gibi”. İki onarım eksik satırı getirdi, ama o tek satırın yanına bir satır daha ekledi. Ölçüm ilk yapıldığında ikisi de “doğru” sayılmıştı; puanlayıcıdaki boşluk 26 Aralık'ta giderilince yanlış oldukları görüldü ([atlanan testler](../atlanan-testler/OKU.md)). Yukarıdaki tablo düzeltilmiş hâlidir.
+
 ### Ekip iki işte var olan testleri kaybetti
 
 Öbür iki “Takıldı”da test yazarı, içinde testler olan bir dosyanın üstüne yazdı. `chi-29164f02`'de (`08d9c0a6d2`) 2122 satırlık `mux_test.go` dosyasını okumadan 50 satırla değiştirdi, geri getiremeyince işi bıraktı. `chi-843cbef2`'de (`070e3e1b85`) var olan testleri bir değiştirmede sildi, dosyayı baştan yazarken de eksik bıraktı. Var olan testleri kaldıran bir değişiklik teslim edilmez; ikisi de önünüze yanlış bir iş olarak gelmedi, ama doğru bir iş de çıkmadı. Araçların bugün bir ajanı okumadığı bir dosyanın üstüne yazmaktan alıkoymaması, bilinen ve henüz giderilmemiş bir zayıflıktır.
 
 ### Ne söylüyor
 
-- **Kapı bu altı hatada yanlış işi azaltmadı.** Tek yanlış, kapısız düzende de kapılı düzende de önünüze geldi.
-- **Kattığı şey yine kanıt.** Hatayı yakaladığı gösterilmiş bir testle gelen doğru iş, tek ajanda 4'ten 5'e ve 3'ten 6'ya çıktı.
+- **Kapı bu altı hatada yanlış işi azaltmadı.** İki yanlış da kapısız düzende de kapılı düzende de önünüze geldi.
+- **Kattığı şey yine kanıt.** Hatayı yakaladığı gösterilmiş bir testle gelen doğru iş, tek ajanda 3'ten 4'e ve 3'ten 6'ya çıktı.
 - **Güçlü model bu dilde de hepsini doğru yaptı.** Süreyi kapı ve ekip uzattı: ortanca 55 saniyeden 4 ve 8 dakikaya.
 
 ## Bu ne göstermez

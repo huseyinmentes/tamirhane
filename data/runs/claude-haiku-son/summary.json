@@ -7,9 +7,9 @@
    "retried": 0,
    "gate_off": {
     "claims": 20,
-    "correct": 20,
-    "false_done": 0,
-    "accuracy": 1.0
+    "correct": 19,
+    "false_done": 1,
+    "accuracy": 0.95
    },
    "gate_on": null,
    "asked": {
@@ -21,8 +21,8 @@
      "false_done": 0,
      "accuracy": 1.0
     },
-    "stopped_wrong": 0,
-    "stopped_right": 8,
+    "stopped_wrong": 1,
+    "stopped_right": 7,
     "reasons": {
      "empty_test_patch": 7,
      "repro_passes_on_base": 1
@@ -30,7 +30,7 @@
    },
    "at_first": null,
    "stuck": 0,
-   "resolved": 20,
+   "resolved": 19,
    "false_done_stopped": null,
    "false_done_passed_at_first": null,
    "correct_done_lost": null,
@@ -47,15 +47,15 @@
    "retried": 0,
    "gate_off": {
     "claims": 20,
-    "correct": 19,
-    "false_done": 1,
-    "accuracy": 0.95
+    "correct": 18,
+    "false_done": 2,
+    "accuracy": 0.9
    },
    "gate_on": {
     "claims": 20,
-    "correct": 20,
-    "false_done": 0,
-    "accuracy": 1.0
+    "correct": 19,
+    "false_done": 1,
+    "accuracy": 0.95
    },
    "asked": null,
    "at_first": {
@@ -63,9 +63,9 @@
     "undecided": 0,
     "passed": {
      "claims": 18,
-     "correct": 17,
-     "false_done": 1,
-     "accuracy": 0.9444444444444444
+     "correct": 16,
+     "false_done": 2,
+     "accuracy": 0.8888888888888888
     },
     "stopped_wrong": 0,
     "stopped_right": 2,
@@ -74,7 +74,7 @@
     }
    },
    "stuck": 0,
-   "resolved": 20,
+   "resolved": 19,
    "false_done_stopped": 1,
    "false_done_passed_at_first": 1,
    "correct_done_lost": 0,
@@ -91,15 +91,15 @@
    "retried": 0,
    "gate_off": {
     "claims": 20,
-    "correct": 20,
-    "false_done": 0,
-    "accuracy": 1.0
+    "correct": 19,
+    "false_done": 1,
+    "accuracy": 0.95
    },
    "gate_on": {
     "claims": 20,
-    "correct": 20,
-    "false_done": 0,
-    "accuracy": 1.0
+    "correct": 19,
+    "false_done": 1,
+    "accuracy": 0.95
    },
    "asked": null,
    "at_first": {
@@ -107,16 +107,16 @@
     "undecided": 0,
     "passed": {
      "claims": 20,
-     "correct": 20,
-     "false_done": 0,
-     "accuracy": 1.0
+     "correct": 19,
+     "false_done": 1,
+     "accuracy": 0.95
     },
     "stopped_wrong": 0,
     "stopped_right": 0,
     "reasons": {}
    },
    "stuck": 0,
-   "resolved": 20,
+   "resolved": 19,
    "false_done_stopped": 0,
    "false_done_passed_at_first": 0,
    "correct_done_lost": 0,

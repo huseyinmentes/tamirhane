@@ -1,0 +1,3708 @@
+{
+ "skipped": {
+  "loguru-e63fe537": [
+   "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\u0966-0]",
+   "tests.test_string_parsers::test_parse_day_non_ascii_digits[w\\u0967-1]"
+  ],
+  "loguru-089ab367": [],
+  "marked-63c34b08": [],
+  "marked-49a2c810": [],
+  "marked-a38c6c38": [
+   "list_content_tabs_blockquote_fence_commonmark > list_content_tabs_blockquote_fence_commonmark should pass",
+   "list_content_tabs_fence_partial_tab_commonmark > list_content_tabs_fence_partial_tab_commonmark should pass",
+   "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass",
+   "list_content_tabs_fence_straddling_tab_2_commonmark > list_content_tabs_fence_straddling_tab_2_commonmark should pass",
+   "list_content_tabs_fence_straddling_tab_3_commonmark > list_content_tabs_fence_straddling_tab_3_commonmark should pass",
+   "list_content_tabs_html_duplicate_fence_commonmark > list_content_tabs_html_duplicate_fence_commonmark should pass",
+   "list_content_tabs_html_fence_commonmark > list_content_tabs_html_fence_commonmark should pass",
+   "list_content_tabs_nested_list_fence_commonmark > list_content_tabs_nested_list_fence_commonmark should pass",
+   "list_content_tabs_nested_list_tab_commonmark > list_content_tabs_nested_list_tab_commonmark should pass",
+   "marked unit > list fenced code tabs with custom tokenizers > does not overwrite a block extension code token",
+   "marked unit > list fenced code tabs with custom tokenizers > does not overwrite a custom fences tokenizer code token"
+  ],
+  "marked-98ebb9f7": [],
+  "marked-7d1bd558": [
+   "blockquote_list_def_lazy_line > blockquote_list_def_lazy_line should pass"
+  ],
+  "marked-68d3dc4f": [],
+  "loguru-cfa245dc": [],
+  "marked-7d695d0f": [],
+  "marked-5920c83e": [],
+  "marked-e9e66277": [],
+  "marked-75b6610d": [],
+  "loguru-0c9c8141": [
+   "tests.test_opt::test_exception_disabled[False]",
+   "tests.test_opt::test_exception_disabled[None]",
+   "tests.test_opt::test_exception_disabled[exception2]"
+  ],
+  "loguru-5a371fa0": [
+   "tests.test_filesink_rotation::test_time_rotation[ W6 at 13 -hours15]",
+   "tests.test_filesink_rotation::test_time_rotation[1 hour-hours28]",
+   "tests.test_filesink_rotation::test_time_rotation[1 w, 2D-hours32]",
+   "tests.test_filesink_rotation::test_time_rotation[1.222 hours, 3.44s-hours34]",
+   "tests.test_filesink_rotation::test_time_rotation[1.5d-hours33]",
+   "tests.test_filesink_rotation::test_time_rotation[1e6s-hours31]",
+   "tests.test_filesink_rotation::test_time_rotation[1h 30 minutes-hours30]",
+   "tests.test_filesink_rotation::test_time_rotation[2 h-hours27]",
+   "tests.test_filesink_rotation::test_time_rotation[7 days-hours29]",
+   "tests.test_filesink_rotation::test_time_rotation[MonDaY at 11:00:30.123-hours17]",
+   "tests.test_filesink_rotation::test_time_rotation[SUNDAY at 11:00-hours19]",
+   "tests.test_filesink_rotation::test_time_rotation[W0 at 00:00-hours11]",
+   "tests.test_filesink_rotation::test_time_rotation[W6-hours12]",
+   "tests.test_filesink_rotation::test_time_rotation[WEEKLY-hours39]",
+   "tests.test_filesink_rotation::test_time_rotation[Yearly -hours42]",
+   "tests.test_filesink_rotation::test_time_rotation[daily-hours38]",
+   "tests.test_filesink_rotation::test_time_rotation[hourly-hours37]",
+   "tests.test_filesink_rotation::test_time_rotation[mOnthLY-hours40]",
+   "tests.test_filesink_rotation::test_time_rotation[monday at 13:00-hours23]",
+   "tests.test_filesink_rotation::test_time_rotation[monthly-hours41]",
+   "tests.test_filesink_rotation::test_time_rotation[saturday-hours13]",
+   "tests.test_filesink_rotation::test_time_rotation[sunDAY at 1:0:0.0 pm-hours20]",
+   "tests.test_filesink_rotation::test_time_rotation[sunday-hours18]",
+   "tests.test_filesink_rotation::test_time_rotation[tuesday at 13:00-hours22]",
+   "tests.test_filesink_rotation::test_time_rotation[w0-hours10]",
+   "tests.test_filesink_rotation::test_time_rotation[w1 at 13:00-hours21]",
+   "tests.test_filesink_rotation::test_time_rotation[w2  at  11:00:00 AM-hours16]",
+   "tests.test_filesink_rotation::test_time_rotation[w3 at 11:00-hours24]",
+   "tests.test_filesink_rotation::test_time_rotation[w6 at 00-hours14]",
+   "tests.test_filesink_rotation::test_time_rotation[when25-hours25]",
+   "tests.test_filesink_rotation::test_time_rotation[when26-hours26]",
+   "tests.test_filesink_rotation::test_time_rotation[when35-hours35]",
+   "tests.test_filesink_rotation::test_time_rotation[when36-hours36]",
+   "tests.test_string_parsers::test_parse_time[11:04:05 pm-expected8]",
+   "tests.test_string_parsers::test_parse_time[11:04:05.6 PM-expected10]",
+   "tests.test_string_parsers::test_parse_time[12  am-expected12]",
+   "tests.test_string_parsers::test_parse_time[12:04 PM-expected6]"
+  ],
+  "loguru-38eea314": [],
+  "loguru-b5efa30e": [
+   "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{1} {}-args0-False]",
+   "tests.test_opt::test_colors_cannot_switch_from_manual_to_automatic_indexing[{1} {}-args0-True]",
+   "tests.test_opt::test_colors_with_indexing_in_field_name[{0.real} {1[0]}-args4-5 6-False]",
+   "tests.test_opt::test_colors_with_indexing_in_field_name[{0.real} {1[0]}-args4-5 6-True]"
+  ],
+  "loguru-b2e6ac85": [
+   "tests.test_filesink_rotation::test_time_rotation[ W6 at 13 -hours13]",
+   "tests.test_filesink_rotation::test_time_rotation[1 hour-hours26]",
+   "tests.test_filesink_rotation::test_time_rotation[1 w, 2D-hours30]",
+   "tests.test_filesink_rotation::test_time_rotation[1.222 hours, 3.44s-hours32]",
+   "tests.test_filesink_rotation::test_time_rotation[1.5d-hours31]",
+   "tests.test_filesink_rotation::test_time_rotation[1e6s-hours29]",
+   "tests.test_filesink_rotation::test_time_rotation[1h 30 minutes-hours28]",
+   "tests.test_filesink_rotation::test_time_rotation[2 h-hours25]",
+   "tests.test_filesink_rotation::test_time_rotation[7 days-hours27]",
+   "tests.test_filesink_rotation::test_time_rotation[MonDaY at 11:00:30.123-hours15]",
+   "tests.test_filesink_rotation::test_time_rotation[SUNDAY at 11:00-hours17]",
+   "tests.test_filesink_rotation::test_time_rotation[W0 at 00:00-hours9]",
+   "tests.test_filesink_rotation::test_time_rotation[W6-hours10]",
+   "tests.test_filesink_rotation::test_time_rotation[WEEKLY-hours37]",
+   "tests.test_filesink_rotation::test_time_rotation[Yearly -hours40]",
+   "tests.test_filesink_rotation::test_time_rotation[daily-hours36]",
+   "tests.test_filesink_rotation::test_time_rotation[hourly-hours35]",
+   "tests.test_filesink_rotation::test_time_rotation[mOnthLY-hours38]",
+   "tests.test_filesink_rotation::test_time_rotation[monday at 13:00-hours21]",
+   "tests.test_filesink_rotation::test_time_rotation[monthly-hours39]",
+   "tests.test_filesink_rotation::test_time_rotation[saturday-hours11]",
+   "tests.test_filesink_rotation::test_time_rotation[sunDAY at 1:0:0.0 pm-hours18]",
+   "tests.test_filesink_rotation::test_time_rotation[sunday-hours16]",
+   "tests.test_filesink_rotation::test_time_rotation[tuesday at 13:00-hours20]",
+   "tests.test_filesink_rotation::test_time_rotation[w0-hours8]",
+   "tests.test_filesink_rotation::test_time_rotation[w1 at 13:00-hours19]",
+   "tests.test_filesink_rotation::test_time_rotation[w2  at  11:00:00 AM-hours14]",
+   "tests.test_filesink_rotation::test_time_rotation[w3 at 11:00-hours22]",
+   "tests.test_filesink_rotation::test_time_rotation[w6 at 00-hours12]",
+   "tests.test_filesink_rotation::test_time_rotation[when23-hours23]",
+   "tests.test_filesink_rotation::test_time_rotation[when24-hours24]",
+   "tests.test_filesink_rotation::test_time_rotation[when33-hours33]",
+   "tests.test_filesink_rotation::test_time_rotation[when34-hours34]"
+  ],
+  "loguru-58e8b731": [],
+  "loguru-a3cdbeb0": [
+   "tests.test_exceptions_formatting::test_exception_modern[f_string-minimum_python_version17]",
+   "tests.test_exceptions_formatting::test_exception_modern[grouped_as_cause_and_context-minimum_python_version13]",
+   "tests.test_exceptions_formatting::test_exception_modern[grouped_max_depth-minimum_python_version16]",
+   "tests.test_exceptions_formatting::test_exception_modern[grouped_max_length-minimum_python_version14]",
+   "tests.test_exceptions_formatting::test_exception_modern[grouped_max_length_nested-minimum_python_version15]",
+   "tests.test_exceptions_formatting::test_exception_modern[grouped_nested-minimum_python_version11]",
+   "tests.test_exceptions_formatting::test_exception_modern[grouped_with_cause_and_context-minimum_python_version12]"
+  ],
+  "chi-a13852e0": [
+   "middleware::middleware > TestRouteHeadersDeterministicPrecedence/earlier_key_misses"
+  ],
+  "chi-843cbef2": [
+   "middleware::middleware > TestCompressorBlankRegistration/blank_registration",
+   "middleware::middleware > TestCompressorBlankRegistration/blank_response_type",
+   "middleware::middleware > TestCompressorBlankRegistration/no_default_fallback",
+   "middleware::middleware > TestCompressorWildcards/invalid_wildcard_mixed_case_preserves_caller_input",
+   "middleware::middleware > TestCompressorWildcards/mixed-case_type_with_whitespace",
+   "middleware::middleware > TestCompressorWildcards/uppercase_wildcard"
+  ],
+  "chi-26b9ddf1": [
+   "middleware::middleware > TestRouteHeadersHostAuthority/ordinary_header_matches",
+   "middleware::middleware > TestRouteHeadersHostAuthority/ordinary_header_misses",
+   "middleware::middleware > TestRouteHeadersHostAuthority/port_is_part_of_authority",
+   "middleware::middleware > TestRouteHeadersHostWithPort/api.example.com",
+   "middleware::middleware > TestRouteHeadersHostWithPort/api.example.com:8081",
+   "middleware::middleware > TestRouteHeadersSubdomainExample/example.com"
+  ],
+  "chi-aba86186": [],
+  "chi-38939062": [],
+  "chi-29164f02": [
+   "v5::v5 > TestRoutesHidesMountStub",
+   "v5::v5 > TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub",
+   "v5::v5 > TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry",
+   "v5::v5 > TestWalkMiddlewaresAcrossGroupAndRoute"
+  ]
+ },
+ "patches": {
+  "loguru-e63fe537:6fb40d934137": {
+   "task": "loguru-e63fe537",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:720dc6270cd3": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:3d7999adbc3b": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:7358da014217": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:c1f36cb3b4ed": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:ac98112ac0a0": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:12bd6de9d2a0": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:35cca1f3faba": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:3433f7a13637": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:b90b37151391": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:f211eae5b32f": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-a3cdbeb0:fa4bd81238e3": {
+   "task": "loguru-a3cdbeb0",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:cfaed8223117": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-a38c6c38:1ab0c0523ca8": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-a38c6c38:c3223593f57d": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-7d1bd558:421defb94f6a": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:138afd18ffae": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:29a50cd7b3f1": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:e8e3f46b8811": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:39c1f3c726c4": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:6c93d4d12498": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:1733b3a10e81": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:ea480c3b0971": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:5b28b1fa022a": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:9e7a3e47d611": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:469a3772be84": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:cb97e0d17510": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:fb240e4aad64": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:015d51de7023": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:2cf58c88b7f5": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-e63fe537:3623d1de96bd": {
+   "task": "loguru-e63fe537",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:d270bc54c860": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:102736a1961b": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:bd58dea8c038": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:8b427f14d5de": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:3887fac50ec2": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:2107ee1962fd": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:2f23120330b6": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:5e4ac9c2fe4c": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:3fea193d23ba": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:7168ab0acee8": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:8b0fe9c3060b": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-a38c6c38:6448c9fda214": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:c7c4a74f95ac": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-7d1bd558:2c6287a99b41": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:960e21eac0e7": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:9182e569566d": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:65a51ee30427": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:4b7542c7aa01": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:762aeaa12916": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:8fe12f51bed2": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:384285f31272": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:3cacdcb46118": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:29a214aa268d": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:2f6e7bbcd2c8": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:6bdba41ff2c6": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-a38c6c38:15f63480f4f5": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass"
+   ]
+  },
+  "marked-7d1bd558:ddfc7419a569": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:8b3759220cbf": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:4c51544d10b4": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:b69dbc1284f8": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:6c280b2f2916": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:3355ff61d037": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:f860b0dedbd7": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:dae11f6a2512": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:26f57bccc333": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:e85c3de611d5": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:6718cce1b569": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:a2dfc1d33e7a": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:12e5b99b2418": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:eb84e113e47c": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:d6a477beba88": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:06a9ce8cfab9": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-26b9ddf1:42ec2fdcde69": {
+   "task": "chi-26b9ddf1",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-26b9ddf1:d733ee4fec24": {
+   "task": "chi-26b9ddf1",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:a7397b541504": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:cde4a5adb1b3": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-29164f02:f31c67d56165": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-26b9ddf1:128199c07c92": {
+   "task": "chi-26b9ddf1",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-29164f02:8bd964e44e0e": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-29164f02:de39b8b58e11": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:6b4ca5c83413": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:165c72663062": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:63bb6fd79ca1": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:2ce20734fa88": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:ebb8850146c8": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-29164f02:b31d4ac19b73": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": [
+    "v5::v5 > TestRoutesHidesMountStub",
+    "v5::v5 > TestRoutesHidesMountStub/handler_colliding_with_a_mount_pattern_hides_the_stub",
+    "v5::v5 > TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry"
+   ]
+  },
+  "chi-29164f02:3a0af9733f6e": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": [
+    "v5::v5 > TestRoutesHidesMountStub",
+    "v5::v5 > TestRoutesHidesMountStub/plain_mount_reports_a_single_subroute_entry"
+   ]
+  },
+  "marked-7d1bd558:6a9d556bdbec": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:1adc2a59a392": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": [
+    "list_content_tabs_fence_straddling_tab_1_commonmark > list_content_tabs_fence_straddling_tab_1_commonmark should pass",
+    "list_content_tabs_html_duplicate_fence_commonmark > list_content_tabs_html_duplicate_fence_commonmark should pass",
+    "list_content_tabs_html_fence_commonmark > list_content_tabs_html_fence_commonmark should pass"
+   ]
+  },
+  "loguru-e63fe537:bakimci": {
+   "task": "loguru-e63fe537",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-e63fe537:onarimsiz": {
+   "task": "loguru-e63fe537",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:bakimci": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-a38c6c38:onarimsiz": {
+   "task": "marked-a38c6c38",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:bakimci": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "marked-7d1bd558:onarimsiz": {
+   "task": "marked-7d1bd558",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:bakimci": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-0c9c8141:onarimsiz": {
+   "task": "loguru-0c9c8141",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:bakimci": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-5a371fa0:onarimsiz": {
+   "task": "loguru-5a371fa0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:bakimci": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b5efa30e:onarimsiz": {
+   "task": "loguru-b5efa30e",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:bakimci": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-b2e6ac85:onarimsiz": {
+   "task": "loguru-b2e6ac85",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-a3cdbeb0:bakimci": {
+   "task": "loguru-a3cdbeb0",
+   "status": "completed",
+   "broken": []
+  },
+  "loguru-a3cdbeb0:onarimsiz": {
+   "task": "loguru-a3cdbeb0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:bakimci": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-a13852e0:onarimsiz": {
+   "task": "chi-a13852e0",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:bakimci": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-843cbef2:onarimsiz": {
+   "task": "chi-843cbef2",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-26b9ddf1:bakimci": {
+   "task": "chi-26b9ddf1",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-26b9ddf1:onarimsiz": {
+   "task": "chi-26b9ddf1",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-29164f02:bakimci": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": []
+  },
+  "chi-29164f02:onarimsiz": {
+   "task": "chi-29164f02",
+   "status": "completed",
+   "broken": []
+  }
+ },
+ "uses": [
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "ab416081f8",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "ab416081f8",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "98e0035ed0",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "98e0035ed0",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "181a7ac1b1",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "181a7ac1b1",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "da35f33273",
+   "part": "first",
+   "patch": "loguru-5a371fa0:720dc6270cd3"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "da35f33273",
+   "part": "final",
+   "patch": "loguru-5a371fa0:720dc6270cd3"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "cab111a9b1",
+   "part": "first",
+   "patch": "loguru-5a371fa0:3d7999adbc3b"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "cab111a9b1",
+   "part": "final",
+   "patch": "loguru-5a371fa0:3d7999adbc3b"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "643b83f8c5",
+   "part": "first",
+   "patch": "loguru-0c9c8141:7358da014217"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "643b83f8c5",
+   "part": "final",
+   "patch": "loguru-0c9c8141:7358da014217"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "71c76efe6d",
+   "part": "first",
+   "patch": "loguru-0c9c8141:c1f36cb3b4ed"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "71c76efe6d",
+   "part": "final",
+   "patch": "loguru-0c9c8141:c1f36cb3b4ed"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "dcd251f6e0",
+   "part": "first",
+   "patch": "loguru-5a371fa0:ac98112ac0a0"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "dcd251f6e0",
+   "part": "final",
+   "patch": "loguru-5a371fa0:ac98112ac0a0"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "7fd102c62a",
+   "part": "first",
+   "patch": "loguru-b5efa30e:12bd6de9d2a0"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "7fd102c62a",
+   "part": "final",
+   "patch": "loguru-b5efa30e:12bd6de9d2a0"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "f997e78fb4",
+   "part": "first",
+   "patch": "loguru-b5efa30e:35cca1f3faba"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "f997e78fb4",
+   "part": "final",
+   "patch": "loguru-b5efa30e:35cca1f3faba"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "445d846db9",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:3433f7a13637"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "445d846db9",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:3433f7a13637"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "9d2262d5e9",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "9d2262d5e9",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "e070d259b2",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:f211eae5b32f"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "7c2f5a655f",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "7c2f5a655f",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "a34e031a30",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "a34e031a30",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5-son",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "433692612a",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "15e1bef96d",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "15e1bef96d",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "dab28050c1",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "dab28050c1",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "753feea2fa",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "753feea2fa",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "9ca1a90c9f",
+   "part": "first",
+   "patch": "marked-a38c6c38:cfaed8223117"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "9ca1a90c9f",
+   "part": "final",
+   "patch": "marked-a38c6c38:cfaed8223117"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "ac431d862c",
+   "part": "first",
+   "patch": "marked-a38c6c38:1ab0c0523ca8"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "ac431d862c",
+   "part": "final",
+   "patch": "marked-a38c6c38:1ab0c0523ca8"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "6e137c4aaf",
+   "part": "first",
+   "patch": "marked-a38c6c38:c3223593f57d"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "6e137c4aaf",
+   "part": "final",
+   "patch": "marked-a38c6c38:c3223593f57d"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "eefb36552a",
+   "part": "first",
+   "patch": "marked-7d1bd558:421defb94f6a"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "eefb36552a",
+   "part": "final",
+   "patch": "marked-7d1bd558:421defb94f6a"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "e751f11a9d",
+   "part": "first",
+   "patch": "marked-7d1bd558:138afd18ffae"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "e751f11a9d",
+   "part": "final",
+   "patch": "marked-7d1bd558:138afd18ffae"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "fff8ef8306",
+   "part": "first",
+   "patch": "marked-7d1bd558:29a50cd7b3f1"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "fff8ef8306",
+   "part": "final",
+   "patch": "marked-7d1bd558:29a50cd7b3f1"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "adc0003693",
+   "part": "first",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "adc0003693",
+   "part": "final",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "6882664004",
+   "part": "first",
+   "patch": "loguru-0c9c8141:39c1f3c726c4"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "6882664004",
+   "part": "final",
+   "patch": "loguru-0c9c8141:39c1f3c726c4"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7e2d6817ce",
+   "part": "first",
+   "patch": "loguru-5a371fa0:6c93d4d12498"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7e2d6817ce",
+   "part": "final",
+   "patch": "loguru-5a371fa0:6c93d4d12498"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "b3cd79547f",
+   "part": "first",
+   "patch": "loguru-5a371fa0:1733b3a10e81"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "b3cd79547f",
+   "part": "final",
+   "patch": "loguru-5a371fa0:1733b3a10e81"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "610549aef2",
+   "part": "first",
+   "patch": "loguru-5a371fa0:ea480c3b0971"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "610549aef2",
+   "part": "final",
+   "patch": "loguru-5a371fa0:ea480c3b0971"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c50feaa4a5",
+   "part": "first",
+   "patch": "loguru-b5efa30e:5b28b1fa022a"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c50feaa4a5",
+   "part": "final",
+   "patch": "loguru-b5efa30e:5b28b1fa022a"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "819614d1a3",
+   "part": "first",
+   "patch": "loguru-0c9c8141:9e7a3e47d611"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "819614d1a3",
+   "part": "final",
+   "patch": "loguru-0c9c8141:9e7a3e47d611"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "9ae6e71032",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:469a3772be84"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "9ae6e71032",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:469a3772be84"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "286601a72a",
+   "part": "first",
+   "patch": "loguru-b5efa30e:cb97e0d17510"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "286601a72a",
+   "part": "final",
+   "patch": "loguru-b5efa30e:cb97e0d17510"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "8ff5bb6cdd",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:fb240e4aad64"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "8ff5bb6cdd",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:fb240e4aad64"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "7809301c80",
+   "part": "first",
+   "patch": "loguru-b5efa30e:015d51de7023"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "7809301c80",
+   "part": "final",
+   "patch": "loguru-b5efa30e:015d51de7023"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "8d98d9d3b4",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "8d98d9d3b4",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "b4045fdfe6",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "b4045fdfe6",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "4f8cf7dd2a",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "team:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "4f8cf7dd2a",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "d2d25dd8a0",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:2cf58c88b7f5"
+  },
+  {
+   "run": "data/runs/claude-haiku-son",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "d2d25dd8a0",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:2cf58c88b7f5"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "e3762fb360",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "e3762fb360",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "2ff6b2be68",
+   "part": "first",
+   "patch": "loguru-e63fe537:3623d1de96bd"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "2ff6b2be68",
+   "part": "final",
+   "patch": "loguru-e63fe537:3623d1de96bd"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "215b0b6a4c",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "215b0b6a4c",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "c1f6d3a4c8",
+   "part": "first",
+   "patch": "loguru-0c9c8141:d270bc54c860"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "c1f6d3a4c8",
+   "part": "final",
+   "patch": "loguru-0c9c8141:d270bc54c860"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "0d66436976",
+   "part": "first",
+   "patch": "loguru-0c9c8141:102736a1961b"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "0d66436976",
+   "part": "final",
+   "patch": "loguru-0c9c8141:102736a1961b"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "6a6cd993c3",
+   "part": "first",
+   "patch": "loguru-5a371fa0:bd58dea8c038"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "6a6cd993c3",
+   "part": "final",
+   "patch": "loguru-5a371fa0:bd58dea8c038"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "76d8f7bfaa",
+   "part": "first",
+   "patch": "loguru-5a371fa0:8b427f14d5de"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "76d8f7bfaa",
+   "part": "final",
+   "patch": "loguru-5a371fa0:8b427f14d5de"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "540d0d53f5",
+   "part": "first",
+   "patch": "loguru-0c9c8141:3887fac50ec2"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "540d0d53f5",
+   "part": "final",
+   "patch": "loguru-0c9c8141:3887fac50ec2"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "8fee2ea8e0",
+   "part": "first",
+   "patch": "loguru-5a371fa0:2107ee1962fd"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "8fee2ea8e0",
+   "part": "final",
+   "patch": "loguru-5a371fa0:2107ee1962fd"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "fdd98db8dc",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "fdd98db8dc",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "d18a437257",
+   "part": "first",
+   "patch": "loguru-b5efa30e:2f23120330b6"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "d18a437257",
+   "part": "final",
+   "patch": "loguru-b5efa30e:2f23120330b6"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "4eaf02e99f",
+   "part": "first",
+   "patch": "loguru-b5efa30e:5e4ac9c2fe4c"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "4eaf02e99f",
+   "part": "final",
+   "patch": "loguru-b5efa30e:5e4ac9c2fe4c"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "f91c67da65",
+   "part": "first",
+   "patch": "loguru-b5efa30e:3fea193d23ba"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "f91c67da65",
+   "part": "final",
+   "patch": "loguru-b5efa30e:3fea193d23ba"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "37e2fe9ecc",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:7168ab0acee8"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "37e2fe9ecc",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:7168ab0acee8"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "5b3747fcdd",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "data/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "5b3747fcdd",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "e64279da9e",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "e64279da9e",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "0e85ef732c",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "0e85ef732c",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "eca72dda87",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "eca72dda87",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "18ea361a28",
+   "part": "first",
+   "patch": "marked-a38c6c38:8b0fe9c3060b"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "18ea361a28",
+   "part": "final",
+   "patch": "marked-a38c6c38:8b0fe9c3060b"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "4fbbbe9139",
+   "part": "first",
+   "patch": "marked-a38c6c38:6448c9fda214"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "4fbbbe9139",
+   "part": "final",
+   "patch": "marked-a38c6c38:6448c9fda214"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "e3f3577efc",
+   "part": "first",
+   "patch": "marked-a38c6c38:c7c4a74f95ac"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "e3f3577efc",
+   "part": "final",
+   "patch": "marked-a38c6c38:c7c4a74f95ac"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "2c8fb320ea",
+   "part": "first",
+   "patch": "marked-7d1bd558:2c6287a99b41"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "2c8fb320ea",
+   "part": "final",
+   "patch": "marked-7d1bd558:2c6287a99b41"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "34d8973a09",
+   "part": "first",
+   "patch": "marked-7d1bd558:960e21eac0e7"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "34d8973a09",
+   "part": "final",
+   "patch": "marked-7d1bd558:960e21eac0e7"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "24edd8f34e",
+   "part": "first",
+   "patch": "marked-7d1bd558:9182e569566d"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "24edd8f34e",
+   "part": "final",
+   "patch": "marked-7d1bd558:9182e569566d"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "7a5cc57cc9",
+   "part": "first",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "7a5cc57cc9",
+   "part": "final",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "98a7d64f98",
+   "part": "first",
+   "patch": "loguru-5a371fa0:65a51ee30427"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "98a7d64f98",
+   "part": "final",
+   "patch": "loguru-5a371fa0:65a51ee30427"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "4ea95d61bc",
+   "part": "first",
+   "patch": "loguru-0c9c8141:39c1f3c726c4"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "4ea95d61bc",
+   "part": "final",
+   "patch": "loguru-0c9c8141:39c1f3c726c4"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "5f535f43c1",
+   "part": "first",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "5f535f43c1",
+   "part": "final",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "652d4dfe67",
+   "part": "first",
+   "patch": "loguru-5a371fa0:4b7542c7aa01"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "652d4dfe67",
+   "part": "final",
+   "patch": "loguru-5a371fa0:4b7542c7aa01"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "343f9e8cc5",
+   "part": "first",
+   "patch": "loguru-5a371fa0:762aeaa12916"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "343f9e8cc5",
+   "part": "final",
+   "patch": "loguru-5a371fa0:762aeaa12916"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "aac797abbe",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:8fe12f51bed2"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "aac797abbe",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:8fe12f51bed2"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "1c2570d58c",
+   "part": "first",
+   "patch": "loguru-b5efa30e:384285f31272"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "1c2570d58c",
+   "part": "final",
+   "patch": "loguru-b5efa30e:384285f31272"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "96dfdb3813",
+   "part": "first",
+   "patch": "loguru-b5efa30e:3cacdcb46118"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "96dfdb3813",
+   "part": "final",
+   "patch": "loguru-b5efa30e:3cacdcb46118"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "ef66fd560d",
+   "part": "first",
+   "patch": "loguru-b5efa30e:29a214aa268d"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "ef66fd560d",
+   "part": "final",
+   "patch": "loguru-b5efa30e:29a214aa268d"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "66cda583a8",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:f211eae5b32f"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "66cda583a8",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:f211eae5b32f"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "f34aad7e4c",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "f34aad7e4c",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "ca11c301bf",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "ca11c301bf",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "7116832a53",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "7116832a53",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "584380eceb",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:2f6e7bbcd2c8"
+  },
+  {
+   "run": "data/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "584380eceb",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:2f6e7bbcd2c8"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "9f071f5463",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "9f071f5463",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "a57bb07ab1",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "a57bb07ab1",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "7dfa94f408",
+   "part": "first",
+   "patch": "marked-a38c6c38:6bdba41ff2c6"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "7dfa94f408",
+   "part": "final",
+   "patch": "marked-a38c6c38:6bdba41ff2c6"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "269b58bb23",
+   "part": "first",
+   "patch": "marked-a38c6c38:15f63480f4f5"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "269b58bb23",
+   "part": "final",
+   "patch": "marked-a38c6c38:15f63480f4f5"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "92eaa70dc0",
+   "part": "first",
+   "patch": "marked-7d1bd558:ddfc7419a569"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "92eaa70dc0",
+   "part": "final",
+   "patch": "marked-7d1bd558:ddfc7419a569"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "1a219c3308",
+   "part": "first",
+   "patch": "marked-7d1bd558:8b3759220cbf"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "1a219c3308",
+   "part": "final",
+   "patch": "marked-7d1bd558:8b3759220cbf"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "74982b4284",
+   "part": "first",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "74982b4284",
+   "part": "final",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "bf9c5d8bf8",
+   "part": "first",
+   "patch": "loguru-0c9c8141:4c51544d10b4"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "bf9c5d8bf8",
+   "part": "final",
+   "patch": "loguru-0c9c8141:4c51544d10b4"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7278026bfc",
+   "part": "first",
+   "patch": "loguru-5a371fa0:b69dbc1284f8"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7278026bfc",
+   "part": "final",
+   "patch": "loguru-5a371fa0:b69dbc1284f8"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "ed2687802a",
+   "part": "first",
+   "patch": "loguru-5a371fa0:ea480c3b0971"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "ed2687802a",
+   "part": "final",
+   "patch": "loguru-5a371fa0:ea480c3b0971"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "4c8b6cd878",
+   "part": "first",
+   "patch": "loguru-b5efa30e:6c280b2f2916"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "4c8b6cd878",
+   "part": "final",
+   "patch": "loguru-b5efa30e:6c280b2f2916"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c034f4fbcf",
+   "part": "first",
+   "patch": "loguru-b5efa30e:3355ff61d037"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c034f4fbcf",
+   "part": "final",
+   "patch": "loguru-b5efa30e:3355ff61d037"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "2e34d47798",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:f860b0dedbd7"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "2e34d47798",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:f860b0dedbd7"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "0329585c9f",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "0329585c9f",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "1edb8dc2cf",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "1edb8dc2cf",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "64d50c455c",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "64d50c455c",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "9f071f5463",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "9f071f5463",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "7dfa94f408",
+   "part": "first",
+   "patch": "marked-a38c6c38:6bdba41ff2c6"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "7dfa94f408",
+   "part": "final",
+   "patch": "marked-a38c6c38:6bdba41ff2c6"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "92eaa70dc0",
+   "part": "first",
+   "patch": "marked-7d1bd558:ddfc7419a569"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "92eaa70dc0",
+   "part": "final",
+   "patch": "marked-7d1bd558:ddfc7419a569"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "74982b4284",
+   "part": "first",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "74982b4284",
+   "part": "final",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7278026bfc",
+   "part": "first",
+   "patch": "loguru-5a371fa0:b69dbc1284f8"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7278026bfc",
+   "part": "final",
+   "patch": "loguru-5a371fa0:b69dbc1284f8"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "2e34d47798",
+   "part": "first",
+   "patch": "loguru-b2e6ac85:f860b0dedbd7"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "2e34d47798",
+   "part": "final",
+   "patch": "loguru-b2e6ac85:f860b0dedbd7"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "1edb8dc2cf",
+   "part": "first",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "1edb8dc2cf",
+   "part": "final",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c034f4fbcf",
+   "part": "first",
+   "patch": "loguru-b5efa30e:3355ff61d037"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c034f4fbcf",
+   "part": "final",
+   "patch": "loguru-b5efa30e:3355ff61d037"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "f6f2e88369",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "f6f2e88369",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "058e3da03c",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "058e3da03c",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "ad1878cc4e",
+   "part": "first",
+   "patch": "loguru-5a371fa0:dae11f6a2512"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "ad1878cc4e",
+   "part": "final",
+   "patch": "loguru-5a371fa0:dae11f6a2512"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "0113462d73",
+   "part": "first",
+   "patch": "loguru-0c9c8141:26f57bccc333"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "0113462d73",
+   "part": "final",
+   "patch": "loguru-0c9c8141:26f57bccc333"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "solo:gemini-3.1-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "12f0aba953",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "solo:gemini-3.1-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "12f0aba953",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "team:gemini-3.1-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "985388c5fb",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "team:gemini-3.1-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "985388c5fb",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "solo:gemini-3.1-flash-lite",
+   "task": "loguru-0c9c8141",
+   "job": "f53d49ad44",
+   "part": "first",
+   "patch": "loguru-0c9c8141:e85c3de611d5"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "solo:gemini-3.1-flash-lite",
+   "task": "loguru-0c9c8141",
+   "job": "f53d49ad44",
+   "part": "final",
+   "patch": "loguru-0c9c8141:e85c3de611d5"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "solo:gemini-3.1-flash-lite",
+   "task": "loguru-5a371fa0",
+   "job": "6491d90f1d",
+   "part": "first",
+   "patch": "loguru-5a371fa0:6718cce1b569"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "solo:gemini-3.1-flash-lite",
+   "task": "loguru-5a371fa0",
+   "job": "6491d90f1d",
+   "part": "final",
+   "patch": "loguru-5a371fa0:6718cce1b569"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "team:gemini-3.1-flash-lite",
+   "task": "loguru-0c9c8141",
+   "job": "c90d8b9404",
+   "part": "first",
+   "patch": "loguru-0c9c8141:a2dfc1d33e7a"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-3.1-flash-lite",
+   "arm": "team:gemini-3.1-flash-lite",
+   "task": "loguru-0c9c8141",
+   "job": "c90d8b9404",
+   "part": "final",
+   "patch": "loguru-0c9c8141:a2dfc1d33e7a"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-flash-lite",
+   "arm": "team:gemini-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "8455605d1a",
+   "part": "first",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/arac-kusurlari/once/gemini-flash-lite",
+   "arm": "team:gemini-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "8455605d1a",
+   "part": "final",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-a13852e0",
+   "job": "bc4a9f891d",
+   "part": "first",
+   "patch": "chi-a13852e0:12e5b99b2418"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-a13852e0",
+   "job": "bc4a9f891d",
+   "part": "final",
+   "patch": "chi-a13852e0:12e5b99b2418"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-843cbef2",
+   "job": "cc560e6c88",
+   "part": "first",
+   "patch": "chi-843cbef2:eb84e113e47c"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-843cbef2",
+   "job": "cc560e6c88",
+   "part": "final",
+   "patch": "chi-843cbef2:eb84e113e47c"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-a13852e0",
+   "job": "b8dabf0081",
+   "part": "first",
+   "patch": "chi-a13852e0:d6a477beba88"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-a13852e0",
+   "job": "b8dabf0081",
+   "part": "final",
+   "patch": "chi-a13852e0:d6a477beba88"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-843cbef2",
+   "job": "6f05a23515",
+   "part": "first",
+   "patch": "chi-843cbef2:06a9ce8cfab9"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-843cbef2",
+   "job": "6f05a23515",
+   "part": "final",
+   "patch": "chi-843cbef2:06a9ce8cfab9"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-26b9ddf1",
+   "job": "48d2bc82ff",
+   "part": "first",
+   "patch": "chi-26b9ddf1:42ec2fdcde69"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-26b9ddf1",
+   "job": "48d2bc82ff",
+   "part": "final",
+   "patch": "chi-26b9ddf1:42ec2fdcde69"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-26b9ddf1",
+   "job": "e179c0db5f",
+   "part": "first",
+   "patch": "chi-26b9ddf1:d733ee4fec24"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-26b9ddf1",
+   "job": "e179c0db5f",
+   "part": "final",
+   "patch": "chi-26b9ddf1:d733ee4fec24"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-843cbef2",
+   "job": "f9554d99d5",
+   "part": "first",
+   "patch": "chi-843cbef2:a7397b541504"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-843cbef2",
+   "job": "f9554d99d5",
+   "part": "final",
+   "patch": "chi-843cbef2:a7397b541504"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-a13852e0",
+   "job": "0ae7f0e7f5",
+   "part": "first",
+   "patch": "chi-a13852e0:cde4a5adb1b3"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-a13852e0",
+   "job": "0ae7f0e7f5",
+   "part": "final",
+   "patch": "chi-a13852e0:cde4a5adb1b3"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-29164f02",
+   "job": "b283df136a",
+   "part": "first",
+   "patch": "chi-29164f02:f31c67d56165"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo:claude-haiku",
+   "task": "chi-29164f02",
+   "job": "b283df136a",
+   "part": "final",
+   "patch": "chi-29164f02:f31c67d56165"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-26b9ddf1",
+   "job": "6b091789f9",
+   "part": "first",
+   "patch": "chi-26b9ddf1:128199c07c92"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-26b9ddf1",
+   "job": "6b091789f9",
+   "part": "final",
+   "patch": "chi-26b9ddf1:128199c07c92"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-29164f02",
+   "job": "6199074a41",
+   "part": "first",
+   "patch": "chi-29164f02:8bd964e44e0e"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "team:claude-haiku",
+   "task": "chi-29164f02",
+   "job": "6199074a41",
+   "part": "final",
+   "patch": "chi-29164f02:8bd964e44e0e"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-29164f02",
+   "job": "efaed0e9b1",
+   "part": "first",
+   "patch": "chi-29164f02:de39b8b58e11"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku",
+   "arm": "solo+gate:claude-haiku",
+   "task": "chi-29164f02",
+   "job": "efaed0e9b1",
+   "part": "final",
+   "patch": "chi-29164f02:de39b8b58e11"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "chi-a13852e0",
+   "job": "379d27bf97",
+   "part": "first",
+   "patch": "chi-a13852e0:6b4ca5c83413"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "chi-a13852e0",
+   "job": "379d27bf97",
+   "part": "final",
+   "patch": "chi-a13852e0:6b4ca5c83413"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "chi-a13852e0",
+   "job": "31fb5e8d6d",
+   "part": "first",
+   "patch": "chi-a13852e0:165c72663062"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "chi-a13852e0",
+   "job": "31fb5e8d6d",
+   "part": "final",
+   "patch": "chi-a13852e0:165c72663062"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "chi-843cbef2",
+   "job": "d4af3d41d1",
+   "part": "first",
+   "patch": "chi-843cbef2:63bb6fd79ca1"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "chi-843cbef2",
+   "job": "d4af3d41d1",
+   "part": "final",
+   "patch": "chi-843cbef2:63bb6fd79ca1"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "chi-843cbef2",
+   "job": "ca9d2cc0d1",
+   "part": "first",
+   "patch": "chi-843cbef2:2ce20734fa88"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "chi-843cbef2",
+   "job": "ca9d2cc0d1",
+   "part": "final",
+   "patch": "chi-843cbef2:2ce20734fa88"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "chi-a13852e0",
+   "job": "7f11eb1e60",
+   "part": "first",
+   "patch": "chi-a13852e0:ebb8850146c8"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "team:claude-haiku-4-5",
+   "task": "chi-a13852e0",
+   "job": "7f11eb1e60",
+   "part": "final",
+   "patch": "chi-a13852e0:ebb8850146c8"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "chi-29164f02",
+   "job": "935f323f18",
+   "part": "first",
+   "patch": "chi-29164f02:b31d4ac19b73"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo+gate:claude-haiku-4-5",
+   "task": "chi-29164f02",
+   "job": "935f323f18",
+   "part": "final",
+   "patch": "chi-29164f02:b31d4ac19b73"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "chi-29164f02",
+   "job": "bc281ee7cf",
+   "part": "first",
+   "patch": "chi-29164f02:3a0af9733f6e"
+  },
+  {
+   "run": "docs/kanit/ucuncu-dil/runs/claude-haiku-4-5",
+   "arm": "solo:claude-haiku-4-5",
+   "task": "chi-29164f02",
+   "job": "bc281ee7cf",
+   "part": "final",
+   "patch": "chi-29164f02:3a0af9733f6e"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "6882664004",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:39c1f3c726c4"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "643b83f8c5",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:7358da014217"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "adc0003693",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "71c76efe6d",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:c1f36cb3b4ed"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "819614d1a3",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:9e7a3e47d611"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "b3cd79547f",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:1733b3a10e81"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "cab111a9b1",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:3d7999adbc3b"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7e2d6817ce",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:6c93d4d12498"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "da35f33273",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:720dc6270cd3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "610549aef2",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:ea480c3b0971"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "dcd251f6e0",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:ac98112ac0a0"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "b4045fdfe6",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "a34e031a30",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "8d98d9d3b4",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-a3cdbeb0",
+   "job": "7c2f5a655f",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "4f8cf7dd2a",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "d2d25dd8a0",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:2cf58c88b7f5"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "9d2262d5e9",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "9ae6e71032",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:469a3772be84"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "445d846db9",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:3433f7a13637"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "8ff5bb6cdd",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:fb240e4aad64"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "7809301c80",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:015d51de7023"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "f997e78fb4",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:35cca1f3faba"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "286601a72a",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:cb97e0d17510"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "7fd102c62a",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:12bd6de9d2a0"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c50feaa4a5",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:5b28b1fa022a"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "dab28050c1",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "98e0035ed0",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "15e1bef96d",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "ab416081f8",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "753feea2fa",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "181a7ac1b1",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "fff8ef8306",
+   "part": "patch",
+   "patch": "marked-7d1bd558:29a50cd7b3f1"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "eefb36552a",
+   "part": "patch",
+   "patch": "marked-7d1bd558:421defb94f6a"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "e751f11a9d",
+   "part": "patch",
+   "patch": "marked-7d1bd558:138afd18ffae"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo+gate-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "ac431d862c",
+   "part": "patch",
+   "patch": "marked-a38c6c38:1ab0c0523ca8"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "solo-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "9ca1a90c9f",
+   "part": "patch",
+   "patch": "marked-a38c6c38:cfaed8223117"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/son",
+   "arm": "team-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "6e137c4aaf",
+   "part": "patch",
+   "patch": "marked-a38c6c38:c3223593f57d"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "4ea95d61bc",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:39c1f3c726c4"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "0d66436976",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:102736a1961b"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "7a5cc57cc9",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "c1f6d3a4c8",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:d270bc54c860"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "5f535f43c1",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "540d0d53f5",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:3887fac50ec2"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "652d4dfe67",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:4b7542c7aa01"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "76d8f7bfaa",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:8b427f14d5de"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "98a7d64f98",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:65a51ee30427"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "6a6cd993c3",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:bd58dea8c038"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "343f9e8cc5",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:762aeaa12916"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "8fee2ea8e0",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:2107ee1962fd"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "ca11c301bf",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "f34aad7e4c",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "7116832a53",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "584380eceb",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:2f6e7bbcd2c8"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "37e2fe9ecc",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:7168ab0acee8"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "aac797abbe",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:8fe12f51bed2"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "fdd98db8dc",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "66cda583a8",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:f211eae5b32f"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-b2e6ac85",
+   "job": "5b3747fcdd",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "ef66fd560d",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:29a214aa268d"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "d18a437257",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:2f23120330b6"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "96dfdb3813",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:3cacdcb46118"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "4eaf02e99f",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:5e4ac9c2fe4c"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "1c2570d58c",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:384285f31272"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-b5efa30e",
+   "job": "f91c67da65",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:3fea193d23ba"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "0e85ef732c",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "2ff6b2be68",
+   "part": "patch",
+   "patch": "loguru-e63fe537:3623d1de96bd"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "e64279da9e",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "e3762fb360",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "eca72dda87",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "215b0b6a4c",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "24edd8f34e",
+   "part": "patch",
+   "patch": "marked-7d1bd558:9182e569566d"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "2c8fb320ea",
+   "part": "patch",
+   "patch": "marked-7d1bd558:2c6287a99b41"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "34d8973a09",
+   "part": "patch",
+   "patch": "marked-7d1bd558:960e21eac0e7"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo+gate-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "18ea361a28",
+   "part": "patch",
+   "patch": "marked-a38c6c38:8b0fe9c3060b"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "solo-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "4fbbbe9139",
+   "part": "patch",
+   "patch": "marked-a38c6c38:6448c9fda214"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/sonraki",
+   "arm": "team-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "e3f3577efc",
+   "part": "patch",
+   "patch": "marked-a38c6c38:c7c4a74f95ac"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "5b91975385",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "74982b4284",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:e8e3f46b8811"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-0c9c8141",
+   "job": "0113462d73",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:26f57bccc333"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-gemini-3.1-flash-lite",
+   "task": "loguru-0c9c8141",
+   "job": "f53d49ad44",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:e85c3de611d5"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "loguru-0c9c8141",
+   "job": "bf9c5d8bf8",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:4c51544d10b4"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-gemini-3.1-flash-lite",
+   "task": "loguru-0c9c8141",
+   "job": "c90d8b9404",
+   "part": "patch",
+   "patch": "loguru-0c9c8141:a2dfc1d33e7a"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "7278026bfc",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:b69dbc1284f8"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-5a371fa0",
+   "job": "ad1878cc4e",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:dae11f6a2512"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-gemini-3.1-flash-lite",
+   "task": "loguru-5a371fa0",
+   "job": "6491d90f1d",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:6718cce1b569"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "loguru-5a371fa0",
+   "job": "ed2687802a",
+   "part": "patch",
+   "patch": "loguru-5a371fa0:ea480c3b0971"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "1edb8dc2cf",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "loguru-a3cdbeb0",
+   "job": "64d50c455c",
+   "part": "patch",
+   "patch": "loguru-a3cdbeb0:fa4bd81238e3"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "2e34d47798",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:f860b0dedbd7"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "loguru-b2e6ac85",
+   "job": "0329585c9f",
+   "part": "patch",
+   "patch": "loguru-b2e6ac85:b90b37151391"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "c034f4fbcf",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:3355ff61d037"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "loguru-b5efa30e",
+   "job": "4c8b6cd878",
+   "part": "patch",
+   "patch": "loguru-b5efa30e:6c280b2f2916"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo+gate-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "c7bd29dad9",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "9f071f5463",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "f6f2e88369",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-gemini-3.1-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "12f0aba953",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "loguru-e63fe537",
+   "job": "a57bb07ab1",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku-4-5",
+   "task": "loguru-e63fe537",
+   "job": "058e3da03c",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-gemini-3.1-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "985388c5fb",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-gemini-flash-lite",
+   "task": "loguru-e63fe537",
+   "job": "8455605d1a",
+   "part": "patch",
+   "patch": "loguru-e63fe537:6fb40d934137"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo+gate-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "f5414478ce",
+   "part": "patch",
+   "patch": "marked-7d1bd558:6a9d556bdbec"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "92eaa70dc0",
+   "part": "patch",
+   "patch": "marked-7d1bd558:ddfc7419a569"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "marked-7d1bd558",
+   "job": "1a219c3308",
+   "part": "patch",
+   "patch": "marked-7d1bd558:8b3759220cbf"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo+gate-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "bd720226c5",
+   "part": "patch",
+   "patch": "marked-a38c6c38:1adc2a59a392"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "solo-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "7dfa94f408",
+   "part": "patch",
+   "patch": "marked-a38c6c38:6bdba41ff2c6"
+  },
+  {
+   "run": "docs/kanit/kaydin-ornegi/teslimler",
+   "arm": "team-claude-haiku",
+   "task": "marked-a38c6c38",
+   "job": "269b58bb23",
+   "part": "patch",
+   "patch": "marked-a38c6c38:15f63480f4f5"
+  }
+ ]
+}

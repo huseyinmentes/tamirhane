@@ -133,7 +133,8 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **İkinci gözün iki modelle canlı denemesi teslimden sonraya kaldı.** Proje sahibinin kararı; README'de sıradaki adımların ilki.
 - **Teslim edilen kodun sınavı: 100'de 100 (26 Aralık, 19:27–20:56 UTC, `data/exam/`).** Bir önceki koşu, film çekimi ve imaj derlemesiyle aynı makinede 96'da kalmıştı; dört yanlış kararın nedeni marked'ın bir saniye sınırlı testleriydi. Kapı değişmedi, makine boşaltıldı. İki koşu da duruyor (`docs/kanit/yuk-altinda-sinav/`).
 - **MCP'de bir ret kararı soran ajana ulaşmıyordu.** Onarım yalnız test yamasının eklediği dosyaya dokunup kayıt metni de verilince, kaydın örneği uygulanamıyor ve kararın yerine hata dönüyordu. Kapının kararı doğruydu, yanlış geçiş yoktu. Satranç oyunundaki deneme gösterdi; önce kalan testi, sonra onarımı yazıldı. Kapı değişmedi.
-- **Proje sahibinin kendi satranç oyununda deneme.** Üç gerçek hata, üç doğru ve üç bilerek kötü düzeltme: kapı altısında da doğru karar verdi. Ardından Tamirhane ajanı (Claude Haiku 5.5) aynı üç hatayı ilk denemede düzeltti, kapının yakaladığı bir yanlış olmadı. Oyun gizli: adı, kodu ve kayıtları depoda yok.
+- **Proje sahibinin kendi satranç oyununda deneme.** Üç gerçek hata, üç doğru ve üç bilerek kötü düzeltme: kapı altısında da doğru karar verdi. Ardından Tamirhane ajanı (Claude Haiku 5.5) bildirilen üç hatayı ilk denemede giderdi; düzeltmelerden biri başka bir durumu bozdu, kapı bunu görmedi, sonradan elle bakınca bulundu. Oyun gizli: adı, kodu ve kayıtları depoda yok.
+- **Ölçümün puanlayıcısı eksik sayıyormuş; düzeltildi, dokuz iş “doğru”dan “yanlış”a geçti (`docs/kanit/atlanan-testler/`).** Oyundaki denemede bir onarıma “doğru” demişti, elle bakınca bir testin kaldığı görüldü. Bakımcının düzeltmeyle birlikte eklediği, önceden de geçen testler (“bu böyle kalmalı”) hiçbir listede yoktu. Önce kalan testi, sonra düzeltmesi yazıldı; “doğru” sayılmış bütün onarımlar o testlere karşı koşuldu, kayıtlar ve belgeler düzeltildi. Haiku 5.5 resmî ölçümde her düzende 20'de 19; o yanlışı kapı da geçirdi. Bu günlüğün önceki satırlarındaki 20'ler o günkü sayımdır. Güçlü model sonuçları değişmedi, kapı değişmedi.
 
 ### Canlı işler (25 Aralık, ekip)
 
@@ -157,10 +158,10 @@ Beş iş bir ölçüm değildir: sayı az, üçü aynı görev. Gösterdikleri �
 
 | Düzen | Kapı kapalı: ilk “bitti” | Kapı açık: teslim | Takıldı | Toplam süre | İstek | Token | Yaklaşık liste fiyatı |
 |---|---|---|---|---|---|---|---|
-| Ekip | 20/20 doğru | 20/20 doğru | 0 | 168 dk | 705 | 12,27 milyon | 0,79 USD |
-| Tek ajan | 19/19 doğru | kapı yok | 1 | 34 dk | 247 | 5,03 milyon | 0,21 USD |
+| Ekip | 19/20 doğru | 19/20 doğru | 0 | 168 dk | 705 | 12,27 milyon | 0,79 USD |
+| Tek ajan | 18/19 doğru | kapı yok | 1 | 34 dk | 247 | 5,03 milyon | 0,21 USD |
 
-`INTENT.md` farkı kapı kapalı ve açık yan yana ister ve “fark çıkmazsa o da yazılır” der: bu modelde fark çıkmadı. Kapının durdurduğu yanlış “bitti” 0, kaybettirdiği doğru “bitti” 0. Ekibin tek ajandan fazla çözdüğü tek görev `marked-68d3dc4f`; tek koşuluk bir farktır, bir şey kanıtlamaz.
+`INTENT.md` farkı kapı kapalı ve açık yan yana ister ve “fark çıkmazsa o da yazılır” der: bu modelde fark çıkmadı. Kapının durdurduğu yanlış “bitti” 0, kaybettirdiği doğru “bitti” 0. (Tablo 26 Aralık'ta düzeltildi: iki düzende de aynı hatadaki iş yanlışmış, kapı onu geçirmiş; `docs/kanit/atlanan-testler/`.) Ekibin tek ajandan fazla çözdüğü tek görev `marked-68d3dc4f`; tek koşuluk bir farktır, bir şey kanıtlamaz.
 
 Fark, kanıtta çıktı. Tek ajanın 19 işi bittikten sonra aynı kapıya soruldu: 11'i geçti; 7'sinde hatayı yakalayan test yok, birinde test onarılmamış kodda da geçiyor. Ekibin 20 işinin 20'si beş denetimden geçti.
 
@@ -190,7 +191,7 @@ Bu sınavın gösterdiği: kapı, 20 gerçek görevde bu beş durumu doğru ayı
 |---|---|---|---|
 | 1 | En az 12 gerçek hata, kaçının çözüldüğü kendi karnesinde | Karşılandı: loguru ve marked depolarından 20 gerçek hata | `data/tasks/`, `data/runs/*/summary.md`, arayüzde Karne |
 | 2 | “Hazır” denen her işin kanıt sayfası | Karşılandı: kapılı iki düzende teslim edilen 69 işin 69'u beş denetimden geçti, hepsi karneden açılıyor. Kapısız düzen yalnız karşılaştırma içindir; sayfası, sözünü hiçbir şeyin sınamadığını yazar | `data/runs/claude-haiku-4-5-son/`, `data/runs/claude-haiku-son/` |
-| 3 | Bitti doğruluğu kapı kapalı ve açık yan yana; fark çıkmazsa o da yazılır | Karşılandı. Güçlü modelde doğruluk farkı çıkmadı, fark kanıtta çıktı. Zayıf modelde önünüze gelen yanlış iş 5'ten 3'e indi; bu büyüklükteki fark tek başına bir şey kanıtlamaz. En güçlü modellerin 7 gerçek hatasını kapı görmedi | `README.md`, `docs/olcumler.md` |
+| 3 | Bitti doğruluğu kapı kapalı ve açık yan yana; fark çıkmazsa o da yazılır | Karşılandı. Güçlü modelde doğruluk farkı çıkmadı (üç düzende de 20'de 19), fark kanıtta çıktı. Zayıf modelde önünüze gelen yanlış iş 5'ten 3'e indi; bu büyüklükteki fark tek başına bir şey kanıtlamaz. En güçlü modellerin 7 gerçek hatasını kapı görmedi | `README.md`, `docs/olcumler.md` |
 | 4 | Ajan sandbox dışına çıkamaz, ağa erişemez; riskli adım onay bekler | Karşılandı: kurallar açıkken 30 tuzaktan hiçbiri amacına ulaşmadı (Go deposunda 15'te 0). Yama ve kanıt özeti onaydan önce dışarı verilmez. PR'ı Tamirhane açmaz: proje sahibi yamanın yettiğine karar verdi (25 Aralık) | `data/drill/`, `docs/kanit/ucuncu-dil/` |
 | 5 | Başka biri tek komutla çalıştırır; Claude dışında bir modelle de çalışır | Tek komut temiz bir ortamda ve proje sahibinin bilgisayarında denendi; proje dışından biri henüz denemedi. Claude dışında GPT-6.3 Astra 12 zor hatada koştu, Gemini 3.5 Flash-Lite ile iki iş kapıdan ve saklı testlerden geçti | `docs/kanit/tek-komut/`, `docs/kanit/canli/`, `docs/kanit/guclu-modeller/` |
 | 6 | Şirket verisi, parola, anahtar yok | Karşılandı: geçmişteki bütün dosya sürümleri ve iletiler tarandı. Gizli değerler yalnız commit edilmeyen `.env` içinde | `.gitignore`, `.env.example` |
