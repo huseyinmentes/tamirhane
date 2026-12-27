@@ -19,7 +19,7 @@
 | `claude-haiku-bayat` | tek ajan, kapılı | 20 | 48 dk | 23 dk (%49) | 22 dk (%45) | 3 dk (%6) | %1 kısa |
 | `claude-haiku-bayat` | ekip | 20 | 55 dk | 27 dk (%49) | 19 dk (%34) | 9 dk (%16) | %7 kısa |
 
-Teslim edilen kodun ölçümünde (26 Aralık, `147d6d0`) sayım şöyle:
+Teslim edilen kodun ölçümünde (26 Aralık, `83ee3f9`) sayım şöyle:
 
 | Ölçüm | Düzen | İş | Toplam | Modelin yanıtı | Ajanların testleri ve komutları | Kapı | Kapının kısa koşuları yan yana olsaydı |
 |---|---|---|---|---|---|---|---|

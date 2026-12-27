@@ -65,9 +65,9 @@ def test_a_cell_names_its_task_and_says_what_came_of_the_run():
 
 def test_a_measurement_says_which_code_it_measured_and_an_earlier_one_is_folded_away():
     rows = [line("jar-1", "team", True, True)]
-    card = report_card(measurement(rows, "new", title="Small Model, 20 hata", code="147d6d0", measured="26 Aralık 2026"),
-                       measurement(rows, "old", title="Small Model, 20 hata", code="babec85", measured="25 Aralık 2026", earlier=True))
+    card = report_card(measurement(rows, "new", title="Small Model, 20 hata", code="83ee3f9", measured="26 Aralık 2026"),
+                       measurement(rows, "old", title="Small Model, 20 hata", code="71d400c", measured="25 Aralık 2026", earlier=True))
     folded, = every(card, "details")
     assert "Önceki sürümün ölçümü" in words(every(folded, "summary")[0])
-    assert "babec85" in words(folded) and "147d6d0" not in words(folded)
-    assert "Small Model, 20 hata" in words(card) and "147d6d0" in words(card) and "26 Aralık 2026" in words(card)
+    assert "71d400c" in words(folded) and "83ee3f9" not in words(folded)
+    assert "Small Model, 20 hata" in words(card) and "83ee3f9" in words(card) and "26 Aralık 2026" in words(card)

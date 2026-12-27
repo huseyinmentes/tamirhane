@@ -93,7 +93,7 @@ def test_the_report_card_has_every_measurement_and_opens_its_runs(base):
     assert sorted(folders) == sorted(about) and folders
     assert sorted(words(heading) for heading in every(page["main"], "h3")) == sorted(one["title"] for one in about.values())
     folded = [words(told) for box in every(page["main"], "details", of="earlier") for told in every(box, "p", of="about")]
-    assert len(folded) == sum(one["earlier"] for one in about.values()) and all("babec85" in told for told in folded)
+    assert len(folded) == sum(one["earlier"] for one in about.values()) and all("71d400c" in told for told in folded)
     assert page["menu"] == ["karne"]
     runs = [link["href"] for table in every(page["main"], "table", of="matrix") for link in every(table, "a")]
     opened = sound(visit(base, runs[0]))

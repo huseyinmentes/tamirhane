@@ -382,13 +382,13 @@ def test_scoreboard_reads_the_exam_and_every_measurement_run(tmp_path):
 
 
 def test_scoreboard_puts_the_code_that_is_handed_in_before_an_earlier_version(tmp_path):
-    for name, about in (("a", {"earlier": True, "code": "babec85"}), ("b", {"code": "147d6d0"}), ("c", None)):
+    for name, about in (("a", {"earlier": True, "code": "71d400c"}), ("b", {"code": "83ee3f9"}), ("c", None)):
         write(tmp_path / "runs" / name / "results.jsonl", "")
         write(tmp_path / "runs" / name / "summary.json", {"arms": {}})
         if about:
             write(tmp_path / "runs" / name / "kunye.json", about)
     runs = scoreboard(tmp_path)["runs"]
-    assert [(run["name"], run["about"]) for run in runs] == [("b", {"code": "147d6d0"}), ("c", {}), ("a", {"earlier": True, "code": "babec85"})]
+    assert [(run["name"], run["about"]) for run in runs] == [("b", {"code": "83ee3f9"}), ("c", {}), ("a", {"earlier": True, "code": "71d400c"})]
 
 
 def test_scoreboard_says_which_runs_can_be_opened(tmp_path):

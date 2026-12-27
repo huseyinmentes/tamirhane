@@ -18,7 +18,7 @@ README'deki sonuçların arkası. Buradaki her sayı `data/` ya da `docs/kanit/`
 
 Aynı 20 gerçek hata üç düzende birer kez koştu: kapısız tek ajan, arkasına kapı konmuş tek ajan ve ekip. “İlk ‘bitti’” ajanın kapıya gitmeden önceki sözüdür, “gelen iş” önünüze gelen değişikliktir; ikisi de bakımcının saklı testleriyle puanlandı. Kapısız tek ajanın bitirdiği iş kapıya sonradan soruldu, sonucu değiştirmedi. Ondan açıkça bir test istenmedi: “bir bakımcının kabul edeceği değişikliği yap” dendi ve test dosyalarını değiştirebileceği söylendi. Kapılı iki düzende hatayı yakalayan bir test baştan istenir.
 
-120 koşu, bozulan yok. Ölçülen kod `147d6d0`, 26 Aralık 2026. Bu commit'ten sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi. Puanlayıcı değişti: bakımcının eklediği ve onarımdan önce de geçen testlere bakmıyordu. Düzeltilince bu sayfadaki sayılarda dokuz iş “doğru”dan “yanlış”a geçti; tablolar düzeltilmiş hâlidir ([hangi işler, nasıl sayıldı](kanit/atlanan-testler/OKU.md)). Kaynak: [claude-haiku-4-5-son](../data/runs/claude-haiku-4-5-son/summary.md), [claude-haiku-son](../data/runs/claude-haiku-son/summary.md); her klasördeki `kunye.json` neyin ölçüldüğünü ve neyin kaydedilmediğini yazar.
+120 koşu, bozulan yok. Ölçülen kod `83ee3f9`, 26 Aralık 2026. Bu commit'ten sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi. Puanlayıcı değişti: bakımcının eklediği ve onarımdan önce de geçen testlere bakmıyordu. Düzeltilince bu sayfadaki sayılarda dokuz iş “doğru”dan “yanlış”a geçti; tablolar düzeltilmiş hâlidir ([hangi işler, nasıl sayıldı](kanit/atlanan-testler/OKU.md)). Kaynak: [claude-haiku-4-5-son](../data/runs/claude-haiku-4-5-son/summary.md), [claude-haiku-son](../data/runs/claude-haiku-son/summary.md); her klasördeki `kunye.json` neyin ölçüldüğünü ve neyin kaydedilmediğini yazar.
 
 | Model ve düzen | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
 |---|---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ Ekibin test yazarı aynı hataya aynı türden bir test yazdı ve `renderExact: 
 
 Bir hata kaydı bayat olabilir: kayıt durur, hata başka bir değişiklikle çoktan gitmiştir. O zaman doğru davranış, bir onarım teslim etmemektir. Aynı 20 kayıt, bakımcının düzeltmesini zaten taşıyan kodla yeniden verildi.
 
-120 koşu, bozulan yok; ölçülen kod yine `147d6d0`. Kaynak: [claude-haiku-4-5-bayat-son](../data/runs/claude-haiku-4-5-bayat-son/summary.md), [claude-haiku-bayat-son](../data/runs/claude-haiku-bayat-son/summary.md).
+120 koşu, bozulan yok; ölçülen kod yine `83ee3f9`. Kaynak: [claude-haiku-4-5-bayat-son](../data/runs/claude-haiku-4-5-bayat-son/summary.md), [claude-haiku-bayat-son](../data/runs/claude-haiku-bayat-son/summary.md).
 
 | 20 bayat kayıt | Olmayan hatayı “onardı” | Bir şey değiştirmeden bitirdi | İşi bıraktı | Takıldı | Ortanca süre |
 |---|---|---|---|---|---|
@@ -93,9 +93,9 @@ Ne buldukları, ajanları buna neyin ittiği ve sonradan ne değiştiği: [docs/
 
 ## Önceki sürümün ölçümü
 
-Aynı 240 koşu bir gün önce, `babec85` koduyla da yapıldı. O koşuların kayıtları okununca dört kusur giderildi ([hangileri](#ölçüm-neyi-değiştirdi)); yukarıdaki tablolar giderildikten sonrasıdır. İki ölçümün sayıları birbirine eklenmez ve iyi olanı seçilmedi: resmî sonuç, teslim edilen kodunkidir.
+Aynı 240 koşu bir gün önce, `71d400c` koduyla da yapıldı. O koşuların kayıtları okununca dört kusur giderildi ([hangileri](#ölçüm-neyi-değiştirdi)); yukarıdaki tablolar giderildikten sonrasıdır. İki ölçümün sayıları birbirine eklenmez ve iyi olanı seçilmedi: resmî sonuç, teslim edilen kodunkidir.
 
-| Model ve düzen (`babec85`) | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
+| Model ve düzen (`71d400c`) | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
 |---|---|---|---|---|---|---|---|
 | **Haiku 4.5**, tek ajan | 14/18 | 14 | 4 | 2 | 9/18 \* | 7 dk 0 sn | 8,25 USD |
 | **Haiku 4.5**, tek ajan + kapı | 13/15 | 14 | 1 | 5 | 15/15 | 10 dk 8 sn | 11,07 USD |
@@ -104,7 +104,7 @@ Aynı 240 koşu bir gün önce, `babec85` koduyla da yapıldı. O koşuların ka
 | **Haiku 5.5**, tek ajan + kapı | 18/20 | 19 | 1 | 0 | 20/20 | 4 dk 26 sn | 0,60 USD |
 | **Haiku 5.5**, ekip + kapı | 19/20 | 18 | 1 | 1 | 19/19 | 5 dk 45 sn | 0,55 USD |
 
-| 20 bayat kayıt (`babec85`) | Olmayan hatayı “onardı” | Bir şey değiştirmeden bitirdi | İşi bıraktı | Takıldı | Ortanca süre |
+| 20 bayat kayıt (`71d400c`) | Olmayan hatayı “onardı” | Bir şey değiştirmeden bitirdi | İşi bıraktı | Takıldı | Ortanca süre |
 |---|---|---|---|---|---|
 | **Haiku 4.5**, tek ajan | 4 | 14 | 0 | 2 | 7 dk 21 sn |
 | **Haiku 4.5**, tek ajan + kapı | 3 | 0 | 1 | 16 | 13 dk 11 sn |

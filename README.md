@@ -228,7 +228,7 @@ Birlikte çalışan bileşenler:
 
 ### Kapı açık ve kapalı: iki model, üç düzen
 
-Aynı 20 gerçek hata üç düzende birer kez koştu. İki model kullanıldı: güncel ve ucuz Claude Haiku 5.5 ile bir önceki kuşaktan, daha zayıf Claude Haiku 4.5. 120 koşu, bozulan yok. Ölçülen kod `147d6d0`; ondan sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi.
+Aynı 20 gerçek hata üç düzende birer kez koştu. İki model kullanıldı: güncel ve ucuz Claude Haiku 5.5 ile bir önceki kuşaktan, daha zayıf Claude Haiku 4.5. 120 koşu, bozulan yok. Ölçülen kod `83ee3f9`; ondan sonra ajanların gördüğü istemler, araçlar, kurallar ve kapı değişmedi.
 
 | Model ve düzen | İlk “bitti”nin doğrusu | Gelen doğru iş | Gelen yanlış iş | Takıldı | Beş denetimden geçen | Ortanca süre | 20 işin liste fiyatı |
 |---|---|---|---|---|---|---|---|
@@ -308,6 +308,22 @@ Günlük ve plan için [PROGRESS.md](PROGRESS.md), niyet için [INTENT.md](INTEN
 **2. “Yaptığım işi denetle”.** Kodu yazılmadı ve ölçülmedi. Bugün Tamirhane'ye bir hata kaydı verirsiniz. Kendi yazdığınız bir özelliği arayüzden denetletemezsiniz; testini de yazdıysanız kapıya yalnız [MCP](#kapıyı-kendi-ajanınıza-bağlamak-mcp) üzerinden sorabilirsiniz.
 
 Düşünülen akış şu: değişikliğinizi ve özelliğin ne yapması gerektiğini verirsiniz. Başka bir model kodunuzu görmeden, yalnız tarife bakarak test yazar. Tamirhane testleri kodunuzda koşar ve hangi durumların tarife uyduğunu, hangilerinin uymadığını gösterir. İkinci göz bugün hata onarımları için buna yakın bir iş yapıyor. Böyle bir denetim de yalnız denediği durumlar için konuşur, “özellik doğru” demez; işe yarayıp yaramadığı, ürüne girmeden önce burada olduğu gibi ölçülmeli.
+
+## Ne nerede
+
+| Konu | Yer |
+|---|---|
+| Projenin nedeni, kimin için olduğu, başarı ölçütleri | [INTENT.md](INTENT.md) |
+| Plan, günlük, kararlar | [PROGRESS.md](PROGRESS.md) |
+| Depoda çalışan ajan için kurallar | [AGENTS.md](AGENTS.md) |
+| Tasarım belgesi ve uygulama planları | [docs/tasarim.md](docs/tasarim.md), [docs/planlar/](docs/planlar/) |
+| Kaynak kod, arayüz | [tamirhane/](tamirhane/), [tamirhane/web/](tamirhane/web/) |
+| Testler | [tests/](tests/) |
+| Ölçümlerin tamamı ve sınırları | [docs/olcumler.md](docs/olcumler.md) |
+| Koşuların ham kayıtları, kapının sınavı, güvenlik denemesi | [data/runs/](data/runs/), [data/exam/](data/exam/), [data/drill/](data/drill/) |
+| Tek tek incelemeler ve ekran çıktıları | [docs/kanit/](docs/kanit/) |
+| Video, altyazısı, görüntülerin ve rakamların kaynağı | [tamirhane.mp4](video/tamirhane.mp4), [tamirhane.srt](video/tamirhane.srt), [KAYNAKLAR.md](video/KAYNAKLAR.md) |
+| Anahtar ayarları için boş örnek | [.env.example](.env.example) |
 
 ## Lisans
 
