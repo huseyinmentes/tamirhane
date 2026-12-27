@@ -139,6 +139,8 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 ### 27 Aralık 2026
 
 - **GPT-6.3 Astra'nın ikinci turu bitti (`docs/kanit/guclu-modeller/`).** 24 işin 24'üne “bitti” dedi; saklı testler 10'unu reddetti, okununca 7'si gerçek hata çıktı. İki modelin iki turunda 96 işte 14 gerçek hata var ve kapı hiçbirini yakalamadı: ilk turun sonucu değişmedi. Astra iki hatayı dört denemenin dördünde de aynı biçimde yanlış yaptı; aynı modeli yeniden denemek her zaman çare değil.
+- **Yayından önce son tarama.** Bütün geçmişteki 1.424 dosya sürümü ve arşivlerin içindeki 717 kayıt anahtar, parola, kişisel ad, şirket adı ve yerel yol için tarandı: anahtar ya da parola yok. Kilitli Python paketlerinde bilinen açık bulunmadı (`pip-audit`); kod taramasında (`bandit`) yüksek dereceli bulgu yok, orta dereceli 8 bulgu tek tek okundu, gerçek bir açık çıkmadı. Açık kalan bilinen risk README'de yazıyor: arayüzün konteyneri Docker soketine bağlanır.
+- **Geçmiş yayından önce bir kez yeniden yazıldı.** Proje sahibinin adı, ChatGPT planıyla ilgili ayrıntılar ve commit notlarındaki oturum bağlantıları çıkarıldı; kod, sayılar ve tarihler aynı. Commit kimlikleri bu yüzden değişti. Belgelerde, koşu künyelerinde ve filmde geçen eski kimlikler (`147d6d0`, `babec85`, `7ec247c`) aynı adlı etiketler olarak duruyor.
 
 ### Canlı işler (25 Aralık, ekip)
 
