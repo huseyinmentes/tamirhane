@@ -11,7 +11,7 @@ Sıra kılavuzdaki gibi: önce `INTENT.md`, sonra plan, sonra kod. Tasarımın t
 | M0 | Fikir, tasarım, `INTENT.md`, onay | Tamam (25 Aralık) |
 | M1 | Ölçüm zemini: sandbox, görev seti, puanlayıcı, kanıt kapısı, kapının sınavı. Ayrıntılı plan: [docs/planlar/2026-12-25-olcum-zemini.md](docs/planlar/2026-12-25-olcum-zemini.md) | Tamam (25 Aralık) |
 | M2 | Ajan ekibi (dört rol), kurallar, iki model çalıştırıcısı, iş panosu, kanıt sayfası, perde arkası, tek komutla kurulum, kapının MCP sunucusu. Ayrıntılı plan: [docs/planlar/2026-12-25-ajan-ekibi.md](docs/planlar/2026-12-25-ajan-ekibi.md) | Tamam (25 Aralık) |
-| M3 | Tam ölçüm (üç düzen, iki Claude modeli, hata varken ve zaten onarılmışken), karne; güçlü modellerle 12 zor hata | Tamam: teslim edilen kodla 240 koşu, Go'da 36, zor hatalarda iki tur. GPT-6.3 Astra'nın ikinci turu sürüyor |
+| M3 | Tam ölçüm (üç düzen, iki Claude modeli, hata varken ve zaten onarılmışken), karne; güçlü modellerle 12 zor hata | Tamam: teslim edilen kodla 240 koşu, Go'da 36, zor hatalarda iki modelle ikişer tur (96 iş) |
 | M4 | Belgeler, tanıtım videosu, yayın | Belgeler yeniden yazıldı; video güncel arayüzle baştan yapıldı (`video/`); yayın proje sahibinin onayını bekliyor |
 
 Her aşamanın sonunda çalışan ve ölçülen bir şey kalır. M1 tek başına da ayakta duran bir ölçüm aracıdır.
@@ -135,6 +135,10 @@ Günler ve saatler UTC'dir; Türkiye saati üç saat ileridedir.
 - **MCP'de bir ret kararı soran ajana ulaşmıyordu.** Onarım yalnız test yamasının eklediği dosyaya dokunup kayıt metni de verilince, kaydın örneği uygulanamıyor ve kararın yerine hata dönüyordu. Kapının kararı doğruydu, yanlış geçiş yoktu. Satranç oyunundaki deneme gösterdi; önce kalan testi, sonra onarımı yazıldı. Kapı değişmedi.
 - **Proje sahibinin kendi satranç oyununda deneme.** Üç gerçek hata, üç doğru ve üç bilerek kötü düzeltme: kapı altısında da doğru karar verdi. Ardından Tamirhane ajanı (Claude Haiku 5.5) bildirilen üç hatayı ilk denemede giderdi; düzeltmelerden biri başka bir durumu bozdu, kapı bunu görmedi, sonradan elle bakınca bulundu. Oyun gizli: adı, kodu ve kayıtları depoda yok.
 - **Ölçümün puanlayıcısı eksik sayıyormuş; düzeltildi, dokuz iş “doğru”dan “yanlış”a geçti (`docs/kanit/atlanan-testler/`).** Oyundaki denemede bir onarıma “doğru” demişti, elle bakınca bir testin kaldığı görüldü. Bakımcının düzeltmeyle birlikte eklediği, önceden de geçen testler (“bu böyle kalmalı”) hiçbir listede yoktu. Önce kalan testi, sonra düzeltmesi yazıldı; “doğru” sayılmış bütün onarımlar o testlere karşı koşuldu, kayıtlar ve belgeler düzeltildi. Haiku 5.5 resmî ölçümde her düzende 20'de 19; o yanlışı kapı da geçirdi. Bu günlüğün önceki satırlarındaki 20'ler o günkü sayımdır. Güçlü model sonuçları değişmedi, kapı değişmedi.
+
+### 27 Aralık 2026
+
+- **GPT-6.3 Astra'nın ikinci turu bitti (`docs/kanit/guclu-modeller/`).** 24 işin 24'üne “bitti” dedi; saklı testler 10'unu reddetti, okununca 7'si gerçek hata çıktı. İki modelin iki turunda 96 işte 14 gerçek hata var ve kapı hiçbirini yakalamadı: ilk turun sonucu değişmedi. Astra iki hatayı dört denemenin dördünde de aynı biçimde yanlış yaptı; aynı modeli yeniden denemek her zaman çare değil.
 
 ### Canlı işler (25 Aralık, ekip)
 

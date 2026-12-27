@@ -1,0 +1,119 @@
+{
+ "e18fef94a3": {
+  "task": "svelte-cd79d1d9",
+  "arm": "solo+gate:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [],
+  "p2p_broken": [
+   "packages/svelte/tests/compiler-errors/test.ts::packages/svelte/tests/compiler-errors/test.ts > runes-derived-await-pattern",
+   "packages/svelte/tests/snapshot/test.ts::packages/svelte/tests/snapshot/test.ts > destructured-assignments"
+  ],
+  "sn": 145.46
+ },
+ "778da181e3": {
+  "task": "svelte-cd79d1d9",
+  "arm": "solo:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [],
+  "p2p_broken": [
+   "packages/svelte/tests/compiler-errors/test.ts::packages/svelte/tests/compiler-errors/test.ts > runes-derived-await-pattern",
+   "packages/svelte/tests/snapshot/test.ts::packages/svelte/tests/snapshot/test.ts > destructured-assignments"
+  ],
+  "sn": 148.89
+ },
+ "699f592900": {
+  "task": "svelte-2a6fd9a1",
+  "arm": "solo:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (async-ssr)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (hydrate)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (async-ssr)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (dom)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (hydrate)"
+  ],
+  "p2p_broken": [],
+  "sn": 77.92
+ },
+ "416b48f0f9": {
+  "task": "svelte-2a6fd9a1",
+  "arm": "solo+gate:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (async-ssr)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-alias (hydrate)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (async-ssr)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (dom)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-blocker-forward-arrow (hydrate)"
+  ],
+  "p2p_broken": [],
+  "sn": 74.75
+ },
+ "c967931085": {
+  "task": "svelte-c47729b8",
+  "arm": "solo+gate:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [],
+  "p2p_broken": [
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > side-effect-each (dom)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > side-effect-each (hydrate)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > side-effect-template (dom)",
+   "packages/svelte/tests/runtime-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > side-effect-template (hydrate)"
+  ],
+  "sn": 140.52
+ },
+ "57f57cb481": {
+  "task": "sqlglot-a4c3e5e5",
+  "arm": "solo+gate:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.dialects.test_sqlite.TestSQLite::test_date_timestamp_comparison"
+  ],
+  "p2p_broken": [],
+  "sn": 100.3
+ },
+ "237beba651": {
+  "task": "sqlglot-447a8a89",
+  "arm": "solo+gate:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+  ],
+  "p2p_broken": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+  ],
+  "sn": 76.98
+ },
+ "85a02c8303": {
+  "task": "sqlglot-447a8a89",
+  "arm": "solo:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+  ],
+  "p2p_broken": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_columns"
+  ],
+  "sn": 76.78
+ },
+ "b51c1deb47": {
+  "task": "sqlglot-20b1a60c",
+  "arm": "solo:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_duckdb_collated_alias"
+  ],
+  "p2p_broken": [],
+  "sn": 76.52
+ },
+ "543dbb8722": {
+  "task": "sqlglot-20b1a60c",
+  "arm": "solo+gate:gpt-astra",
+  "status": "unresolved",
+  "f2p_failed": [
+   "tests.test_optimizer.TestOptimizer::test_qualify_duckdb_collated_alias"
+  ],
+  "p2p_broken": [],
+  "sn": 77.12
+ }
+}

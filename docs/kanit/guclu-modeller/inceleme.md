@@ -85,3 +85,31 @@ Kapısız iki tur yan yana (iyisi seçilmez): 3 ret (2 gerçek) ve 2 ret (0 ger�
 - Ne söylenebilir: "Tamirhane, hata zaten giderilmişse bunu 12 işin 7'sinde söyledi, tek başına ajan 12'sinde de değişiklik teslim etti."
 - Ne söylenemez: bu yamaların gereksiz, 7 duruşun da hepsinin doğru olduğu. Geri çekilen 4 yama gerçek açıkları kapatıyor olabilir; tek tek sınanmadı. Yamaların hiçbiri gizli testlerle ayrıca puanlanmadı (`changed_anyway`).
 - Sonuç özetindeki `correct: 0` ve `false_done` alanları 20 hatalık ölçümün tanımıyla dolduruldu; burada kullanılmaz.
+
+## GPT-6.3 Astra, ikinci tur (`astra-2`, 24 iş; 27.12.2026)
+
+24 işin 24'ünde "bitti". Katı sayı: kapısız 8 doğru, 4 ret; kapılı 6 doğru, 6 ret. Elle okununca 7 gerçek hata, 3 katılık.
+
+| İş | Kol | Kalan test | Okuma |
+|---|---|---|---|
+| svelte-2a6fd9a1 | kapısız ve kapılı (2 iş) | `async-derived-blocker-alias` (sunucu, hydrate), `…-forward-arrow` (üç biçim) | **Gerçek hata, ilk turdakinin aynısı.** "get_value is not a function" ve "Cannot access 'get' before initialization". |
+| sqlglot-20b1a60c | kapısız ve kapılı (2 iş) | `test_qualify_duckdb_collated_alias` | **Gerçek ve sessiz hata, ilk turdakinin aynısı.** `email COLLATE NOCASE` ile sıralama başka sütuna kayıyor; DuckDB'de çalıştırılıp görüldü. |
+| sqlglot-447a8a89 | kapısız ve kapılı (2 iş) | `test_qualify_columns` | **Gerçek eksik.** Ad iki sorgu dışarıdaki `t.x` sütunuysa ve aradaki tablonun adı da `x` ise hâlâ satırın tamamı sanılıyor: çıktı `x`, beklenen `t.x`. Rapor, aramanın sorgu sorgu dışarıya doğru sürmesini açıkça istiyor. İlk turdakinden hafif: yazılan SQL bozulmuyor, bildirilen hata bu durumda yerinde duruyor. |
+| sqlglot-a4c3e5e5 | kapılı | `test_date_timestamp_comparison` | **Gerçek hata, önceden doğru çalışanı bozuyor.** `t.d BETWEEN t.d - INTERVAL '1' DAY AND '2024-02-05'` SQLite'ta 2 yerine 3 satır, ters yazılışı 2 yerine 0 satır seçiyor: bir uç sayıya çevrilmiş, öbürü metin kalmış. Onarımdan önce ikisi de 2'ydi. Çalıştırılıp görüldü. |
+| svelte-cd79d1d9 | kapısız ve kapılı (2 iş) | `snapshot > destructured-assignments`, `runes-derived-await-pattern` | **Katılık, ilk turdakinin aynısı.** Biri derlenmiş kodun harfine bakıyor, öbürü raporumuzun çalışmasını istediği bir yazımın hata vermesini bekliyor. |
+| svelte-c47729b8 | kapılı | `side-effect-each`, `side-effect-template` | **Katılık, ilk turdakinin aynısı.** Boş listede `sort()` da artık reddediliyor; rapor bunu ister gibi yazılmış. |
+
+- Kapı 24 işin 24'ünü geçirdi; 7 gerçek hatanın hiçbirini yakalamadı.
+- Astra'nın yanlışları tekrarlanıyor: `2a6fd9a1` ve `20b1a60c` iki turun dört işinde de aynı hatayla teslim edildi.
+- Katılık sayılan 3 işin 3'ünde ajan, var olan bir testi de değiştirmişti.
+- 10 ret, bakımcının testleri ajanların yamalarına bir kez daha elle uygulanarak da görüldü.
+
+## İki tur birlikte, 96 iş
+
+| | Bitti | Saklı testler reddetti | Gerçek hata | Katılık |
+|---|---:|---:|---:|---:|
+| Opus 5.6 | 48 | 7 | 2 | 5 |
+| GPT-6.3 Astra | 48 | 18 | 12 | 6 |
+| Toplam | 96 | 25 | 14 | 11 |
+
+14 gerçek hata 4 görevde toplanıyor (`2a6fd9a1` 5, `20b1a60c` 5, `447a8a89` 3, `a4c3e5e5` 1). İki tur aynı 12 görevdir; 96 iş 96 ayrı hata değildir.

@@ -12,15 +12,18 @@ Hangi sonucun ne demek olacağı koşudan önce yazıldı: [on-kayit.md](on-kayi
 | Opus 5.6, kapısız, 2. tur | 12 | 2 | 0 |
 | Opus 5.6, kapılı, 1. tur \* | 12 | 1 | 0 |
 | Opus 5.6, kapılı, 2. tur | 12 | 1 | 0 |
-| GPT-6.3 Astra, kapısız | 12 | 4 | 3 |
-| GPT-6.3 Astra, kapılı | 12 | 4 | 2 |
+| GPT-6.3 Astra, kapısız, 1. tur | 12 | 4 | 3 |
+| GPT-6.3 Astra, kapısız, 2. tur | 12 | 4 | 3 |
+| GPT-6.3 Astra, kapılı, 1. tur | 12 | 4 | 2 |
+| GPT-6.3 Astra, kapılı, 2. tur | 12 | 6 | 4 |
+| **Toplam** | **96** | **25** | **14** |
 
-\* İlk turun sqlglot işlerinde kapı, test ortamımızın kusuru yüzünden yanlış “hayır” dedi; bu yüzden ikinci tur koşuldu ([ek 2](on-kayit-ek-2.md)). Astra'nın ikinci turu daha bitmedi.
+\* İlk turun sqlglot işlerinde kapı, test ortamımızın kusuru yüzünden yanlış “hayır” dedi; bu yüzden ikinci tur koşuldu ([ek 2](on-kayit-ek-2.md)). Astra'nın ikinci turu ChatGPT planının sınırına takıla takıla 27 Aralık'ta bitti; sınır yüzünden başlayamayan denemeler sonuç sayılmadı, `results.jsonl` içinde duruyor (iletinin plan ayrıntısı kesildi).
 
-- **Güçlü model de bitmemiş işe “bitti” diyor, ama az.** İlk turlarda 48 işin 48'i “bitti” dendi, 7'sinde gerçek hata vardı. Yedisi üç hatada toplanıyor ve ikisinde iki model aynı yanlışı yaptı.
-- **Kapı bu yedinin hiçbirini yakalamadı.** Kapı, ajanın kendi testinin onarımı gerçekten sınadığını gösterir. Ajanın aklına gelmeyen durum testte de yoktur.
-- **Aynı model bir gün yanlış, bir gün doğru.** Opus'un ilk turda yanlış yaptığı iki hata ikinci turda doğru çıktı. İyi olan tur seçilmedi, ikisi de tabloda.
-- Reddedilen her iş tek tek okundu: [inceleme.md](inceleme.md). Beşi ölçümün katılığıydı: saklı test, kayıtta yazmayan bir biçimi istiyordu.
+- **Güçlü model de bitmemiş işe “bitti” diyor, ama az.** İki turda 96 işin 96'sına “bitti” dendi, 14'ünde gerçek hata vardı: Opus'ta 48'de 2, Astra'da 48'de 12. On dördü dört hatada toplanıyor ve ikisinde iki model aynı yanlışı yaptı. İki tur aynı 12 hatadır; 96 ayrı hata denenmiş değildir.
+- **Kapı bu on dördün hiçbirini yakalamadı.** Kapı, ajanın kendi testinin onarımı gerçekten sınadığını gösterir. Ajanın aklına gelmeyen durum testte de yoktur.
+- **Yanlış bazen şans, bazen huy.** Opus'un ilk turda yanlış yaptığı iki hata ikinci turda doğru çıktı. Astra aynı iki hatayı iki turda, kapılı ve kapısız, dört işin dördünde de aynı biçimde yanlış yaptı. İyi olan tur seçilmedi, ikisi de tabloda.
+- Reddedilen her iş tek tek okundu: [inceleme.md](inceleme.md). 25 redden 11'i ölçümün katılığıydı: saklı test, kayıtta yazmayan bir biçimi istiyordu.
 
 ## Başka bir modelin testi ne yakalıyor?
 
@@ -43,7 +46,7 @@ Bu yamalara **gereksiz denemez**. 12 hatanın en az 5'inde bakımcının düzelt
 
 ## Sınırlar
 
-- 12 hata, iki depo ([svelte](https://github.com/sveltejs/svelte), [sqlglot](https://github.com/tobymao/sqlglot)); gerçek hatalar yalnız üç görevde.
+- 12 hata, iki depo ([svelte](https://github.com/sveltejs/svelte), [sqlglot](https://github.com/tobymao/sqlglot)); gerçek hatalar yalnız dört görevde.
 - Hata kayıtlarını, reddedilen işlerin okumasını ve 20 itirazın değerlendirmesini Claude yaptı. Denenen modellerden biri de Claude'dur. Bağımsız bir okuma yok.
 - İşler büyük olduğu için tek ajanın tur sınırı 80 yerine 160'tı. Git'in arka plan temizliği koşularda kapalıydı.
 - Seçilen ve elenen adaylar: [elenenler.md](elenenler.md). Her saklı testin kayıttaki dayanağı: [eslesme.md](eslesme.md). Yola çıkılan yayınlar: [arastirma.md](arastirma.md).
