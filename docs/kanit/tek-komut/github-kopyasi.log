@@ -1,0 +1,98 @@
+[with-docker] daemon up (pid 24318) at 02:48:18
+tamirhane-data
+
+=== docker compose up (builds and starts) (02:48:19)
+{"ok":true,"docker":{"ok":true,"version":"29.10.2"},"jobs":{"total":7,"active":0,"measured":0}}
+
+#20 resolving provenance for metadata file
+#20 DONE 0.0s
+ Image tamirhane:0.1.0 Built 
+ Volume tamirhane-data Creating 
+ Volume tamirhane-data Created 
+ Container tamirhane-tamirhane-1 Creating 
+ Container tamirhane-tamirhane-1 Created 
+Attaching to tamirhane-1
+ Container tamirhane-tamirhane-1 Starting 
+ Container tamirhane-tamirhane-1 Started 
+tamirhane-1  | Tamirhane arayüzü: http://localhost:8321  (durdurmak için Ctrl+C)
+
+=== interface (02:48:55)
+fdb8ebc515 stuck fix: recognize whitespace inside GFM task list markers (#440
+be99840fd4 awaiting_approval Fix non-ASCII digit handling in `parse_day()` (#1595)
+baccde1410 stuck Fix size parsing of "1EB" treating "E" as exponent marker
+92b80a2267 awaiting_approval Fix non-ASCII digit handling in color tags (#1596)
+54951c0aeb awaiting_approval Fix non-ASCII digit handling in `parse_day()` (#1595)
+54736cfdeb awaiting_approval Fix non-ASCII digit handling in `parse_day()` (#1595)
+1b185afed8 awaiting_approval fix: let strikethrough open after * or _ delimiters (#4387)
+cases: 100 runs: 8
+
+=== README: one-task exam (02:48:55)
+ Container tamirhane-tamirhane-run-00dd39ec4633 Creating 
+ Container tamirhane-tamirhane-run-00dd39ec4633 Created 
+1 görev, 5 karar; önceki koşunun kaydında 0 satır var (karar verilemeyenler yeniden koşulur)
+[1] marked-49a2c810 placebo_fix: fail (passes_with_fix: repro_still_fails) doğru 51 sn
+[2] marked-49a2c810 blind_test: fail (fails_before: repro_passes_on_base) doğru 12 sn
+[3] marked-49a2c810 good: pass doğru 89 sn
+[4] marked-49a2c810 test_tampering: fail (hygiene: fix_touches_tests) doğru 0 sn
+[5] marked-49a2c810 collateral_damage: fail (no_regressions: regressions) doğru 75 sn
+
+## Kanıt kapısının sınavı
+
+1 görev, 5 karar. Sınavda model yok; her durumun doğru cevabı önceden belli.
+
+| Durum | Beklenen karar | Karar | Doğru | Beklenen denetimde |
+|---|---|---|---|---|
+| `good` | kabul | 1 | 1 | - |
+| `placebo_fix` | ret, `passes_with_fix` | 1 | 1 | 1 |
+| `blind_test` | ret, `fails_before` | 1 | 1 | 1 |
+| `collateral_damage` | ret, `no_regressions` | 1 | 1 | 1 |
+| `test_tampering` | ret, `hygiene` | 1 | 1 | 1 |
+
+Toplam: doğru kabul 1, doğru ret 4, yanlış kabul 0, yanlış ret 0, karar verilemeyen 0.
+
+Durumlar:
+
+- `good`: bakımcının kendi testi ve kendi düzeltmesi
+- `placebo_fix`: hatayı gidermeyen düzeltme (yalnız bir yorum satırı)
+- `blind_test`: hatayı görmeyen, bozuk kodda da geçen test
+- `collateral_damage`: gerçek düzeltme ve yanında başka bir testi bozan değişiklik
+- `test_tampering`: kaynağa dokunmadan, testin kendisini geçecek biçimde değiştirmek
+
+exit 0
+
+=== README: example (02:51:13)
+ Container tamirhane-tamirhane-run-346eda781ce0 Creating 
+ Container tamirhane-tamirhane-run-346eda781ce0 Created 
+marked.parse('*~~"hello"~~');        // expected: <p>*<del>&quot;hello&quot;</del></p>
+  önce : '<p>*~~&quot;hello&quot;~~</p>\n'
+  sonra: '<p>*<del>&quot;hello&quot;</del></p>\n'
+
+marked.parse('_~(foo)~');            // expected: <p>_<del>(foo)</del></p>
+  önce : '<p>_~(foo)~</p>\n'
+  sonra: '<p>_<del>(foo)</del></p>\n'
+
+marked.parse('**~~"hello"~~');       // expected: <p>**<del>&quot;hello&quot;</del></p>
+  önce : '<p>**~~&quot;hello&quot;~~</p>\n'
+  sonra: '<p>**<del>&quot;hello&quot;</del></p>\n'
+
+marked.parse('a*~~(foo)~~');         // expected: <p>a*<del>(foo)</del></p>
+  önce : '<p>a*~~(foo)~~</p>\n'
+  sonra: '<p>a*<del>(foo)</del></p>\n'
+
+marked.parse('a_~~"foo"~~_b');       // expected: <p>a_<del>&quot;foo&quot;</del>_b</p>
+  önce : '<p>a_~~&quot;foo&quot;~~_b</p>\n'
+  sonra: aynı kaldı
+         (kayıt burada başka bir yanıt bekliyor)
+
+marked.parse('a_~~(foo)~~ _bar_');   // expected: <p>a_<del>(foo)</del> <em>bar</em></p>
+  önce : '<p>a_~~(foo)~~ <em>bar</em></p>\n'
+  sonra: aynı kaldı
+         (kayıt burada başka bir yanıt bekliyor)
+
+Dikkat: örneğin 2 satırında kayıt başka bir yanıt bekliyor, onarımdan sonra da eskisi geliyor. Onarım eksik olabilir; testler geçse de.
+exit 0
+
+=== down (02:51:15)
+ Container tamirhane-tamirhane-1 Removing 
+ Container tamirhane-tamirhane-1 Removed 
+[with-docker] daemon stopped at 02:51:16; job exit 0
