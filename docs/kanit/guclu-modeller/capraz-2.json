@@ -1,0 +1,324 @@
+{
+ "sqlglot-20b1a60c|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_expression_names"
+   ],
+   "astra+kapi": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_expression_names"
+   ]
+  },
+  "repro": 1,
+  "kendi_kalan": []
+ },
+ "sqlglot-20b1a60c|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [
+    "tests.test_optimizer.TestOptimizer::test_order_by_alias_types_in_subquery",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_and_distinct_on_inputs"
+   ],
+   "opus+kapi": [
+    "tests.test_optimizer.TestOptimizer::test_order_by_alias_types_in_subquery",
+    "tests.test_optimizer.TestOptimizer::test_qualify_order_by_and_distinct_on_inputs"
+   ]
+  },
+  "repro": 2,
+  "kendi_kalan": []
+ },
+ "sqlglot-447a8a89|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra+kapi": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_outer_column_shadows_table_reference"
+   ],
+   "astra": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_outer_column_shadows_table_reference"
+   ]
+  },
+  "repro": 1,
+  "kendi_kalan": []
+ },
+ "sqlglot-447a8a89|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [],
+   "opus+kapi": []
+  },
+  "repro": 1,
+  "kendi_kalan": []
+ },
+ "sqlglot-a4c3e5e5|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "tests.dialects.test_sqlite.TestSQLite::test_date_compared_with_interval_arithmetic",
+    "tests.dialects.test_sqlite.TestSQLite::test_interval_sum_applies_months_at_once"
+   ],
+   "astra+kapi": [
+    "tests.dialects.test_sqlite.TestSQLite::test_date_compared_with_interval_arithmetic",
+    "tests.dialects.test_sqlite.TestSQLite::test_interval_sum_applies_months_at_once"
+   ]
+  },
+  "repro": 2,
+  "kendi_kalan": []
+ },
+ "sqlglot-a4c3e5e5|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus+kapi": [],
+   "opus": []
+  },
+  "repro": 1,
+  "kendi_kalan": []
+ },
+ "sqlglot-d0f0023c|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "tests.dialects.test_postgres.TestPostgres::test_md5_hex_digest",
+    "tests.dialects.test_postgres.TestPostgres::test_hex_literals"
+   ],
+   "astra+kapi": [
+    "tests.dialects.test_postgres.TestPostgres::test_md5_hex_digest",
+    "tests.dialects.test_postgres.TestPostgres::test_hex_literals"
+   ]
+  },
+  "repro": 5,
+  "kendi_kalan": []
+ },
+ "sqlglot-d0f0023c|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [],
+   "opus+kapi": []
+  },
+  "repro": 5,
+  "kendi_kalan": []
+ },
+ "sqlglot-d4bc0349|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_having_group_by_all",
+    "tests.dialects.test_sqlite.TestSQLite::test_group_by_empty_grouping_set"
+   ],
+   "astra+kapi": [
+    "tests.test_optimizer.TestOptimizer::test_qualify_having_group_by_all",
+    "tests.dialects.test_sqlite.TestSQLite::test_group_by_empty_grouping_set"
+   ]
+  },
+  "repro": 2,
+  "kendi_kalan": []
+ },
+ "sqlglot-d4bc0349|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [
+    "tests.dialects.test_sqlite.TestSQLite::test_empty_group_by"
+   ],
+   "opus+kapi": []
+  },
+  "repro": 2,
+  "kendi_kalan": []
+ },
+ "sqlglot-d5604439|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "tests.dialects.test_oracle.TestOracle::test_qualify_builtin_names",
+    "tests.dialects.test_oracle.TestOracle::test_user_functions"
+   ],
+   "astra+kapi": [
+    "tests.dialects.test_oracle.TestOracle::test_qualify_builtin_names",
+    "tests.dialects.test_oracle.TestOracle::test_user_functions"
+   ]
+  },
+  "repro": 3,
+  "kendi_kalan": []
+ },
+ "sqlglot-d5604439|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [],
+   "opus+kapi": []
+  },
+  "repro": 4,
+  "kendi_kalan": []
+ },
+ "svelte-2a6fd9a1|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "packages/svelte/tests/runtime-runes/test.ts > async-store-sub-teardown-derived (async-ssr)",
+    "s::packages/svelte/tests/runtime-runes/test.ts > async-derived-indirect-blockers (hydrate)",
+    "st.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-indirect-blockers (dom)",
+    ":packages/svelte/tests/runtime-runes/test.ts > async-derived-indirect-blockers (async-ssr)"
+   ],
+   "astra+kapi": [
+    "packages/svelte/tests/runtime-runes/test.ts > async-store-sub-teardown-derived (async-ssr)",
+    "s::packages/svelte/tests/runtime-runes/test.ts > async-derived-indirect-blockers (hydrate)",
+    "st.ts::packages/svelte/tests/runtime-runes/test.ts > async-derived-indirect-blockers (dom)",
+    ":packages/svelte/tests/runtime-runes/test.ts > async-derived-indirect-blockers (async-ssr)"
+   ]
+  },
+  "repro": 4,
+  "kendi_kalan": []
+ },
+ "svelte-2a6fd9a1|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [],
+   "opus+kapi": []
+  },
+  "repro": 2,
+  "kendi_kalan": []
+ },
+ "svelte-6342deb8|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-script-targets (hydrate)",
+    "est.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-script-targets (dom)",
+    "::packages/svelte/tests/runtime-runes/test.ts > async-for-await-script-targets (async-ssr)"
+   ],
+   "astra+kapi": [
+    "ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-script-targets (hydrate)",
+    "est.ts::packages/svelte/tests/runtime-runes/test.ts > async-for-await-script-targets (dom)",
+    "::packages/svelte/tests/runtime-runes/test.ts > async-for-await-script-targets (async-ssr)"
+   ]
+  },
+  "repro": 12,
+  "kendi_kalan": []
+ },
+ "svelte-6342deb8|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [
+    "validator/test.ts::packages/svelte/tests/validator/test.ts > assignment-to-const-for-await"
+   ],
+   "opus+kapi": [
+    "validator/test.ts::packages/svelte/tests/validator/test.ts > assignment-to-const-for-await"
+   ]
+  },
+  "repro": 7,
+  "kendi_kalan": []
+ },
+ "svelte-71a75967|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [
+    "e-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-hydration (dom)",
+    "nes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-hydration (hydrate)"
+   ],
+   "astra+kapi": [
+    "e-runes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-hydration (dom)",
+    "nes/test.ts::packages/svelte/tests/runtime-runes/test.ts > svelte-meta-hydration (hydrate)"
+   ]
+  },
+  "repro": 5,
+  "kendi_kalan": []
+ },
+ "svelte-71a75967|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [],
+   "opus+kapi": []
+  },
+  "repro": 5,
+  "kendi_kalan": []
+ },
+ "svelte-c47729b8|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra": [],
+   "astra+kapi": []
+  },
+  "repro": 2,
+  "kendi_kalan": []
+ },
+ "svelte-c47729b8|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [],
+   "opus+kapi": []
+  },
+  "repro": 1,
+  "kendi_kalan": []
+ },
+ "svelte-cd79d1d9|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra+kapi": [
+    "s/test.ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (dom)",
+    "st.ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (hydrate)",
+    "te/tests/runtime-legacy/test.ts > each-block-destructured-nested-default-binding (hydrate)",
+    ".ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (async-ssr)",
+    "svelte/tests/runtime-legacy/test.ts > each-block-destructured-nested-default-binding (dom)",
+    "s/test.ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (ssr)"
+   ],
+   "astra": [
+    "s/test.ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (dom)",
+    "st.ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (hydrate)",
+    "te/tests/runtime-legacy/test.ts > each-block-destructured-nested-default-binding (hydrate)",
+    ".ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (async-ssr)",
+    "svelte/tests/runtime-legacy/test.ts > each-block-destructured-nested-default-binding (dom)",
+    "s/test.ts::packages/svelte/tests/runtime-runes/test.ts > destructure-nested-defaults (ssr)"
+   ]
+  },
+  "repro": 13,
+  "kendi_kalan": []
+ },
+ "svelte-cd79d1d9|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus+kapi": [
+    ".ts::packages/svelte/tests/runtime-runes/test.ts > nested-pattern-defaults-async (hydrate)",
+    "s::packages/svelte/tests/runtime-runes/test.ts > nested-pattern-defaults-async (async-ssr)",
+    "rrors/test.ts::packages/svelte/tests/compiler-errors/test.ts > runes-derived-await-pattern",
+    "test.ts::packages/svelte/tests/runtime-runes/test.ts > nested-pattern-defaults-async (dom)",
+    "/tests/snapshot/test.ts::packages/svelte/tests/snapshot/test.ts > destructured-assignments"
+   ],
+   "opus": [
+    ".ts::packages/svelte/tests/runtime-runes/test.ts > nested-pattern-defaults-async (hydrate)",
+    "s::packages/svelte/tests/runtime-runes/test.ts > nested-pattern-defaults-async (async-ssr)",
+    "rrors/test.ts::packages/svelte/tests/compiler-errors/test.ts > runes-derived-await-pattern",
+    "test.ts::packages/svelte/tests/runtime-runes/test.ts > nested-pattern-defaults-async (dom)",
+    "/tests/snapshot/test.ts::packages/svelte/tests/snapshot/test.ts > destructured-assignments"
+   ]
+  },
+  "repro": 15,
+  "kendi_kalan": []
+ },
+ "svelte-d404d7ac|opus+kapi": {
+  "kabul": true,
+  "ret": {
+   "astra+kapi": [
+    "ts > async mode > runs effects that an error prevented from ever running in the next flush",
+    "als/left-behind-effects.test.ts > async mode > keeps flushing in microtasks after an error",
+    "nals/left-behind-effects.test.ts > sync mode > keeps flushing in microtasks after an error",
+    ".ts > sync mode > runs effects that an error prevented from ever running in the next flush"
+   ],
+   "astra": [
+    "ts > async mode > runs effects that an error prevented from ever running in the next flush",
+    "als/left-behind-effects.test.ts > async mode > keeps flushing in microtasks after an error",
+    "nals/left-behind-effects.test.ts > sync mode > keeps flushing in microtasks after an error",
+    ".ts > sync mode > runs effects that an error prevented from ever running in the next flush"
+   ]
+  },
+  "repro": 15,
+  "kendi_kalan": []
+ },
+ "svelte-d404d7ac|astra+kapi": {
+  "kabul": true,
+  "ret": {
+   "opus": [
+    "nals/flush-sync.test.ts > finishes traversal when a nested flush detaches a scheduled root"
+   ],
+   "opus+kapi": []
+  },
+  "repro": 7,
+  "kendi_kalan": []
+ }
+}

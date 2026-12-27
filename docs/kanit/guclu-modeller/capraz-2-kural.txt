@@ -1,0 +1,5 @@
+Sun Dec 27 01:48:22 UTC 2026
+Koşmadan önce yazıldı. Soru: ilk turda görülen (öbür modelin kapıdan geçmiş testi 7 gerçek hatanın 7'sine itiraz etti) ikinci turda da oluyor mu?
+Kural aynı; yalnız öbür modelin kapılı işinin testi koşulur. Model çağrısı yok.
+Önceden elle okunup gerçek hata sayılanlar (7, hepsi Astra): 2a6fd9a1 iki kol, 447a8a89 iki kol, 20b1a60c iki kol, a4c3e5e5 kapılı.
+Yazılacak: bu 7'nin kaçına itiraz geldi; saklı testlerden geçen 35 onarımın kaçına itiraz geldi. Geçenlere gelen itirazlar okunmadıysa okunmadı diye yazılır.

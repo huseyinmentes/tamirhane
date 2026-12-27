@@ -29,12 +29,14 @@ Hangi sonucun ne demek olacağı koşudan önce yazıldı: [on-kayit.md](on-kayi
 
 Bu soru sonuçlar görüldükten sonra soruldu, ön kayıtta yoktu. Model çağırmadan, eldeki kayıtlarla ölçüldü: bir işin yazdığı test, aynı hata için öbür işlerin yaptığı onarıma karşı koşuldu.
 
-| İlk turlardaki onarım | Kaç tane | Öbür modelin testi itiraz etti |
-|---|---:|---:|
-| Gerçek hatalı | 7 | 7 |
-| Saklı testlerden geçen | 36 | 20 |
+| Onarım | 1. tur: kaç tane | Öbür modelin testi itiraz etti | 2. tur: kaç tane | Öbür modelin testi itiraz etti |
+|---|---:|---:|---:|---:|
+| Gerçek hatalı | 7 | 7 | 7 | 7 |
+| Saklı testlerden geçen | 36 | 20 | 35 | 20 |
 
-20 itiraz da okundu: 10'u saklı testlerin de kaçırdığı gerçek bir kusurdu, 2'si gerçek ama kaydın dışında, 2'si tartışmalı, 6'sı boştu. Ayrıntı: [capraz-sinav.md](capraz-sinav.md), ham kayıt `capraz.json`.
+İkinci turun kuralı koşudan önce yazıldı ([capraz-2-kural.txt](capraz-2-kural.txt)). Hatalar aynı 12 hata olduğu için bu bir yinelemedir, yeni hatalarda bir sınama değil.
+
+İlk turun 20 itirazı okundu: 10'u saklı testlerin de kaçırdığı gerçek bir kusurdu, 2'si gerçek ama kaydın dışında, 2'si tartışmalı, 6'sı boştu. Ayrıntı: [capraz-sinav.md](capraz-sinav.md), ham kayıt `capraz.json` ve `capraz-2.json`. İkinci turun 20 itirazı okunmadı; kaçının haklı olduğu bilinmiyor.
 
 Yani ikinci bir modelin testi iyi bir uyarı, kötü bir yargıç. Tamirhane'deki “ikinci göz” bu yüzden işi durdurmaz: itirazını onay ekranına yazar, karar sizde kalır.
 

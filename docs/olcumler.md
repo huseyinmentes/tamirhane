@@ -123,7 +123,7 @@ Bu ölçümün kayıtları okunurken üç şey daha görüldü:
 
 ## En güçlü modeller, zor hatalar
 
-Claude Opus 5.6 ve GPT-6.3 Astra, iki başka depodan ([svelte](https://github.com/sveltejs/svelte), [sqlglot](https://github.com/tobymao/sqlglot)) 12 büyük hatada kapılı ve kapısız, ikişer tur koştu. 96 işin 96'sına “bitti” dendi; saklı testler 25'ini reddetti, elle okununca 14'ü gerçek hata (Opus'ta 2, Astra'da 12), 11'i ölçümün katılığı çıktı. Kapı bu on dördün hiçbirini yakalamadı. İlk turda öbür modelin aynı hataya yazdığı test 7 gerçek hatanın yedisine de itiraz etti, ama saklı testlerden geçen 36 onarımın 20'sine de; okununca 10'u saklı testlerin de kaçırdığı gerçek bir kusurdu, 6'sı boştu. İkinci göz bu yüzden bir uyarıdır, denetim değildir.
+Claude Opus 5.6 ve GPT-6.3 Astra, iki başka depodan ([svelte](https://github.com/sveltejs/svelte), [sqlglot](https://github.com/tobymao/sqlglot)) 12 büyük hatada kapılı ve kapısız, ikişer tur koştu. 96 işin 96'sına “bitti” dendi; saklı testler 25'ini reddetti, elle okununca 14'ü gerçek hata (Opus'ta 2, Astra'da 12), 11'i ölçümün katılığı çıktı. Kapı bu on dördün hiçbirini yakalamadı. Öbür modelin aynı hataya yazdığı test iki turda da 7 gerçek hatanın yedisine itiraz etti, ama saklı testlerden geçen onarımlara da: ilk turda 36'nın 20'sine, ikincide 35'in 20'sine. İlk turun itirazları okununca 10'u saklı testlerin de kaçırdığı gerçek bir kusurdu, 6'sı boştu. İkinci göz bu yüzden bir uyarıdır, denetim değildir.
 
 Bu sayılar yukarıdaki tablolara karışmaz: hatalar başka, tur sınırı başka, okuma Claude'un. Hepsi: [docs/kanit/guclu-modeller/](kanit/guclu-modeller/OKU.md).
 
@@ -212,7 +212,7 @@ Bu altı görev, 20 görevin sayılarına karışmaz. Olan bitenin tamamı: [doc
 | Hata zaten onarılmışken kapılı tek ajan “değiştirecek bir şey yok” dedi, kapı “kalan bir test ekle” deyince gereksiz bir değişiklik yaptı | Ajan iki çıkışı da duyuyor: kod doğruysa bunu yazıp bırakabilir |
 | Zayıf modelin takılan 13 işinin hepsi tur sınırında bitti; aralarında hazır ve doğru işler vardı ([docs/kanit/tur-siniri/](kanit/tur-siniri/OKU.md)) | Turları biten role son bir teslim sorusu soruluyor. Bir komut artık yazdığı dosyayı depoda saklayabiliyor (`keep`) |
 | Kayıtlardaki yamalar okunurken: git'in satır sonu saymadığı bir karakter, yamanın içindeki ikinci bir dosyayı kapıdan saklayabiliyordu | Kapı satırları git'in saydığı gibi sayıyor. Kaydedilmiş 507 yamanın hiçbirinin kararı değişmedi |
-| Güçlü modellerin 7 gerçek hatasını kapı görmedi, öbür modelin testi gördü | İsteğe bağlı “ikinci göz” eklendi: uyarır, işi durdurmaz |
+| Güçlü modellerin ilk turdaki 7 gerçek hatasını kapı görmedi, öbür modelin testi gördü | İsteğe bağlı “ikinci göz” eklendi: uyarır, işi durdurmaz |
 | Güçlü modeller, onarımlarının bozduğu eski testlerin beklentisini değiştirebiliyor; kapı testleri yeni hâliyle koştuğu için bunu söylemiyordu | Karar kutusu ve değişiklik notu, var olan testlerden kaç satırın değiştiğini ve dosyasını yazıyor |
 | İki ölçümde de ekip, kapılı tek ajandan daha çok doğru iş çıkarmadı ve daha uzun sürdü | Varsayılan düzen kapılı tek ajan oldu |
 

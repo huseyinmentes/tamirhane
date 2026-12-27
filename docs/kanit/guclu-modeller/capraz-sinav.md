@@ -47,3 +47,18 @@ Bakımcının kendi düzeltmesi de a4c3e5e5, d5604439, 6342deb8, 71a75967 ve d40
 - 12 görev, iki model. 7 gerçek hata yalnız 3 görevde.
 - 20 itirazı ben (Claude) okudum; gerçek kusurların onu da Astra'nın işinde ve Opus'un testiyle bulundu. Bağımsız bir okuma yok.
 - Boş itirazlar yüzünden kendi başına "geçti/kaldı" kapısı olamaz. İtirazı ajana geri vermek ya da insana göstermek denenmedi.
+
+## İkinci tur (27.12.2026)
+
+Aynı soru ikinci turun 48 işiyle yinelendi. Kural koşudan önce yazıldı ([capraz-2-kural.txt](capraz-2-kural.txt)); bu kez yalnız öbür modelin **kapılı** işinin testi koşuldu. Model çağrısı yok. 24 testin 24'ü kabul edildi. Ham kayıt: `capraz-2.json`.
+
+| Hangi onarımlar | Kaç tane | Öbür modelin testi reddetti |
+|---|---:|---:|
+| Gerçek hatalı (hepsi Astra) | 7 | **7** |
+| Yalnız ölçümün katılığına takılan | 6 | 3 |
+| Gizli testleri geçen | 35 | **20** |
+
+- İlk turun sonucu değişmedi: 7'de 7 ve 36'da 20 idi.
+- Opus'un testleri yine daha çok itiraz etti: gizli testleri geçen 14 Astra onarımının 13'üne. Astra'nın testleri 21 Opus onarımının 7'sine.
+- Geçen onarımlara gelen 20 itiraz **okunmadı**. İlk turdaki gibi bir bölümü gerçek kusur, bir bölümü boş olabilir; oranı bilinmiyor.
+- Görevler aynı 12 görev, gerçek hatalar yine 4 görevde. Bu bir yinelemedir, yeni hatalarda bağımsız bir sınama değildir.
